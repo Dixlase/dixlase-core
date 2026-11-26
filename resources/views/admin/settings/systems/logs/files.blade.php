@@ -90,6 +90,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         <x-form-button
             type="link"
             variant="success"
+            data-recent-auth
             :href="route('admin.settings.systems.logs.download', ['type' => $logType, 'date' => $selectedDate ?? ''])"
             :label="__('common.download')"
             icon="fas fa-download"

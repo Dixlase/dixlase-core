@@ -132,7 +132,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                         <i class="fas fa-circle-info"></i>
                                     </a>
                                     @if($record->status === 'completed')
-                                        <a href="{{ route('admin.settings.systems.backup.download', $record) }}"
+                                        <a href="{{ route('admin.settings.systems.backup.download', $record) }}" data-recent-auth
                                            class="text-indigo-600 hover:text-indigo-800 dark:text-indigo-400 dark:hover:text-indigo-300"
                                            title="{{ __('admin/settings/systems/backup/index.actions.download') }}">
                                             <i class="fas fa-download"></i>

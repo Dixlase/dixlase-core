@@ -104,12 +104,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 {{ __('admin/privacy/users.export.description') }}
             </p>
             <div class="flex gap-2">
-                <a href="{{ route('admin.privacy.users.export', ['id' => $member->id, 'scope' => 'site']) }}"
+                <a href="{{ route('admin.privacy.users.export', ['id' => $member->id, 'scope' => 'site']) }}" data-recent-auth
                    class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm">
                     <i class="fas fa-download"></i>
                     {{ __('admin/privacy/users.export.download_site') }}
                 </a>
-                <a href="{{ route('admin.privacy.users.export', ['id' => $member->id, 'scope' => 'network']) }}"
+                <a href="{{ route('admin.privacy.users.export', ['id' => $member->id, 'scope' => 'network']) }}" data-recent-auth
                    class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm">
                     <i class="fas fa-globe"></i>
                     {{ __('admin/privacy/users.export.download_network') }}

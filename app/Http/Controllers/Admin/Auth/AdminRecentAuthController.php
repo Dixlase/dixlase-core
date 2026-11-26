@@ -47,11 +47,14 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
+use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\View\View;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Throwable;
 
 /**
@@ -60,7 +63,12 @@ use Throwable;
  * The screen a member confirms their identity on before a sensitive admin
  * operation (dixlase-core#675). See RequireRecentAuthentication.
  *
- * The member confirms with their password or with one of their passkeys.
+ * The member confirms with their password or with one of their passkeys,
+ * on this screen or in the modal the admin layout carries
+ * (dixlase-core#1126). The modal asks `check` before an operation, and a
+ * confirmation made there answers in JSON and leaves the page where it is,
+ * so the browser can carry on with the operation the member started.
+ *
  * After `security.recent_auth.max_attempts` failures in a row the session
  * is ended: a session that cannot answer for its own member is treated as
  * one that is not theirs.
@@ -84,23 +92,91 @@ class AdminRecentAuthController extends Controller
         ]);
     }
 
-    public function confirmPassword(Request $request): RedirectResponse
+    /**
+     * Whether an operation needs a confirmation first.
+     *
+     * The admin script asks this before it submits a form, follows a guarded
+     * link or retries a request that got 423. The answer comes from the
+     * route's own middleware, so the script keeps no list of its own. The
+     * factors the member can use come with it, for the modal to offer.
+     */
+    public function check(Request $request): JsonResponse
     {
         $member = $this->member($request);
 
-        $request->validate([
-            'password' => ['required', 'string', 'max:1024'],
+        $validated = $request->validate([
+            'url' => ['required', 'string', 'max:4096'],
+            'method' => ['required', 'string', 'in:GET,HEAD,POST,PUT,PATCH,DELETE,get,head,post,put,patch,delete'],
         ]);
+
+        $route = RequireRecentAuthentication::isOwnUrl($request, $validated['url'])
+            ? $this->routeFor($validated['url'], strtoupper($validated['method']))
+            : null;
+        $window = $route !== null ? RequireRecentAuthentication::routeWindow($route) : null;
+        $required = $window !== null && ! $this->recent->isRecent($member->getAuthIdentifier(), $window);
+
+        if ($required) {
+            Audit::log([
+                'category' => AuditLog::getCategoryForAction(AuditLog::ACTION_STEP_UP_AUTH_REQUIRED),
+                'action' => AuditLog::ACTION_STEP_UP_AUTH_REQUIRED,
+                'severity' => AuditLog::getDefaultSeverity(AuditLog::ACTION_STEP_UP_AUTH_REQUIRED),
+                'actor' => $member,
+                'context' => [
+                    'route' => $route?->getName(),
+                    'method' => strtoupper($validated['method']),
+                    'via' => 'modal',
+                ],
+            ]);
+        }
+
+        return response()->json([
+            'required' => $required,
+            'password' => $required && $this->passwordHash($member) !== null,
+            'passkey' => $required && $this->canUsePasskey($member),
+        ]);
+    }
+
+    public function confirmPassword(Request $request): RedirectResponse|JsonResponse
+    {
+        $member = $this->member($request);
+
+        // The modal asks in JSON and stays on the page (#1126).
+        $inline = $request->expectsJson();
+        $rules = ['password' => ['required', 'string', 'max:1024']];
+
+        if ($inline) {
+            // A JSON validation error would take the API's error shape here;
+            // the modal reads one message.
+            $validator = Validator::make($request->all(), $rules);
+
+            if ($validator->fails()) {
+                return response()->json(['error' => $validator->errors()->first('password')], 422);
+            }
+        } else {
+            $request->validate($rules);
+        }
 
         $hash = $this->passwordHash($member);
         $valid = $hash !== null && Hash::check((string) $request->input('password'), $hash);
 
         if (! $valid) {
             if ($this->recordFailure($request, $member, 'password')) {
-                return $this->endSession($request);
+                $ended = $this->endSession($request);
+
+                return $inline
+                    ? response()->json(['error' => __('admin/recent-auth.too_many_attempts'), 'redirect' => $ended->getTargetUrl()], 423)
+                    : $ended;
             }
 
-            return back()->withErrors(['password' => __('admin/recent-auth.password_incorrect')]);
+            return $inline
+                ? response()->json(['error' => __('admin/recent-auth.password_incorrect')], 422)
+                : back()->withErrors(['password' => __('admin/recent-auth.password_incorrect')]);
+        }
+
+        if ($inline) {
+            $this->markConfirmed($member, 'password', true);
+
+            return response()->json(['success' => true]);
         }
 
         return $this->confirmed($request, $member, 'password');
@@ -131,7 +207,10 @@ class AdminRecentAuthController extends Controller
 
         // verifyLoginChallenge() checks the challenge it issued for this
         // member, so an assertion from someone else's passkey fails here.
-        if (! $this->canUsePasskey($member) || ! $this->passkeys->verifyLoginChallenge($member, $request->all())) {
+        // `inline` is the modal's own flag, not part of the assertion.
+        $inline = $request->boolean('inline');
+
+        if (! $this->canUsePasskey($member) || ! $this->passkeys->verifyLoginChallenge($member, $request->except('inline'))) {
             if ($this->recordFailure($request, $member, 'passkey')) {
                 $this->endSession($request);
 
@@ -141,23 +220,43 @@ class AdminRecentAuthController extends Controller
             return response()->json(['error' => __('admin/recent-auth.passkey_failed')], 422);
         }
 
+        if ($inline) {
+            $this->markConfirmed($member, 'passkey', true);
+
+            return response()->json(['success' => true]);
+        }
+
         $redirect = $this->confirmed($request, $member, 'passkey');
 
         return response()->json(['success' => true, 'redirect' => $redirect->getTargetUrl()]);
     }
 
-    private function confirmed(Request $request, Member $member, string $factor): RedirectResponse
+    /**
+     * Record the confirmation. In the modal, the page stays where it is, so
+     * a destination left behind by an earlier refusal is dropped rather
+     * than followed on some later confirmation.
+     */
+    private function markConfirmed(Member $member, string $factor, bool $inline): void
     {
         RateLimiter::clear($this->throttleKey($member));
         $this->recent->confirm($member->getKey());
+
+        if ($inline) {
+            $this->recent->pullIntended();
+        }
 
         Audit::log([
             'category' => AuditLog::getCategoryForAction(AuditLog::ACTION_STEP_UP_AUTH_COMPLETED),
             'action' => AuditLog::ACTION_STEP_UP_AUTH_COMPLETED,
             'severity' => AuditLog::getDefaultSeverity(AuditLog::ACTION_STEP_UP_AUTH_COMPLETED),
             'actor' => $member,
-            'context' => ['factor' => $factor],
+            'context' => ['factor' => $factor, 'via' => $inline ? 'modal' : 'screen'],
         ]);
+    }
+
+    private function confirmed(Request $request, Member $member, string $factor): RedirectResponse
+    {
+        $this->markConfirmed($member, $factor, false);
 
         $intended = $this->recent->pullIntended();
         $url = $intended !== null && RequireRecentAuthentication::isOwnUrl($request, $intended['url'])
@@ -236,6 +335,18 @@ class AdminRecentAuthController extends Controller
             && $previous !== $request->fullUrl()
             ? $previous
             : route('admin.dashboard');
+    }
+
+    /**
+     * The route a URL and method would reach, or null when none would.
+     */
+    private function routeFor(string $url, string $method): ?Route
+    {
+        try {
+            return app('router')->getRoutes()->match(Request::create($url, $method));
+        } catch (HttpException) {
+            return null;
+        }
     }
 
     private function throttleKey(Member $member): string

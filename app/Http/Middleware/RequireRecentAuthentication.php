@@ -42,6 +42,7 @@ use App\Models\AuditLog;
 use App\Services\Security\RecentAuthentication;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -59,7 +60,12 @@ use Symfony\Component\HttpFoundation\Response;
  * forged one would get through), so the member comes back to the page the
  * form was on and submits it again. A request that expects JSON gets 423
  * with the confirmation URL, both in the body and in the
- * `X-Dixlase-Recent-Auth` header, which the admin scripts follow.
+ * `X-Dixlase-Recent-Auth` header.
+ *
+ * This is the server's own flow. With the admin scripts running, the page
+ * asks first and confirms in a modal (dixlase-core#1126), so a request
+ * normally arrives here already confirmed; a script request that does not
+ * gets 423, opens the modal and is sent again.
  */
 class RequireRecentAuthentication
 {
@@ -77,9 +83,7 @@ class RequireRecentAuthentication
             abort(403);
         }
 
-        $window = $minutes !== null && ctype_digit($minutes) && (int) $minutes > 0
-            ? (int) $minutes
-            : RecentAuthentication::defaultMinutes();
+        $window = self::windowFor($minutes);
 
         if ($this->recent->isRecent($member->getAuthIdentifier(), $window)) {
             return $next($request);
@@ -119,6 +123,41 @@ class RequireRecentAuthentication
      * A page request comes back to itself. Anything else comes back to the
      * page it was sent from, as long as that page is on this site.
      */
+    /**
+     * The window, in minutes, for the middleware's parameter: `recent_auth:5`
+     * gives 5, and no parameter (or a malformed one) gives the configured
+     * default.
+     */
+    public static function windowFor(?string $minutes): int
+    {
+        return $minutes !== null && ctype_digit($minutes) && (int) $minutes > 0
+            ? (int) $minutes
+            : RecentAuthentication::defaultMinutes();
+    }
+
+    /**
+     * The window a route asks for, or null when the route is not guarded.
+     *
+     * Read from the route's own middleware, so the confirmation modal asks
+     * exactly where this middleware would refuse (dixlase-core#1126).
+     */
+    public static function routeWindow(Route $route): ?int
+    {
+        foreach ($route->gatherMiddleware() as $middleware) {
+            if (! is_string($middleware)) {
+                continue;
+            }
+
+            [$name, $parameter] = array_pad(explode(':', $middleware, 2), 2, null);
+
+            if ($name === 'recent_auth' || $name === self::class) {
+                return self::windowFor($parameter);
+            }
+        }
+
+        return null;
+    }
+
     private function intendedUrl(Request $request): string
     {
         if (self::isPageRequest($request)) {
