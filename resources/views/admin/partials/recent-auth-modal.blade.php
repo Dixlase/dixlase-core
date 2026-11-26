@@ -49,9 +49,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         data-trans-passkey-cancelled="{{ __('admin/recent-auth.passkey_cancelled') }}"
         data-trans-error="{{ __('admin/recent-auth.error') }}">
 
-        {{-- A div, not a p: the modal's message styles recolour every p inside it. --}}
-        <div x-show="error" x-text="error" role="alert"
-            class="text-sm p-2 bg-red-100 border border-red-200 rounded-lg text-red-600 dark:bg-red-900/30 dark:border-red-800 dark:text-red-300"></div>
+        {{-- Drawn like the flash error; divs, not a p, which the modal's message styles recolour. --}}
+        <div x-show="error" role="alert"
+            class="p-4 rounded-lg bg-red-50 dark:bg-red-900 border border-red-200 dark:border-red-800 text-red-800 dark:text-red-200">
+            <div class="flex items-start">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-times-circle text-red-500 dark:text-red-400 text-sm"></i>
+                </div>
+                <div class="ml-2 flex-1 font-medium" x-text="error"></div>
+            </div>
+        </div>
 
         <form x-show="hasPassword" data-recent-auth-skip @submit.prevent="confirmPassword" class="space-y-4">
             <div>
