@@ -39,7 +39,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     :title="__('admin/recent-auth.title')"
     :message="__('admin/recent-auth.description', ['minutes' => \App\Services\Security\RecentAuthentication::defaultMinutes()])"
     iconType="info"
-    :centered="true"
 >
     <div x-data="recentAuthModal" class="mt-4 space-y-4 text-left"
         data-route-check="{{ route('admin.recent-auth.check') }}"
@@ -49,6 +48,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         data-trans-passkey-failed="{{ __('admin/recent-auth.passkey_failed') }}"
         data-trans-passkey-cancelled="{{ __('admin/recent-auth.passkey_cancelled') }}"
         data-trans-error="{{ __('admin/recent-auth.error') }}">
+
+        {{-- A div, not a p: the modal's message styles recolour every p inside it. --}}
+        <div x-show="error" x-text="error" role="alert"
+            class="text-sm p-2 bg-red-100 border border-red-200 rounded-lg text-red-600 dark:bg-red-900/30 dark:border-red-800 dark:text-red-300"></div>
 
         <form x-show="hasPassword" data-recent-auth-skip @submit.prevent="confirmPassword" class="space-y-4">
             <div>
@@ -70,7 +73,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
         <p x-show="noMethod" class="text-sm text-yellow-700 dark:text-yellow-300">{{ __('admin/recent-auth.no_method') }}</p>
 
-        <p x-show="error" x-text="error" role="alert" class="text-center text-sm text-red-600 dark:text-red-400"></p>
     </div>
 
     <x-slot:footer>

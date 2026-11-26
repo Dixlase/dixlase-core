@@ -283,6 +283,53 @@ async function onSubmit(event) {
     }
 }
 
+// form.submit() fires no submit event, so a script that sends a guarded form
+// that way (the plugin screens do) would reach the server unasked. Ask here
+// too, and send the form once confirmed.
+function patchFormSubmit() {
+    const previous = HTMLFormElement.prototype.submit;
+
+    HTMLFormElement.prototype.submit = function submit() {
+        const form = this;
+
+        if (!modalApi || form.hasAttribute('data-recent-auth-skip') || formMethodOf(form) === 'dialog') {
+            return previous.call(form);
+        }
+
+        let target;
+
+        try {
+            target = formTarget(form, null);
+        } catch (error) {
+            return previous.call(form);
+        }
+
+        if (!isSameOrigin(target.url)) {
+            return previous.call(form);
+        }
+
+        if (waiting.has(form)) {
+            return undefined;
+        }
+
+        waiting.add(form);
+
+        ensureConfirmed(target.url, target.method).then((confirmed) => {
+            waiting.delete(form);
+
+            if (confirmed === false) {
+                window.dispatchEvent(new CustomEvent('dixlase:recent-auth-cancelled'));
+
+                return;
+            }
+
+            previous.call(form);
+        });
+
+        return undefined;
+    };
+}
+
 async function onClick(event) {
     const link = event.target instanceof Element ? event.target.closest('a[data-recent-auth]') : null;
 
@@ -313,6 +360,7 @@ if (typeof document !== 'undefined') {
     // Capture phase, ahead of every other submit handler on the page.
     document.addEventListener('submit', onSubmit, true);
     document.addEventListener('click', onClick, true);
+    patchFormSubmit();
 }
 
 function decodeRequestOptions(options) {
