@@ -38,11 +38,15 @@ declare(strict_types=1);
 namespace Tests\Unit\View;
 
 use App\Helpers\CaptchaHelper;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
 use Tests\TestCase;
 
 class CaptchaPreviewRenderTest extends TestCase
 {
+    // shouldShowCaptcha() reads the security settings from the database.
+    use RefreshDatabase;
+
     private const WIDGET = '<div class="cf-turnstile" data-sitekey="test"></div>';
 
     public function test_the_widget_is_drawn_on_an_ordinary_render(): void

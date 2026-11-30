@@ -91,7 +91,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     class="action-btn action-btn--copy"
                     title="{{ __('common.copy') }} URL" 
                     aria-label="{{ __('common.copy') }} URL: {{ $file->name }}"
-                    @click="copyMediaUrl('{{ asset('storage/' . $mediaPath . '/' . $file->path) }}', $el)">
+                    data-media-url="{{ asset('storage/' . $mediaPath . '/' . $file->path) }}"
+                    @click="copyMediaUrlFrom($el)">
                 <i class="fas fa-copy" aria-hidden="true"></i>
             </button>
 
@@ -115,7 +116,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     class="action-btn action-btn--delete disabled:opacity-50 disabled:cursor-not-allowed"
                     title="{{ $viewOnly ? $tooltipText : __('admin/media/index.delete') }}"
                     aria-label="{{ __('admin/media/index.delete') }} {{ $file->name }}"
-                    @click="openDeleteModal({{ $file->id }}, '{{ addslashes($file->name) }}')">
+                    data-media-id="{{ $file->id }}"
+                    data-media-name="{{ $file->name }}"
+                    @click="openDeleteModalFrom($el)">
                 <i class="fas fa-trash-alt" aria-hidden="true"></i>
             </button>
         </div>
