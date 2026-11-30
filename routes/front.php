@@ -48,7 +48,14 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 // CSP violation report endpoint (no auth, session/CSP middleware excluded).
-Route::post('/csp-report', [CspReportController::class, 'report'])
+//
+// Throttled because the browser decides the rate, not us: one report per
+// blocked load means a page in a violation loop can post several a second.
+// The controller deduplicates identical reports as well; this is the ceiling
+// for everything that gets past that.
+$cspReportThrottle = (string) config('csp.report_throttle', '120,1');
+
+$cspReportRoute = Route::post('/csp-report', [CspReportController::class, 'report'])
     ->name('csp.report')
     ->withoutMiddleware([
         ContentSecurityPolicy::class,
@@ -57,6 +64,10 @@ Route::post('/csp-report', [CspReportController::class, 'report'])
         AddQueuedCookiesToResponse::class,
         PreventRequestForgery::class,
     ]);
+
+if ($cspReportThrottle !== '') {
+    $cspReportRoute->middleware('throttle:'.$cspReportThrottle);
+}
 
 // Theme/admin/plugin static asset delivery.
 // Session/CSRF middleware are excluded so concurrent GETs don't fight over
