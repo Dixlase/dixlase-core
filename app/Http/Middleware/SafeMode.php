@@ -44,7 +44,9 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Safe mode detection middleware
  *
- * Detects safe mode from ?safe= parameter and stores it in the session
+ * Detects safe mode from ?safe= parameter. A SUPER_ADMIN is sent to a
+ * confirmation page, and the modes are stored in the session only once they
+ * confirm it there (admin.safe-mode.enable, a CSRF-protected POST)
  * ?safe=1 is treated as ?safe=csp for backward compatibility
  * Multiple modes can be specified comma-separated (e.g. ?safe=csp,plugins)
  * When theme safe mode is active, override the view namespace on the frontend
@@ -63,22 +65,26 @@ class SafeMode
         // Detect ?safe= parameter.
         //
         // Safe mode disables CSP / plugins / theme for the current session, so
-        // activating it downgrades that session's security posture. Restrict
-        // activation to a SUPER_ADMIN (the site operator): otherwise any
-        // authenticated member could strip their own CSP, and a crafted
-        // "?safe=csp" link could trick a privileged user into disabling
-        // protections. Deactivation already requires a CSRF-protected POST
-        // (admin.safe-mode.disable).
+        // activating it downgrades that session's security posture. Only a
+        // SUPER_ADMIN (the site operator) may turn it on, and the link only
+        // asks: the modes are switched on from the confirmation page, by a
+        // CSRF-protected POST, like turning them off (admin.safe-mode.disable).
+        // The page needs no script and no plugin, so it still works when the
+        // admin panel is broken.
         $safeParam = $request->query('safe');
         $user = $request->user();
 
-        if ($safeParam !== null && $user && $user->role === \App\Enums\MemberRole::SUPER_ADMIN) {
-            $modes = SafeModeEnum::fromUrlParam($safeParam);
+        if (is_string($safeParam) && $user && $user->role === \App\Enums\MemberRole::SUPER_ADMIN
+            && $request->isMethod('GET') && ! $request->routeIs('admin.safe-mode.*')) {
+            $modes = array_values(array_filter(
+                SafeModeEnum::fromUrlParam($safeParam),
+                fn (SafeModeEnum $mode): bool => ! $this->safeModeService->isActive($mode),
+            ));
 
-            foreach ($modes as $mode) {
-                if (! $this->safeModeService->isActive($mode)) {
-                    $this->safeModeService->activate($mode);
-                }
+            if ($modes !== []) {
+                $this->safeModeService->requestActivation($modes, $request->fullUrlWithoutQuery(['safe']));
+
+                return redirect()->route('admin.safe-mode.confirm');
             }
         }
 
