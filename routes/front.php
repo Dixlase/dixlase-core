@@ -184,8 +184,23 @@ Route::get('/front/custom-style.css', [FrontCustomAssetController::class, 'style
 Route::middleware(['web', 'front.ip'])->group(function () {
     Route::get('/', [FrontWelcomeController::class, 'index'])->name('welcome');
 
-    // Plugin web routes. v0.1.0 mounts them at their declared paths;
-    // the multilingual plugin can opt-in by wrapping its loader inside
-    // a Route::prefix('{locale}') group within its own ServiceProvider.
-    PluginHelper::loadEnabledWebRoutes();
+    // Plugin web routes, mounted at the paths the plugins declare. An
+    // extension that implements locale URL routing opts in by wrapping the
+    // same loader inside a Route::prefix('{locale}') group within its own
+    // ServiceProvider, so on such a site the routes are mounted twice.
+    //
+    // Both mounts read the same route files, so both would register the same
+    // names. Laravel allows that while serving -- the name lookup keeps the
+    // last route registered, which is the locale-prefixed one -- and refuses
+    // it at `route:cache` time, which left those sites unable to cache their
+    // routes at all (#1154). The mount below therefore gives way: its names
+    // take a prefix, the canonical names stay with the locale-prefixed
+    // routes that `route()` already resolved to, and the URLs here keep
+    // matching exactly what they matched before.
+    //
+    // The binding behind localeUrlRoutingEnabled() is in place by now:
+    // withRouting() registers the route provider from a `booting` callback,
+    // which appends it after the application's own providers, so their boot
+    // -- and the plugin providers they load -- has already run.
+    PluginHelper::loadEnabledWebRoutes(PluginHelper::localeLessWebRouteNamePrefix());
 });
