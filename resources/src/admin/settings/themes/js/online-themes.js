@@ -31,6 +31,16 @@ Alpine.data('onlineThemes', (config) => ({
 
     init() {
         this.fetchThemes();
+
+        // The download asks for a fresh confirmation first (#1126); when the
+        // member cancels it, nothing was sent, so the progress modal goes.
+        window.addEventListener('dixlase:recent-auth-cancelled', () => {
+            if (this.downloadingSlug === null) return;
+            this.downloadingSlug = null;
+            if (typeof window.closeModal === 'function') {
+                window.closeModal('downloadingThemeModal');
+            }
+        });
     },
 
     async fetchThemes() {

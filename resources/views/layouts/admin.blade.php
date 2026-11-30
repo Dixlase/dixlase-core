@@ -393,6 +393,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             });
         </script>
 
+        {{-- Recent re-authentication, asked in place before a guarded operation (#1126) --}}
+        @auth('member')
+            @include('admin.partials.recent-auth-modal')
+        @endauth
+
         {{-- Page-specific styles --}}
         @hasSection('styles')
             @yield('styles')

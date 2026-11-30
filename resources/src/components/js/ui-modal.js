@@ -65,6 +65,17 @@ window.modal = function () {
 
             // コンテンツの変更を監視してスクロール状態を更新
             this._setupScrollObserver();
+
+            // A confirm button that submitted a form waits in its saving
+            // state for the page to leave. When the member cancels the
+            // re-authentication that submission was held for (#1126), the
+            // page stays, so the modal closes again.
+            window.addEventListener('dixlase:recent-auth-cancelled', () => {
+                if (this.submitting) {
+                    this.submitting = false;
+                    this.close();
+                }
+            });
         },
 
         /**

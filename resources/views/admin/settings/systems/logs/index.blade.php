@@ -80,6 +80,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             <x-form-button
                 type="link"
                 variant="success"
+                data-recent-auth
                 :href="route('admin.settings.systems.logs.audit.export', request()->query())"
                 :label="__('admin/settings/systems/logs/index.export_csv')"
                 icon="fas fa-download"

@@ -248,6 +248,8 @@ Route::prefix($adminUrl)->name('admin.')
                 ->middleware('throttle:20,1')->name('recent-auth.passkey.options');
             Route::post('/confirm-access/passkey/verify', [AdminRecentAuthController::class, 'passkeyVerify'])
                 ->middleware('throttle:20,1')->name('recent-auth.passkey.verify');
+            Route::post('/confirm-access/check', [AdminRecentAuthController::class, 'check'])
+                ->middleware('throttle:120,1')->name('recent-auth.check');
 
             // Profile settings (accessible to all)
             Route::get('/profile', [AdminProfileController::class, 'index'])->name('profile');

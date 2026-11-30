@@ -351,6 +351,15 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     }
 
+    // The submit asks for a fresh confirmation first (#1126); when the
+    // member cancels it, nothing was sent, so the progress modal goes.
+    window.addEventListener('dixlase:recent-auth-cancelled', function () {
+        // window.closeModal closes it even while it is marked as sending.
+        if (typeof window.closeModal === 'function') {
+            window.closeModal('pluginActionProcessingModal');
+        }
+    });
+
     // イベントリスナー登録
 
     // 2段階フロー開始ボタン（.two-stage-action-btn）

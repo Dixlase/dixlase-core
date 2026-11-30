@@ -55,7 +55,8 @@ use Tests\TestCase;
 
 /**
  * Core #675: sensitive admin routes require the member to have confirmed
- * their password or a passkey within the last 15 minutes.
+ * their password or a passkey within the last 15 minutes. Core #1126: the
+ * admin panel asks for it in a modal and carries on with the operation.
  */
 class RecentAuthenticationTest extends TestCase
 {
@@ -225,7 +226,7 @@ class RecentAuthenticationTest extends TestCase
 
     public function test_the_confirmation_routes_themselves_are_not_guarded(): void
     {
-        foreach (['admin.recent-auth.show', 'admin.recent-auth.password', 'admin.recent-auth.passkey.options', 'admin.recent-auth.passkey.verify'] as $name) {
+        foreach (['admin.recent-auth.show', 'admin.recent-auth.password', 'admin.recent-auth.passkey.options', 'admin.recent-auth.passkey.verify', 'admin.recent-auth.check'] as $name) {
             $this->assertTrue(Route::has($name), $name);
             $this->assertNotContains($name, $this->routesCarryingTheMiddleware());
         }
@@ -434,5 +435,202 @@ class RecentAuthenticationTest extends TestCase
 
         $this->get(route('admin.recent-auth.show'))
             ->assertRedirect(route('admin.login'));
+    }
+
+    // ---------------------------------------------------------------
+    // The modal (#1126): the page asks first, confirms in place, and
+    // carries on with the operation itself.
+    // ---------------------------------------------------------------
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function check(string $url, string $method): array
+    {
+        return $this->postJson(route('admin.recent-auth.check'), ['url' => $url, 'method' => $method])
+            ->assertOk()
+            ->json();
+    }
+
+    public function test_the_check_says_a_guarded_operation_needs_a_confirmation(): void
+    {
+        $this->actingAs($this->member, 'member');
+
+        $answer = $this->check(route('admin.profile.password.update'), 'POST');
+
+        $this->assertSame(['required' => true, 'password' => true, 'passkey' => false], $answer);
+        $this->assertDatabaseHas('audit_logs', ['action' => AuditLog::ACTION_STEP_UP_AUTH_REQUIRED]);
+        $this->assertSame('modal', AuditLog::query()->where('action', AuditLog::ACTION_STEP_UP_AUTH_REQUIRED)->latest('id')->first()?->context['via'] ?? null);
+    }
+
+    public function test_the_check_reads_the_method_as_well_as_the_url(): void
+    {
+        $this->actingAs($this->member, 'member');
+
+        // The form page and its action share a path; only the action is guarded.
+        $this->assertFalse($this->check(route('admin.profile.password'), 'GET')['required']);
+        $this->assertTrue($this->check(route('admin.profile.password'), 'POST')['required']);
+        // A spoofed method, as a form carrying `_method` sends it.
+        $this->assertTrue($this->check(route('admin.profile.passkey.revoke-all'), 'DELETE')['required']);
+        $this->assertDatabaseCount('audit_logs', 2);
+    }
+
+    public function test_the_check_does_not_ask_for_an_unguarded_unknown_or_foreign_url(): void
+    {
+        $this->actingAs($this->member, 'member');
+
+        $this->assertSame(['required' => false, 'password' => false, 'passkey' => false], $this->check(route('admin.dashboard'), 'GET'));
+        $this->assertFalse($this->check(url('/no-such-page-anywhere'), 'POST')['required']);
+        $this->assertFalse($this->check('https://elsewhere.example'.parse_url(route('admin.profile.password.update'), PHP_URL_PATH), 'POST')['required']);
+        $this->assertDatabaseMissing('audit_logs', ['action' => AuditLog::ACTION_STEP_UP_AUTH_REQUIRED]);
+    }
+
+    public function test_the_check_does_not_ask_again_after_a_confirmation(): void
+    {
+        $this->actingAs($this->member, 'member');
+        app(RecentAuthentication::class)->confirm($this->member->getKey());
+
+        $this->assertFalse($this->check(route('admin.profile.password.update'), 'POST')['required']);
+    }
+
+    public function test_the_check_rejects_a_malformed_question(): void
+    {
+        $this->actingAs($this->member, 'member');
+
+        $this->postJson(route('admin.recent-auth.check'), ['url' => route('admin.dashboard'), 'method' => 'TRACE'])->assertStatus(422);
+        $this->postJson(route('admin.recent-auth.check'), ['method' => 'POST'])->assertStatus(422);
+    }
+
+    public function test_a_guest_cannot_use_the_check(): void
+    {
+        $response = $this->postJson(route('admin.recent-auth.check'), ['url' => route('admin.profile.password.update'), 'method' => 'POST']);
+
+        $this->assertContains($response->getStatusCode(), [401, 302, 403]);
+    }
+
+    public function test_the_route_window_comes_from_the_middleware_parameter(): void
+    {
+        $route = fn (string ...$middleware) => (new \Illuminate\Routing\Route(['POST'], '/x', fn () => 'ok'))->middleware($middleware);
+
+        $this->assertSame(15, RequireRecentAuthentication::routeWindow($route('web', 'recent_auth')));
+        $this->assertSame(5, RequireRecentAuthentication::routeWindow($route('recent_auth:5')));
+        $this->assertSame(15, RequireRecentAuthentication::routeWindow($route(RequireRecentAuthentication::class)));
+        $this->assertSame(15, RequireRecentAuthentication::routeWindow($route('recent_auth:abc')));
+        $this->assertNull(RequireRecentAuthentication::routeWindow($route('web', 'recent_authx')));
+    }
+
+    public function test_a_password_confirmed_in_the_modal_answers_in_json_and_stays_on_the_page(): void
+    {
+        $this->actingAs($this->member, 'member')
+            ->from(route('admin.profile.password'))
+            ->post(route('admin.profile.password.update'), []);
+
+        $this->postJson(route('admin.recent-auth.password'), ['password' => 'correct-password'])
+            ->assertOk()
+            ->assertExactJson(['success' => true])
+            ->assertSessionMissing('success');
+
+        $this->assertTrue(app(RecentAuthentication::class)->isRecent($this->member->getKey()));
+        // The destination left by the earlier refusal is dropped, not followed later.
+        $this->assertNull(app(RecentAuthentication::class)->pullIntended());
+
+        $completed = AuditLog::query()->where('action', AuditLog::ACTION_STEP_UP_AUTH_COMPLETED)->latest('id')->first();
+        // A JSON column on MySQL stores the keys in its own order, so compare without it.
+        $this->assertEquals(['factor' => 'password', 'via' => 'modal'], array_intersect_key($completed?->context ?? [], ['factor' => 1, 'via' => 1]));
+    }
+
+    public function test_a_wrong_password_in_the_modal_is_refused_in_json(): void
+    {
+        $this->actingAs($this->member, 'member');
+
+        $this->postJson(route('admin.recent-auth.password'), ['password' => 'wrong'])
+            ->assertStatus(422)
+            ->assertJson(['error' => __('admin/recent-auth.password_incorrect')]);
+
+        $empty = $this->postJson(route('admin.recent-auth.password'), [])->assertStatus(422);
+        $this->assertIsString($empty->json('error'));
+        $this->assertNotSame('', $empty->json('error'));
+
+        $this->assertFalse(app(RecentAuthentication::class)->isRecent($this->member->getKey()));
+        $this->assertDatabaseHas('audit_logs', ['action' => AuditLog::ACTION_STEP_UP_AUTH_FAILED]);
+    }
+
+    public function test_too_many_wrong_passwords_in_the_modal_end_the_session(): void
+    {
+        config(['security.recent_auth.max_attempts' => 2]);
+        $this->actingAs($this->member, 'member');
+
+        $this->postJson(route('admin.recent-auth.password'), ['password' => 'wrong'])->assertStatus(422);
+        $this->postJson(route('admin.recent-auth.password'), ['password' => 'wrong'])
+            ->assertStatus(423)
+            ->assertJson(['redirect' => route('admin.login')]);
+
+        $this->assertGuest('member');
+    }
+
+    public function test_a_passkey_confirmed_in_the_modal_answers_without_a_redirect(): void
+    {
+        $this->mock(TwoFaPasskeyService::class, function (MockInterface $mock) {
+            $mock->shouldReceive('isAvailable')->andReturnTrue();
+            $mock->shouldReceive('hasCredentials')->andReturnTrue();
+            $mock->shouldReceive('verifyLoginChallenge')
+                ->withArgs(fn ($member, $data) => $member->is($this->member) && $data === ['id' => 'credential'])
+                ->andReturnTrue();
+        });
+
+        $this->actingAs($this->member, 'member');
+        $this->assertTrue($this->check(route('admin.profile.password.update'), 'POST')['passkey']);
+
+        $this->postJson(route('admin.recent-auth.passkey.verify'), ['id' => 'credential', 'inline' => true])
+            ->assertOk()
+            ->assertExactJson(['success' => true]);
+
+        $this->assertTrue(app(RecentAuthentication::class)->isRecent($this->member->getKey()));
+    }
+
+    public function test_the_admin_layout_carries_the_modal(): void
+    {
+        $this->actingAs($this->member, 'member')
+            ->get(route('admin.profile.password'))
+            ->assertOk()
+            ->assertSee('id="recentAuthModal"', false)
+            ->assertSee('data-route-check="'.route('admin.recent-auth.check').'"', false);
+    }
+
+    /**
+     * A guarded page the member opens from a link is followed by the script
+     * only when the link is marked; an unmarked one still works, through the
+     * confirmation screen. So every link to one is marked.
+     */
+    public function test_every_link_to_a_guarded_page_is_marked_for_the_modal(): void
+    {
+        $guardedPages = [];
+
+        foreach (Route::getRoutes() as $route) {
+            if (in_array('GET', $route->methods(), true) && RequireRecentAuthentication::routeWindow($route) !== null) {
+                $guardedPages[] = (string) $route->getName();
+            }
+        }
+
+        $this->assertNotEmpty($guardedPages);
+        $found = 0;
+
+        foreach (\Illuminate\Support\Facades\File::allFiles(resource_path('views')) as $file) {
+            $lines = file($file->getPathname()) ?: [];
+
+            foreach ($lines as $index => $line) {
+                foreach ($guardedPages as $name) {
+                    if (! str_contains($line, "route('{$name}'")) {
+                        continue;
+                    }
+
+                    $found++;
+                    $around = implode('', array_slice($lines, max(0, $index - 3), 7));
+                    $this->assertStringContainsString('data-recent-auth', $around, $file->getRelativePathname().':'.($index + 1)." links to {$name} without data-recent-auth");
+                }
+            }
+        }
+
+        $this->assertGreaterThan(0, $found);
     }
 }

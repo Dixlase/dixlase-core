@@ -307,7 +307,9 @@ A session cookie alone is not enough for the operations that change how the site
 
 **What does not:** ending sessions, forcing a logout and deleting API keys (see "Revocation"). They are what an administrator reaches for during an incident, and they lock an intruder out rather than in.
 
-**How it behaves.** A page is sent to the confirmation screen and comes back to itself afterwards. A form submission is not replayed: the member comes back to the page the form was on and submits it again. A script request gets `423` with the confirmation URL in the `X-Dixlase-Recent-Auth` header, and the admin scripts follow it. A member with neither a password nor a usable passkey cannot confirm, and is told to set a password first.
+**How it behaves.** The admin panel asks in a modal on the page itself. Before a form is submitted or a guarded download is followed, the page asks the server whether the operation needs a confirmation; when it does, the modal asks for the password or a passkey, and the operation then goes ahead as the member started it. A script request that gets `423` opens the same modal and is sent once more afterwards. Nothing is kept or replayed by the server: what goes ahead is the member's own submission, from their browser. Cancelling the modal sends nothing.
+
+Without the admin scripts, the server's own flow applies: a page is sent to the confirmation screen and comes back to itself; a form submission brings the member back to the page the form was on, to submit it again; and a script request gets `423` with the confirmation URL in the `X-Dixlase-Recent-Auth` header. A member with neither a password nor a usable passkey cannot confirm, and is told to set a password first.
 
 **After too many failures the session ends.** A session that cannot answer for its own member is treated as one that is not theirs. Each step writes an audit row: `step_up_auth_required`, `step_up_auth_completed` (with the factor used) and `step_up_auth_failed` (with the attempt count, and whether the session was ended).
 
