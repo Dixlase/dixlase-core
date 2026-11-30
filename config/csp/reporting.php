@@ -63,6 +63,37 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Report Flood Controls
+    |--------------------------------------------------------------------------
+    |
+    | A browser posts one report per blocked load, so a single page whose
+    | third-party widget requests a blocked asset can post several reports a
+    | second for as long as it stays open. Each one is a full framework
+    | request, so the endpoint bounds them.
+    |
+    |   report_dedupe_seconds   Identical reports -- same directive, blocked
+    |                           URI and document URI -- are accepted once per
+    |                           window; the repeats cost one cache read each.
+    |                           0 disables deduplication.
+    |
+    |   report_throttle         The route's `throttle` middleware spec, as
+    |                           "requests,minutes". A hard per-client ceiling,
+    |                           applied by IP because the endpoint carries no
+    |                           session. An empty value removes the throttle.
+    |
+    |   report_summary_minutes  How often one line is written saying how many
+    |                           reports were discarded, so dropping them is
+    |                           never silent. 0 disables the summary.
+    |
+    */
+    'report_dedupe_seconds' => (int) env('CSP_REPORT_DEDUPE_SECONDS', 60),
+
+    'report_throttle' => (string) env('CSP_REPORT_THROTTLE', '120,1'),
+
+    'report_summary_minutes' => (int) env('CSP_REPORT_SUMMARY_MINUTES', 5),
+
+    /*
+    |--------------------------------------------------------------------------
     | Blocklist Sources
     |--------------------------------------------------------------------------
     |

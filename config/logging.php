@@ -219,11 +219,16 @@ return [
             'replace_placeholders' => true,
         ],
 
-        // CSP violation report log
+        // CSP violation report log.
+        //
+        // The level is the endpoint's own threshold as well: CspReportController
+        // asks this channel whether it would write a report before doing any
+        // work for it, so lowering this to `info` widens what is logged and
+        // what is accepted in one move.
         'csp' => [
             'driver' => 'daily',
             'path' => storage_path('logs/csp_violations.log'),
-            'level' => 'warning',
+            'level' => env('CSP_LOG_LEVEL', 'warning'),
             'days' => env('LOG_DAILY_DAYS', 14),
         ],
 

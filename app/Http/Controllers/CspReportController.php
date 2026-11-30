@@ -38,8 +38,11 @@ namespace App\Http\Controllers;
 use App\Models\SecuritySetting;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Log\Logger as LogChannel;
 use Illuminate\Routing\Controller;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
+use Monolog\Logger as MonologLogger;
 
 /**
  * CSP Report Controller
@@ -49,6 +52,11 @@ use Illuminate\Support\Facades\Log;
  */
 class CspReportController extends Controller
 {
+    /**
+     * Whether dev-tool violations are excluded, resolved once per request.
+     */
+    protected ?bool $excludeDevToolsCache = null;
+
     /**
      * Exclusion patterns for development tools
      * Vite dev server, Windsurf/MCP browser preview, etc.
@@ -82,25 +90,219 @@ class CspReportController extends Controller
     {
         // Do nothing if logging is disabled
         if (! config('csp.log_violations', true)) {
-            return response()->json(['status' => 'ignored']);
+            return $this->answer('ignored');
         }
 
         // Get report data
         $report = $this->parseReport($request);
 
         if (empty($report)) {
-            return response()->json(['status' => 'empty']);
+            return $this->answer('empty');
+        }
+
+        // Decide the level before doing any further work.
+        //
+        // determineLogLevel() returns `info` for every directive except
+        // script-src and the eval-class patterns, and the `csp` channel is
+        // configured at `warning`, so most reports were never going to be
+        // written. The level used to be decided last -- after a database read
+        // in isDevToolViolation() and after the whole log array had been
+        // built -- which meant a font-src violation cost a full framework
+        // request and a query to produce nothing at all. A page whose
+        // third-party widget requests a blocked asset posts one report per
+        // blocked load, so that was measured at 5-12 requests a second for as
+        // long as the page stayed open. #1138
+        $level = $this->determineLogLevel([
+            'violated_directive' => $this->directive($report),
+            'blocked_uri' => $this->blockedUri($report),
+        ]);
+
+        if (! $this->channelWrites($level)) {
+            $this->noteDiscarded($report, 'below_log_level');
+
+            return $this->answer('below_log_level');
+        }
+
+        // Identical reports inside the window cost one cache read each.
+        if ($this->isDuplicate($report)) {
+            $this->noteDiscarded($report, 'duplicate');
+
+            return $this->answer('duplicate');
         }
 
         // Exclude development tool related violations
         if ($this->isDevToolViolation($report)) {
-            return response()->json(['status' => 'excluded_dev_tool']);
+            return $this->answer('excluded_dev_tool');
         }
 
         // Log to file
-        $this->logViolation($report, $request);
+        $this->logViolation($report, $request, $level);
 
-        return response()->json(['status' => 'received']);
+        return $this->answer('received');
+    }
+
+    /**
+     * The endpoint's response. Always 200: a report sink tells a browser
+     * nothing, and a failing status would only make it retry.
+     */
+    protected function answer(string $status): JsonResponse
+    {
+        return response()->json(['status' => $status]);
+    }
+
+    /**
+     * The violated directive, however the report spells it.
+     *
+     * Read through here rather than inline so the level decided in report()
+     * and the level logged by logViolation() cannot drift apart.
+     */
+    protected function directive(array $report): string
+    {
+        return (string) ($report['violated-directive'] ?? $report['effectiveDirective'] ?? 'unknown');
+    }
+
+    /**
+     * The blocked URI, however the report spells it.
+     */
+    protected function blockedUri(array $report): string
+    {
+        return (string) ($report['blocked-uri'] ?? $report['blockedURL'] ?? 'unknown');
+    }
+
+    /**
+     * Whether the configured channel would actually write this level.
+     *
+     * Asking the channel rather than reading a second copy of the threshold
+     * keeps the two in step: raising CSP_LOG_LEVEL widens what is logged and
+     * what is accepted here in one move.
+     */
+    protected function channelWrites(string $level): bool
+    {
+        try {
+            $channel = Log::channel(config('csp.log_channel', 'csp'));
+
+            // Only Laravel's own channel wrapper exposes the Monolog logger,
+            // and only Monolog can answer whether a level is handled. Anything
+            // else -- a channel swapped for a test double, a PSR logger from a
+            // package -- cannot be asked, so the report is kept.
+            if ($channel instanceof LogChannel) {
+                $logger = $channel->getLogger();
+
+                if ($logger instanceof MonologLogger) {
+                    return $logger->isHandling($level);
+                }
+            }
+        } catch (\Throwable $e) {
+            // A channel that cannot be resolved is not a reason to drop a
+            // report -- fall through and keep it.
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether an identical report has already been accepted in this window.
+     *
+     * Keyed on what makes a report the same occurrence rather than the same
+     * text: the directive, what was blocked, and the document it happened in.
+     */
+    protected function isDuplicate(array $report): bool
+    {
+        $window = (int) config('csp.report_dedupe_seconds', 60);
+
+        if ($window <= 0) {
+            return false;
+        }
+
+        $key = 'csp-report:seen:'.sha1(implode("\0", [
+            $this->directive($report),
+            $this->blockedUri($report),
+            (string) ($report['document-uri'] ?? $report['documentURL'] ?? ''),
+        ]));
+
+        try {
+            // add() is atomic, so the first report of a kind is kept and the
+            // repeats inside the window are refused without a race.
+            return ! Cache::add($key, true, $window);
+        } catch (\Throwable $e) {
+            // Without a usable cache, keep every report rather than none.
+            return false;
+        }
+    }
+
+    /**
+     * Count a discarded report, and write one line per window describing them.
+     *
+     * The point is that discarding is never silent. Before this, a flood of
+     * `info` reports left no trace anywhere -- not even an empty log file --
+     * so someone looking for the cause of the load read an empty CSP log and
+     * concluded there were no violations.
+     */
+    protected function noteDiscarded(array $report, string $reason): void
+    {
+        $minutes = (int) config('csp.report_summary_minutes', 5);
+
+        if ($minutes <= 0) {
+            return;
+        }
+
+        $seconds = $minutes * 60;
+        $bucket = intdiv(now()->getTimestamp(), $seconds);
+
+        try {
+            $this->flushDiscardSummary($bucket, $seconds);
+
+            $prefix = 'csp-report:discarded:'.$bucket;
+
+            Cache::add($prefix.':count', 0, $seconds * 3);
+            $count = Cache::increment($prefix.':count');
+
+            // Keep the first one as the example the summary will name.
+            if ($count === 1 || $count === false) {
+                Cache::put($prefix.':sample', [
+                    'reason' => $reason,
+                    'directive' => $this->directive($report),
+                    'blocked_uri' => $this->blockedUri($report),
+                ], $seconds * 3);
+            }
+        } catch (\Throwable $e) {
+            // Bookkeeping must never fail a report.
+        }
+    }
+
+    /**
+     * Write the summary for the window that has just closed.
+     *
+     * At `warning`, so the channel's own threshold does not swallow the one
+     * line whose job is to report the swallowing.
+     */
+    protected function flushDiscardSummary(int $currentBucket, int $seconds): void
+    {
+        $prefix = 'csp-report:discarded:'.($currentBucket - 1);
+
+        // One writer per window.
+        if (! Cache::add($prefix.':flushed', true, $seconds * 3)) {
+            return;
+        }
+
+        $count = (int) Cache::get($prefix.':count', 0);
+
+        if ($count === 0) {
+            return;
+        }
+
+        $sample = Cache::get($prefix.':sample', []);
+
+        Log::channel(config('csp.log_channel', 'csp'))->warning('CSP Report: reports discarded', [
+            'discarded' => $count,
+            'window_seconds' => $seconds,
+            'first_reason' => $sample['reason'] ?? null,
+            'first_directive' => $sample['directive'] ?? null,
+            'first_blocked_uri' => $sample['blocked_uri'] ?? null,
+        ]);
+
+        Cache::forget($prefix.':count');
+        Cache::forget($prefix.':sample');
     }
 
     /**
@@ -109,13 +311,8 @@ class CspReportController extends Controller
     protected function isDevToolViolation(array $report): bool
     {
         // Return false if exclusion is disabled in settings
-        try {
-            $excludeDevTools = SecuritySetting::get('csp_exclude_dev_tools', true);
-            if (! $excludeDevTools) {
-                return false;
-            }
-        } catch (\Exception $e) {
-            // Exclude by default when database is not configured
+        if (! $this->excludeDevTools()) {
+            return false;
         }
 
         // Fields to check
@@ -148,6 +345,26 @@ class CspReportController extends Controller
         }
 
         return false;
+    }
+
+    /**
+     * Whether dev-tool violations are excluded, read once per request.
+     *
+     * The setting used to be read on every call, so every report reached the
+     * database -- including the ones the channel was never going to write.
+     */
+    protected function excludeDevTools(): bool
+    {
+        if ($this->excludeDevToolsCache !== null) {
+            return $this->excludeDevToolsCache;
+        }
+
+        try {
+            return $this->excludeDevToolsCache = (bool) SecuritySetting::get('csp_exclude_dev_tools', true);
+        } catch (\Exception $e) {
+            // Exclude by default when the database is not configured.
+            return $this->excludeDevToolsCache = true;
+        }
     }
 
     /**
@@ -223,14 +440,14 @@ class CspReportController extends Controller
     /**
      * Log violation
      */
-    protected function logViolation(array $report, Request $request): void
+    protected function logViolation(array $report, Request $request, ?string $level = null): void
     {
         $channel = config('csp.log_channel', 'csp');
 
         // Extract important information
         $logData = [
-            'violated_directive' => $report['violated-directive'] ?? $report['effectiveDirective'] ?? 'unknown',
-            'blocked_uri' => $report['blocked-uri'] ?? $report['blockedURL'] ?? 'unknown',
+            'violated_directive' => $this->directive($report),
+            'blocked_uri' => $this->blockedUri($report),
             'document_uri' => $report['document-uri'] ?? $report['documentURL'] ?? 'unknown',
             'source_file' => $report['source-file'] ?? $report['sourceFile'] ?? null,
             'line_number' => $report['line-number'] ?? $report['lineNumber'] ?? null,
@@ -246,8 +463,10 @@ class CspReportController extends Controller
         // Remove null items
         $logData = array_filter($logData, fn ($v) => $v !== null);
 
-        // Determine log level (raise warning level for dangerous violations such as eval)
-        $level = $this->determineLogLevel($logData);
+        // report() decides this before doing any work, so a report the channel
+        // will not write never reaches here. Recomputing it when it was not
+        // passed keeps this method usable on its own.
+        $level ??= $this->determineLogLevel($logData);
 
         Log::channel($channel)->log($level, 'CSP Violation', $logData);
     }
