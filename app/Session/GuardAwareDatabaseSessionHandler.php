@@ -120,6 +120,15 @@ class GuardAwareDatabaseSessionHandler extends DatabaseSessionHandler
     }
 
     /**
+     * The table the current request's session lives in. Lets a reader tell
+     * an admin request (the member guard's table) from a front one.
+     */
+    public function currentTable(): string
+    {
+        return $this->getTable();
+    }
+
+    /**
      * Get table name based on current guard
      */
     protected function getTable(): string

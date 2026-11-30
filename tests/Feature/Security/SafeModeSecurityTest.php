@@ -91,9 +91,10 @@ class SafeModeSecurityTest extends TestCase
     {
         $this->actingAs($this->admin, 'member')
             ->get(route('admin.dashboard', ['safe' => 'csp']))
-            ->assertRedirect(route('admin.safe-mode.confirm'));
+            ->assertRedirect(route('admin.safe-mode.confirm', ['modes' => 'csp', 'return' => route('admin.dashboard')]));
         $this->assertNull(session('safe_mode_csp'));
 
+        $this->get(route('admin.safe-mode.confirm', ['modes' => 'csp', 'return' => route('admin.dashboard')]))->assertOk();
         $this->post(route('admin.safe-mode.enable'))->assertRedirect(route('admin.dashboard'));
 
         $this->assertTrue(session('safe_mode_csp', false));
@@ -103,9 +104,10 @@ class SafeModeSecurityTest extends TestCase
     {
         $this->actingAs($this->admin, 'member')
             ->get(route('admin.dashboard', ['safe' => 'plugins']))
-            ->assertRedirect(route('admin.safe-mode.confirm'));
+            ->assertRedirect(route('admin.safe-mode.confirm', ['modes' => 'plugins', 'return' => route('admin.dashboard')]));
         $this->assertNull(session('safe_mode_plugins'));
 
+        $this->get(route('admin.safe-mode.confirm', ['modes' => 'plugins', 'return' => route('admin.dashboard')]))->assertOk();
         $this->post(route('admin.safe-mode.enable'))->assertRedirect(route('admin.dashboard'));
 
         $this->assertTrue(session('safe_mode_plugins', false));

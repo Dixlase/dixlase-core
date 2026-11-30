@@ -6,7 +6,7 @@
 
 Dixlase provides a **multi-level safe mode system** for crash recovery. When misconfigured CSP settings, buggy plugins, or broken themes prevent normal access, safe mode allows administrators to regain control without needing SSH or CLI access.
 
-All safe modes are **session-based** (no database writes). Only a **super admin** can activate them; the `?safe=` parameter is ignored for anyone else.
+All safe modes are **session-based** (no database writes). Only a **super admin** can activate them; the `?safe=` parameter is ignored for anyone else. Safe mode is kept with your admin login: it applies to the admin panel and to the front pages you open in the same browser while signed in, and it ends when you turn it off from the banner or sign out.
 
 ## Safe Mode Levels
 
