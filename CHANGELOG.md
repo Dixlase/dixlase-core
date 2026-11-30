@@ -43,6 +43,42 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.2.21] — 2026-11-30
+
+Upgrading: the mail settings are now open to the super administrator only; an administrator who
+used them through a lowered menu permission no longer can. The CSP report endpoint takes three
+new settings with defaults (`CSP_REPORT_DEDUPE_SECONDS`, `CSP_REPORT_THROTTLE`,
+`CSP_REPORT_SUMMARY_MINUTES`), and `CSP_LOG_LEVEL` now also sets what the endpoint accepts.
+
+### Security
+- A guarded admin operation asks for the password or a passkey in a modal on the same page and
+  then carries on, instead of sending the member to the confirmation screen to repeat the
+  operation. Forms (with the button that sent them), guarded downloads, and `fetch` / axios
+  requests after a `423` are covered; cancelling sends nothing. The step-up is audited with
+  `via: modal`, and too many wrong passwords still end the session. The confirmation screen stays
+  for pages without scripts and links opened in a new tab (#1126, #1142)
+- The mail settings (screen, save, tests) need the super administrator role on top of the menu
+  permission, since they carry every account's mail, two-factor codes included (#929, #1133)
+- The CSP report endpoint decides whether a report would be logged before doing any other work,
+  accepts identical reports once per window, is rate limited, and writes a periodic line counting
+  what it discarded (#1138, #1141)
+- Dependencies flagged by `composer audit` are updated, among them `web-auth/webauthn-lib`
+  5.3.17 and Symfony 7.4.24 (#1134)
+
+### Added
+- The Tailwind plugin-source aggregate can be built from the plugin manifests on disk
+  (`dls:tailwind:regenerate-plugin-sources --from-disk`), and falls back to it when the database
+  cannot be queried, so a build with no database gets a populated file. Each plugin's
+  `resources/views` is included as well (#781, #1135)
+
+### Fixed
+- A CAPTCHA widget is no longer drawn in a preview, which is never submitted (#1128, #1129)
+- `FreshInstallBootstrapperInterface::resetAuditTrail()` tolerates a database copied from an
+  older schema that lacks the newer audit tables (#1130, #1131)
+- With the strict Alpine build, a plugin or theme can be updated one at a time again, the API key
+  details show their values, and the media card's copy-URL and delete buttons work (#1122,
+  #1127, #1123, #1132, #1119, #1139)
+
 ## [0.2.20] — 2026-11-24
 
 ### Added
