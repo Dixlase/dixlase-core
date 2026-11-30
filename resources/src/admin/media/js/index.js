@@ -128,6 +128,18 @@ document.addEventListener('alpine:init', () => {
         selectionMode: false,
         selectedIds: [],
 
+        // The card's delete and copy buttons pass their element: the
+        // strict Alpine build resolves a bare name only in Alpine's
+        // scope, and the values travel in data-* attributes rather than
+        // being spliced into the expression as string literals.
+        openDeleteModalFrom(button) {
+            window.openDeleteModal(Number(button.dataset.mediaId), button.dataset.mediaName || '');
+        },
+
+        copyMediaUrlFrom(button) {
+            window.copyMediaUrl(button.dataset.mediaUrl || '', button);
+        },
+
         enterSelectMode() {
             this.selectionMode = true;
             this.selectedIds = [];
