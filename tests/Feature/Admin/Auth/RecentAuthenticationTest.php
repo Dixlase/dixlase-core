@@ -535,7 +535,8 @@ class RecentAuthenticationTest extends TestCase
         $this->assertNull(app(RecentAuthentication::class)->pullIntended());
 
         $completed = AuditLog::query()->where('action', AuditLog::ACTION_STEP_UP_AUTH_COMPLETED)->latest('id')->first();
-        $this->assertSame(['factor' => 'password', 'via' => 'modal'], array_intersect_key($completed?->context ?? [], ['factor' => 1, 'via' => 1]));
+        // A JSON column on MySQL stores the keys in its own order, so compare without it.
+        $this->assertEquals(['factor' => 'password', 'via' => 'modal'], array_intersect_key($completed?->context ?? [], ['factor' => 1, 'via' => 1]));
     }
 
     public function test_a_wrong_password_in_the_modal_is_refused_in_json(): void
