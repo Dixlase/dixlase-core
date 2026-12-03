@@ -43,6 +43,8 @@ https://your-site.com/?safe=theme
 https://your-site.com/admin?safe=csp,plugins
 ```
 
+The link opens a confirmation page that lists the modes and what each one turns off. Safe mode comes on when you press **Turn on safe mode**, and you are then taken back to the page you asked for; **Cancel** returns there without changing anything. The page needs no JavaScript and nothing from a plugin, so it works while the admin panel is broken.
+
 ### Method 2: CSP Auto-activation
 
 When CSP settings are saved and the confirmation modal times out (10 seconds), the system automatically rolls back and activates CSP safe mode.
