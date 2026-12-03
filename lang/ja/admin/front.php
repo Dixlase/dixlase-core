@@ -75,6 +75,9 @@ return [
         'custom_css_placeholder' => 'カスタムCSSスタイルを入力...',
         'custom_js_placeholder' => 'カスタムJavaScriptを入力...',
 
+        'preview_button' => 'プレビュー',
+        'preview_help' => 'このフォームの内容を、保存していなくても、サイトでの表示のまま新しいタブで開きます。',
+
         'confirm_title' => 'フロントページを作成',
         'confirm_message' => '選択した設定でフロントページのコンテンツを作成しますか？',
 
@@ -113,6 +116,9 @@ return [
 
         'custom_css_placeholder' => 'カスタムCSSスタイルを入力...',
         'custom_js_placeholder' => 'カスタムJavaScriptを入力...',
+
+        'preview_button' => 'プレビュー',
+        'preview_help' => 'このフォームの内容を、保存していなくても、サイトでの表示のまま新しいタブで開きます。',
 
         'confirm_title' => '変更を保存',
         'confirm_message' => 'フロントページのコンテンツへの変更を保存しますか？',
