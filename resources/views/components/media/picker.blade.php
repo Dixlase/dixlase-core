@@ -95,7 +95,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                          class="w-64 {{ $aspectClasses }} rounded border border-gray-300 dark:border-gray-600">
                 @endif
                 <button type="button"
-                        @click="removeMediaPreview('{{ $inputId }}', '{{ $previewId }}')"
+                        @click="$removeMediaPreview('{{ $inputId }}', '{{ $previewId }}')"
                         class="absolute -top-2 -right-2 w-8 h-8 bg-red-600 text-white rounded-full hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500"
                         title="{{ __('common.delete') }}">
                     <i class="fas fa-times"></i>

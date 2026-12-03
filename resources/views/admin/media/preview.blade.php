@@ -129,11 +129,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             <!-- Media URL -->
             <div class="mt-6 p-4 bg-gray-50 dark:bg-gray-700 rounded-lg">
                 <h3 class="text-lg font-semibold mb-3 text-gray-900 dark:text-gray-100">{{ __('admin/media/preview.media_url') }}</h3>
-                <div class="flex items-center gap-2">
+                <div class="flex items-center gap-2" x-data="mediaUrlCopy">
                     <input type="text" id="mediaUrl" value="{{ asset('storage/' . config('admin.files.mediaPath') . '/' . $media->path) }}" 
                            class="flex-1 px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 text-sm" 
                            readonly>
-                    <button @click="copyMediaUrlToClipboard($event)"
+                    <button type="button" @click="copy($event)"
                             data-copied-text="{{ __('common.copied') }}"
                             data-copy-failed-text="{{ __('admin/media/preview.copy_failed') }}"
                             class="bg-green-500 text-white py-2 px-4 rounded-lg hover:bg-green-600 transition dark:bg-green-600 dark:hover:bg-green-700 flex items-center gap-2">
