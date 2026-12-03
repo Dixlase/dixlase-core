@@ -87,6 +87,14 @@ class SafeModeSplitSessionTest extends TestCase
         $this->assertFalse($service->isActive(SafeMode::Csp));
     }
 
+    public function test_csp_safe_mode_from_the_admin_session_reaches_the_front(): void
+    {
+        $this->writeAdminSession($this->superAdmin(), ['safe_mode_csp' => true]);
+
+        // CspBuilder answers an empty policy in CSP safe mode.
+        $this->assertSame('', app(\App\Services\Csp\CspBuilder::class)->build());
+    }
+
     public function test_nothing_is_read_without_a_live_admin_session(): void
     {
         $member = $this->superAdmin();
