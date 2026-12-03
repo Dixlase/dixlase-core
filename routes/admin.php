@@ -161,6 +161,8 @@ Route::prefix($adminUrl)->name('admin.')
                 Route::get('/front/preview-frame', [AdminFrontController::class, 'previewFrame'])->name('front.preview-frame');
                 Route::post('/front/preview', [AdminFrontController::class, 'preview'])
                     ->middleware('check.menu.access:front')->name('front.preview');
+                Route::post('/front/preview-page', [AdminFrontController::class, 'previewForm'])
+                    ->middleware('check.menu.access:front')->name('front.preview-page');
                 Route::put('/front/edit', [AdminFrontController::class, 'update'])
                     ->middleware('check.menu.edit:front')->name('front.edit.update');
                 Route::post('/front/publish-file', [AdminFrontController::class, 'publishFile'])
