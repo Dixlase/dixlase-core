@@ -150,6 +150,9 @@ Route::prefix($adminUrl)->name('admin.')
             // Safe mode management (accessible to all)
             Route::post('/safe-mode/disable', [SafeModeController::class, 'disable'])->name('safe-mode.disable');
             Route::post('/safe-mode/disable-all', [SafeModeController::class, 'disableAll'])->name('safe-mode.disable-all');
+            // Turning it on: a ?safe= link leads to this confirmation (SUPER_ADMIN only, checked in the controller)
+            Route::get('/safe-mode/enable', [SafeModeController::class, 'confirm'])->name('safe-mode.confirm');
+            Route::post('/safe-mode/enable', [SafeModeController::class, 'enable'])->name('safe-mode.enable');
 
             // Front page management (with permission check)
             Route::middleware('check.menu.access:front')->group(function () {

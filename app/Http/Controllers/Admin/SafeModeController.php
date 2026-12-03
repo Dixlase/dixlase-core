@@ -35,15 +35,17 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Enums\MemberRole;
 use App\Enums\SafeMode;
 use App\Services\SafeModeService;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
  * Safe mode management controller
  *
- * Provide safe mode disable operations
+ * Turns safe mode on (after the confirmation a `?safe=` link leads to) and off
  */
 class SafeModeController extends AdminLoggedInController
 {
@@ -81,5 +83,58 @@ class SafeModeController extends AdminLoggedInController
 
         return redirect()->back()
             ->with('success', __('admin/safe-mode.all_disabled'));
+    }
+
+    /**
+     * The confirmation a `?safe=` link leads to. Deliberately plain: a form
+     * and a link, no script and nothing from a plugin, so it works while the
+     * admin panel is broken.
+     */
+    public function confirm(Request $request): View|RedirectResponse
+    {
+        $this->ensureSuperAdmin($request);
+
+        $pending = $this->safeModeService->pendingActivation();
+
+        if ($pending === null) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        return view('admin.safe-mode.confirm', [
+            'modes' => $pending['modes'],
+            'returnUrl' => $pending['return'],
+        ]);
+    }
+
+    /**
+     * Turn on the modes waiting for confirmation, then go back to the page
+     * the link pointed at.
+     */
+    public function enable(Request $request): RedirectResponse
+    {
+        $this->ensureSuperAdmin($request);
+
+        $pending = $this->safeModeService->pendingActivation();
+        $this->safeModeService->clearPendingActivation();
+
+        if ($pending === null) {
+            return redirect()->route('admin.dashboard');
+        }
+
+        foreach ($pending['modes'] as $mode) {
+            if (! $this->safeModeService->isActive($mode)) {
+                $this->safeModeService->activate($mode);
+            }
+        }
+
+        return redirect()->to($pending['return']);
+    }
+
+    /**
+     * Only the site operator turns safe mode on (see the SafeMode middleware).
+     */
+    private function ensureSuperAdmin(Request $request): void
+    {
+        abort_unless($request->user('member')?->getAttribute('role') === MemberRole::SUPER_ADMIN, 403);
     }
 }
