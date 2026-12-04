@@ -77,7 +77,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 // 現在のルート名を階層ごとに分割
                 $current_route_parts = explode('.', $route_name);
                 // 権限判定用のキーを生成（このメニュー項目のキー）
-                $role_key = $key;
+                $role_key = \App\Helpers\AdminHelper::navigationPermissionKey($item, $key);
                 // 開くべきアコーディオンを判定
                 $open_key = 'open_' . str_replace('-', '_', $key);
 
@@ -93,7 +93,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     // プラグインの子項目の場合の特別判定
                     if (!$is_open && isset($item['children'])) {
                         foreach ($item['children'] as $child_item) {
-                            if (isset($child_item['route']) && $child_item['route'] === $route_name) {
+                            if (\App\Helpers\AdminHelper::isCurrentNavigationItem($child_item, $route_name)) {
                                 $is_open = true;
                                 break;
                             }
@@ -140,7 +140,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     // 親メニューに権限がない場合、子メニューの権限をチェック
                     if (!$has_permission && isset($item['children']) && is_array($item['children'])) {
                         foreach ($item['children'] as $child_key => $child_item) {
-                            $child_role_key = $key . '.' . $child_key;
+                            $child_role_key = \App\Helpers\AdminHelper::navigationPermissionKey($child_item, $role_key . '.' . $child_key);
                             $child_plugin_slug = $child_item['plugin_slug'] ?? $plugin_slug;
 
                             if (\App\Helpers\AdminHelper::canEditMenuOrPlugin($child_plugin_slug, $child_role_key) ||
@@ -155,7 +155,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     if ($has_permission && !isset($item['route']) && isset($item['children']) && is_array($item['children'])) {
                         $has_visible_children = false;
                         foreach ($item['children'] as $child_key => $child_item) {
-                            $child_role_key = $key . '.' . $child_key;
+                            $child_role_key = \App\Helpers\AdminHelper::navigationPermissionKey($child_item, $role_key . '.' . $child_key);
                             $child_plugin_slug = $child_item['plugin_slug'] ?? $plugin_slug;
 
                             $can_edit = \App\Helpers\AdminHelper::canEditMenuOrPlugin($child_plugin_slug, $child_role_key);
@@ -167,7 +167,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                             // 子項目がさらに孫項目を持つ場合、孫項目の権限もチェック
                             if (!$child_is_visible && isset($child_item['children']) && is_array($child_item['children'])) {
                                 foreach ($child_item['children'] as $grandchild_key => $grandchild_item) {
-                                    $grandchild_role_key = $child_role_key . '.' . $grandchild_key;
+                                    $grandchild_role_key = \App\Helpers\AdminHelper::navigationPermissionKey($grandchild_item, $child_role_key . '.' . $grandchild_key);
                                     $grandchild_plugin_slug = $grandchild_item['plugin_slug'] ?? $child_plugin_slug;
 
                                     $gc_can_edit = \App\Helpers\AdminHelper::canEditMenuOrPlugin($grandchild_plugin_slug, $grandchild_role_key);
@@ -201,8 +201,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 @if ($has_permission && !$__menuHidden)
                     @if (isset($item['route']) && is_string($item['route']) && Route::has($item['route']))
                         <div class="flex items-center group" :class="{ 'opacity-50': editMode && isHidden('{{ $key }}') }">
-                            <a href="{{ route($item['route']) }}"
-                            class="dls-sidebar-top-link {{ $button_class }} {{ $key === 'dashboard' ? 'mr-3' : '' }} {{ $item['route'] === $route_name ? 'bg-gray-200 text-gray-900 font-bold border-blue-500 pl-3 rounded-md hover:bg-gray-300 hover:text-black dark:bg-gray-100 dark:text-black dark:hover:bg-gray-600' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 hover:text-black dark:hover:bg-gray-700 dark:hover:text-white' }} {{ empty($transitionEnabled) ? '' : 'transition-colors duration-500' }}"
+                            <a href="{{ route($item['route'], \App\Helpers\AdminHelper::navigationRouteParams($item)) }}"
+                            class="dls-sidebar-top-link {{ $button_class }} {{ $key === 'dashboard' ? 'mr-3' : '' }} {{ \App\Helpers\AdminHelper::isCurrentNavigationItem($item, $route_name) ? 'bg-gray-200 text-gray-900 font-bold border-blue-500 pl-3 rounded-md hover:bg-gray-300 hover:text-black dark:bg-gray-100 dark:text-black dark:hover:bg-gray-600' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 hover:text-black dark:hover:bg-gray-700 dark:hover:text-white' }} {{ empty($transitionEnabled) ? '' : 'transition-colors duration-500' }}"
                             :class="{ 'pointer-events-none': editMode }"
                             role="menuitem">
                                 <i class="{{ $item['icon'] }} mr-3" aria-hidden="true" x-show="!editMode"></i>
@@ -290,7 +290,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         @foreach ($__children as $child_key => $child_item)
                             @php
                                 // 子項目の権限キーを生成（親キー.子キー）
-                                $child_role_key = $key . '.' . $child_key;
+                                $child_role_key = \App\Helpers\AdminHelper::navigationPermissionKey($child_item, $role_key . '.' . $child_key);
                                 $child_plugin_slug = $child_item['plugin_slug'] ?? $plugin_slug;
 
                                 // 子項目の権限チェック
@@ -300,7 +300,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                 // 子項目に権限がない場合、孫項目の権限をチェック
                                 if (!$child_has_permission && isset($child_item['children']) && is_array($child_item['children'])) {
                                     foreach ($child_item['children'] as $grandchild_key => $grandchild_item) {
-                                        $grandchild_role_key = $child_role_key . '.' . $grandchild_key;
+                                        $grandchild_role_key = \App\Helpers\AdminHelper::navigationPermissionKey($grandchild_item, $child_role_key . '.' . $grandchild_key);
                                         $grandchild_plugin_slug = $grandchild_item['plugin_slug'] ?? $child_plugin_slug;
 
                                         if (\App\Helpers\AdminHelper::canEditMenuOrPlugin($grandchild_plugin_slug, $grandchild_role_key) ||
@@ -315,7 +315,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                 if ($child_has_permission && !isset($child_item['route']) && isset($child_item['children']) && is_array($child_item['children'])) {
                                     $has_visible_grandchildren = false;
                                     foreach ($child_item['children'] as $grandchild_key => $grandchild_item) {
-                                        $grandchild_role_key = $child_role_key . '.' . $grandchild_key;
+                                        $grandchild_role_key = \App\Helpers\AdminHelper::navigationPermissionKey($grandchild_item, $child_role_key . '.' . $grandchild_key);
                                         $grandchild_plugin_slug = $grandchild_item['plugin_slug'] ?? $child_plugin_slug;
 
                                         if (\App\Helpers\AdminHelper::canEditMenuOrPlugin($grandchild_plugin_slug, $grandchild_role_key) ||
@@ -343,8 +343,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                 <div data-menu-key="{{ $child_key }}" @if (!$__isProtected) x-show="editMode || !isHidden('{{ $__childMenuKey }}')" :class="{ 'opacity-50': editMode && isHidden('{{ $__childMenuKey }}') }" @endif>
                                 @if (isset($child_item['route']) && is_string($child_item['route']) && Route::has($child_item['route']))
                                     <div class="flex items-center group">
-                                        <a href="{{ route($child_item['route']) }}"
-                                        class="dls-sidebar-child-link {{ $button_class }} {{ $child_item['route'] === $route_name ? 'bg-gray-200 text-gray-900 font-bold border-blue-500 pl-3 rounded-md hover:bg-gray-300 hover:text-black dark:bg-gray-100 dark:text-black dark:hover:bg-gray-600' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 hover:text-black dark:hover:bg-gray-700 dark:hover:text-white' }} {{ empty($transitionEnabled) ? '' : 'transition-colors duration-500' }}"
+                                        <a href="{{ route($child_item['route'], \App\Helpers\AdminHelper::navigationRouteParams($child_item)) }}"
+                                        class="dls-sidebar-child-link {{ $button_class }} {{ \App\Helpers\AdminHelper::isCurrentNavigationItem($child_item, $route_name) ? 'bg-gray-200 text-gray-900 font-bold border-blue-500 pl-3 rounded-md hover:bg-gray-300 hover:text-black dark:bg-gray-100 dark:text-black dark:hover:bg-gray-600' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-200 hover:text-black dark:hover:bg-gray-700 dark:hover:text-white' }} {{ empty($transitionEnabled) ? '' : 'transition-colors duration-500' }}"
                                         :class="{ 'pointer-events-none': editMode }"
                                         role="menuitem">
                                             <i class="{{ $child_item['icon'] }} mr-3" aria-hidden="true" x-show="!editMode"></i>
@@ -394,7 +394,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                         // 孫要素のルートが現在のルートと一致する場合も開く
                                         if (!$is_open_child && isset($child_item['children']) && is_array($child_item['children'])) {
                                             foreach ($child_item['children'] as $gc_item) {
-                                                if (isset($gc_item['route']) && $gc_item['route'] === $route_name) {
+                                                if (\App\Helpers\AdminHelper::isCurrentNavigationItem($gc_item, $route_name)) {
                                                     $is_open_child = true;
                                                     break;
                                                 }
@@ -441,6 +441,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                                     @php
                                                         // 孫項目の権限キーを生成（親キー.子キー.孫キー）
                                                         $grand_child_role_key = $key . '.' . $child_key . '.' . $grand_child_key;
+                                                        $grand_child_permission_key = \App\Helpers\AdminHelper::navigationPermissionKey($grand_child_item, $child_role_key . '.' . $grand_child_key);
                                                         $grand_child_plugin_slug = $grand_child_item['plugin_slug'] ?? $child_plugin_slug;
                                                         // 孫メニューのモード表示レベルチェック
                                                         $__gcMenuVis = $__isSimpleMode
@@ -448,12 +449,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                                             : \App\Enums\MenuVisibility::Full;
                                                         $__gcMenuHidden = $__gcMenuVis === \App\Enums\MenuVisibility::Hidden;
                                                     @endphp
-                                                    @if (!$__gcMenuHidden && isset($grand_child_item['route']) && is_string($grand_child_item['route']) && Route::has($grand_child_item['route']) && isset($grand_child_item['icon']) && is_string($grand_child_item['icon']) && isset($grand_child_item['text']) && is_string($grand_child_item['text']) && (\App\Helpers\AdminHelper::canEditMenuOrPlugin($grand_child_plugin_slug, $grand_child_role_key) || \App\Helpers\AdminHelper::canViewMenuOrPlugin($grand_child_plugin_slug, $grand_child_role_key)))
+                                                    @if (!$__gcMenuHidden && isset($grand_child_item['route']) && is_string($grand_child_item['route']) && Route::has($grand_child_item['route']) && isset($grand_child_item['icon']) && is_string($grand_child_item['icon']) && isset($grand_child_item['text']) && is_string($grand_child_item['text']) && (\App\Helpers\AdminHelper::canEditMenuOrPlugin($grand_child_plugin_slug, $grand_child_permission_key) || \App\Helpers\AdminHelper::canViewMenuOrPlugin($grand_child_plugin_slug, $grand_child_permission_key)))
                                                         <div data-menu-key="{{ $grand_child_key }}" x-show="editMode || !isHidden('{{ $grand_child_role_key }}')"
                                                              :class="{ 'opacity-50': editMode && isHidden('{{ $grand_child_role_key }}') }">
                                                             <div class="flex items-center group">
-                                                                <a href="{{ route($grand_child_item['route']) }}"
-                                                                class="dls-sidebar-child-link {{ $button_class }} {{ $grand_child_item['route'] === $route_name ? 'sidebar-link-active' : 'sidebar-link' }}"
+                                                                <a href="{{ route($grand_child_item['route'], \App\Helpers\AdminHelper::navigationRouteParams($grand_child_item)) }}"
+                                                                class="dls-sidebar-child-link {{ $button_class }} {{ \App\Helpers\AdminHelper::isCurrentNavigationItem($grand_child_item, $route_name) ? 'sidebar-link-active' : 'sidebar-link' }}"
                                                                 :class="{ 'pointer-events-none': editMode }">
                                                                     <i class="{{ $grand_child_item['icon'] }} mr-3" x-show="!editMode"></i>
                                                                     <span class="dls-sidebar-label">{{ __($grand_child_item['text']) }}</span>
@@ -461,7 +462,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                                                         <i class="fas fa-lock text-xs text-gray-400 ml-auto" title="{{ __('admin/settings/base/mode.visibility.read_only') }}"></i>
                                                                     @elseif ($__gcMenuVis === \App\Enums\MenuVisibility::GuideOnly)
                                                                         <i class="fas fa-directions text-xs text-purple-400 ml-auto" title="{{ __('admin/settings/base/mode.visibility.guide_only') }}"></i>
-                                                                    @elseif (!\App\Helpers\AdminHelper::canEditMenuOrPlugin($grand_child_plugin_slug, $grand_child_role_key) || ($__demoReadonly && \App\Facades\ReadonlyRoutes::menuLocked($grand_child_item['route'] ?? null)))
+                                                                    @elseif (!\App\Helpers\AdminHelper::canEditMenuOrPlugin($grand_child_plugin_slug, $grand_child_permission_key) || ($__demoReadonly && \App\Facades\ReadonlyRoutes::menuLocked($grand_child_item['route'] ?? null)))
                                                                         <i class="fas fa-eye text-xs text-gray-400 ml-auto" title="{{ __('admin/navigation.view_only') }}" aria-label="{{ __('admin/navigation.view_only') }}"></i>
                                                                     @endif
                                                                 </a>
@@ -483,7 +484,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                                             $is_open_grand_child = false;
                                                             // 曾孫要素のルートが現在のルートと一致する場合は開く
                                                             foreach ($grand_child_item['children'] as $ggc_item) {
-                                                                if (isset($ggc_item['route']) && $ggc_item['route'] === $route_name) {
+                                                                if (\App\Helpers\AdminHelper::isCurrentNavigationItem($ggc_item, $route_name)) {
                                                                     $is_open_grand_child = true;
                                                                     break;
                                                                 }
@@ -510,8 +511,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                                                         $__ggcMenuHidden = $__ggcMenuVis === \App\Enums\MenuVisibility::Hidden;
                                                                     @endphp
                                                                     @if (!$__ggcMenuHidden && isset($great_grand_child_item['route']) && Route::has($great_grand_child_item['route']) && isset($great_grand_child_item['icon']) && isset($great_grand_child_item['text']) && (\App\Helpers\AdminHelper::canEditMenu($great_grand_child_role_key) || \App\Helpers\AdminHelper::canViewMenu($great_grand_child_role_key)))
-                                                                        <a href="{{ route($great_grand_child_item['route']) }}"
-                                                                        class="dls-sidebar-child-link {{ $button_class }} {{ $great_grand_child_item['route'] === $route_name ? 'sidebar-link-active' : 'sidebar-link' }}">
+                                                                        <a href="{{ route($great_grand_child_item['route'], \App\Helpers\AdminHelper::navigationRouteParams($great_grand_child_item)) }}"
+                                                                        class="dls-sidebar-child-link {{ $button_class }} {{ \App\Helpers\AdminHelper::isCurrentNavigationItem($great_grand_child_item, $route_name) ? 'sidebar-link-active' : 'sidebar-link' }}">
                                                                             <i class="{{ $great_grand_child_item['icon'] }} mr-3"></i>
                                                                             <span class="dls-sidebar-label">{{ __($great_grand_child_item['text']) }}</span>
                                                                             @if ($__ggcMenuVis === \App\Enums\MenuVisibility::ReadOnly)
