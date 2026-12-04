@@ -94,15 +94,25 @@ class SafeModeController extends AdminLoggedInController
     {
         $this->ensureSuperAdmin($request);
 
-        $pending = $this->safeModeService->pendingActivation();
+        $returnUrl = $this->sameSiteUrl($request->query('return'));
+        $modes = array_values(array_filter(
+            SafeMode::fromUrlParam((string) $request->query('modes', '')),
+            fn (SafeMode $mode): bool => ! $this->safeModeService->isActive($mode),
+        ));
 
-        if ($pending === null) {
-            return redirect()->route('admin.dashboard');
+        if ($modes === []) {
+            $this->safeModeService->clearPendingActivation();
+
+            return redirect()->to($returnUrl);
         }
 
+        // Kept in the admin session, where the POST below finds it; the query
+        // alone turns nothing on.
+        $this->safeModeService->requestActivation($modes, $returnUrl);
+
         return view('admin.safe-mode.confirm', [
-            'modes' => $pending['modes'],
-            'returnUrl' => $pending['return'],
+            'modes' => $modes,
+            'returnUrl' => $returnUrl,
         ]);
     }
 
@@ -128,6 +138,33 @@ class SafeModeController extends AdminLoggedInController
         }
 
         return redirect()->to($pending['return']);
+    }
+
+    /**
+     * The page to go back to: a URL on this site, or the dashboard.
+     */
+    private function sameSiteUrl(mixed $url): string
+    {
+        $fallback = route('admin.dashboard');
+
+        if (! is_string($url) || $url === '' || str_contains($url, '\\')) {
+            return $fallback;
+        }
+
+        $target = parse_url($url);
+        $site = parse_url(url('/'));
+
+        if (! is_array($target) || ! is_array($site)) {
+            return $fallback;
+        }
+
+        foreach (['scheme', 'host'] as $part) {
+            if (! isset($target[$part], $site[$part]) || strcasecmp($target[$part], $site[$part]) !== 0) {
+                return $fallback;
+            }
+        }
+
+        return ($target['port'] ?? null) === ($site['port'] ?? null) ? $url : $fallback;
     }
 
     /**
