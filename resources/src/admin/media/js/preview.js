@@ -63,3 +63,14 @@ window.copyMediaUrlToClipboard = function (event) {
     });
 };
 
+/**
+ * The copy button reaches the helper through Alpine's scope: the strict
+ * Alpine build resolves a bare name only there, never on window.
+ */
+document.addEventListener('alpine:init', () => {
+    window.Alpine.data('mediaUrlCopy', () => ({
+        copy(event) {
+            window.copyMediaUrlToClipboard(event);
+        },
+    }));
+});

@@ -49,6 +49,9 @@ export const BRIDGED_MAGICS = Object.freeze([
     'closeModal',
     'openMediaSelector',
     'closeMediaSelector',
+    'confirmMediaSelection',
+    'removeMediaPreview',
+    'sendVerificationEmail',
 ]);
 
 /**

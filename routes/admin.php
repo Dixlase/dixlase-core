@@ -150,6 +150,9 @@ Route::prefix($adminUrl)->name('admin.')
             // Safe mode management (accessible to all)
             Route::post('/safe-mode/disable', [SafeModeController::class, 'disable'])->name('safe-mode.disable');
             Route::post('/safe-mode/disable-all', [SafeModeController::class, 'disableAll'])->name('safe-mode.disable-all');
+            // Turning it on: a ?safe= link leads to this confirmation (SUPER_ADMIN only, checked in the controller)
+            Route::get('/safe-mode/enable', [SafeModeController::class, 'confirm'])->name('safe-mode.confirm');
+            Route::post('/safe-mode/enable', [SafeModeController::class, 'enable'])->name('safe-mode.enable');
 
             // Front page management (with permission check)
             Route::middleware('check.menu.access:front')->group(function () {
@@ -161,6 +164,8 @@ Route::prefix($adminUrl)->name('admin.')
                 Route::get('/front/preview-frame', [AdminFrontController::class, 'previewFrame'])->name('front.preview-frame');
                 Route::post('/front/preview', [AdminFrontController::class, 'preview'])
                     ->middleware('check.menu.access:front')->name('front.preview');
+                Route::post('/front/preview-page', [AdminFrontController::class, 'previewForm'])
+                    ->middleware('check.menu.access:front')->name('front.preview-page');
                 Route::put('/front/edit', [AdminFrontController::class, 'update'])
                     ->middleware('check.menu.edit:front')->name('front.edit.update');
                 Route::post('/front/publish-file', [AdminFrontController::class, 'publishFile'])

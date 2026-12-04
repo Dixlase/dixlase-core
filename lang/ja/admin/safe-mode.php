@@ -70,4 +70,13 @@ return [
 
     // プラグインルートブロック
     'plugins_route_blocked' => 'プラグインセーフモードが有効なため、プラグインページは無効化されています。',
+
+    // Turning it on: the confirmation a ?safe= link leads to
+    'confirm_title' => 'セーフモードを有効にしますか？',
+    'confirm_description' => 'セーフモードは、このセッションだけで、バナーから解除するまで有効です。有効なあいだは、あなたの画面で次の守りが外れます。',
+    'csp_description' => 'CSP のヘッダーを送りません。',
+    'plugins_description' => 'プラグインの画面と、管理画面のプラグインのアセットを読み込みません。',
+    'theme_description' => '公開側のページを、テーマではなく最小限のレイアウトで表示します。',
+    'enable' => 'セーフモードを有効にする',
+    'cancel' => 'キャンセル',
 ];
