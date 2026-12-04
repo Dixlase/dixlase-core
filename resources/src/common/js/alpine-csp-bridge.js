@@ -55,6 +55,15 @@ export const BRIDGED_MAGICS = Object.freeze([
 ]);
 
 /**
+ * Helpers that live under the `window.Dixlase` namespace, exposed as
+ * magics by their own name: `$newTabPreview(url, el)` calls
+ * `window.Dixlase.newTabPreview(url, el)`.
+ */
+export const BRIDGED_DIXLASE_MAGICS = Object.freeze([
+    'newTabPreview',
+]);
+
+/**
  * `window.*` factories used as `x-data="name(...)"`, registered under the
  * same name through `Alpine.data()`.
  */
@@ -76,15 +85,23 @@ export const BRIDGED_FACTORIES = Object.freeze([
     'twoFaProfileSettings',
 ]);
 
-function callWindowHelper(name, args) {
-    const helper = window[name];
+function callHelper(owner, label, name, args) {
+    const helper = owner ? owner[name] : undefined;
 
     if (typeof helper !== 'function') {
-        console.warn(`[alpine-csp-bridge] window.${name} is not defined on this page.`);
+        console.warn(`[alpine-csp-bridge] ${label}.${name} is not defined on this page.`);
         return undefined;
     }
 
     return helper(...args);
+}
+
+function callWindowHelper(name, args) {
+    return callHelper(window, 'window', name, args);
+}
+
+function callDixlaseHelper(name, args) {
+    return callHelper(window.Dixlase, 'window.Dixlase', name, args);
 }
 
 /**
@@ -94,6 +111,10 @@ function callWindowHelper(name, args) {
 export function registerCspBridge(Alpine) {
     BRIDGED_MAGICS.forEach((name) => {
         Alpine.magic(name, () => (...args) => callWindowHelper(name, args));
+    });
+
+    BRIDGED_DIXLASE_MAGICS.forEach((name) => {
+        Alpine.magic(name, () => (...args) => callDixlaseHelper(name, args));
     });
 
     BRIDGED_FACTORIES.forEach((name) => {

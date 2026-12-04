@@ -47,7 +47,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         :icon="$icon"
         :label="$label ?? __('components/content-editor.new_tab_preview')"
         class="w-full"
-        x-click="window.Dixlase.newTabPreview('{{ $url }}', $el)"
+        data-preview-url="{{ $url }}"
+        x-click="$newTabPreview($el.dataset.previewUrl, $el)"
     />
     <p class="mt-2 text-xs text-gray-500 dark:text-gray-400">
         <i class="fas fa-info-circle mr-1"></i>
