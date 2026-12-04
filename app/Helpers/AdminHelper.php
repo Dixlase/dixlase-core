@@ -370,14 +370,19 @@ class AdminHelper
             return false;
         }
 
+        // Compare with the parameters as they stand in the URL. Once a model
+        // is bound, the parameter holds the model, and its route key is not
+        // necessarily the URL segment (`{type:key}` binds by a column).
+        $original = $current->originalParameters();
+
         foreach ($params as $name => $value) {
-            if (! is_string($name) || ! $current->hasParameter($name)) {
+            if (! is_string($name) || ! array_key_exists($name, $original)) {
                 return false;
             }
 
             $expected = self::routeParameterValue($value);
 
-            if ($expected === null || self::routeParameterValue($current->parameter($name)) !== $expected) {
+            if ($expected === null || self::routeParameterValue($original[$name]) !== $expected) {
                 return false;
             }
         }

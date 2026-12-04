@@ -80,6 +80,25 @@ class AdminHelperNavigationTest extends TestCase
         $this->assertFalse(AdminHelper::isCurrentNavigationItem($works, 'admin.things.index', $request));
     }
 
+    public function test_params_are_compared_with_the_url_even_after_a_model_is_bound(): void
+    {
+        $request = $this->requestFor('admin/things/{thing}', '/admin/things/news');
+
+        // A binding by column (`{thing:key}`) leaves a model whose route key
+        // is its id, not the URL segment.
+        $model = new class extends \Illuminate\Database\Eloquent\Model
+        {
+            protected $attributes = ['id' => 7, 'key' => 'news'];
+        };
+        $request->route()->setParameter('thing', $model);
+
+        $this->assertTrue(AdminHelper::isCurrentNavigationItem(
+            ['route' => 'admin.things.index', 'route_params' => ['thing' => 'news']],
+            'admin.things.index',
+            $request,
+        ));
+    }
+
     public function test_a_param_the_route_does_not_have_never_matches(): void
     {
         $request = $this->requestFor('admin/things/{thing}', '/admin/things/news');
