@@ -37,6 +37,7 @@ declare(strict_types=1);
 
 namespace App\Services\Security;
 
+use App\Helpers\ConfigHelper;
 use Illuminate\Contracts\Session\Session;
 
 /**
@@ -62,12 +63,23 @@ final class RecentAuthentication
 
     public function __construct(private readonly Session $session) {}
 
+    /** The window when neither the settings screen nor the environment sets one. */
+    public const FALLBACK_MINUTES = 15;
+
+    /** The shortest window the operator can choose. */
+    public const MIN_MINUTES = 5;
+
+    /** The longest window the operator can choose. Re-authentication cannot be turned off. */
+    public const MAX_MINUTES = 180;
+
     /**
-     * The validity window, in minutes, from `security.recent_auth.minutes`.
+     * The validity window, in minutes: the security settings screen, then
+     * `ADMIN_RECENT_AUTH_MINUTES`, then FALLBACK_MINUTES, kept between
+     * MIN_MINUTES and MAX_MINUTES whichever of them sets it.
      */
     public static function defaultMinutes(): int
     {
-        return max(1, (int) config('security.recent_auth.minutes', 15));
+        return max(self::MIN_MINUTES, min(self::MAX_MINUTES, ConfigHelper::getRecentAuthMinutes()));
     }
 
     public function confirm(int|string $memberId): void

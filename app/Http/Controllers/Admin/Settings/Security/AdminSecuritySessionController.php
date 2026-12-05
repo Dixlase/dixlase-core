@@ -39,6 +39,7 @@ use App\Helpers\AdminModeHelper;
 use App\Helpers\ConfigHelper;
 use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Http\Requests\Admin\Settings\Security\AdminSecuritySessionUpdateRequest;
+use App\Services\Security\RecentAuthentication;
 
 class AdminSecuritySessionController extends AdminLoggedInController
 {
@@ -55,6 +56,7 @@ class AdminSecuritySessionController extends AdminLoggedInController
         $settings = [
             'session_encrypt' => ConfigHelper::getSessionEncrypt(),
             'session_lifetime' => ConfigHelper::getSessionLifetime(),
+            'recent_auth_minutes' => RecentAuthentication::defaultMinutes(),
         ];
 
         $this->viewParams['settings'] = $settings;
@@ -70,16 +72,31 @@ class AdminSecuritySessionController extends AdminLoggedInController
     {
         $validated = $request->validated();
 
-        $before = ['session_encrypt' => ConfigHelper::getSessionEncrypt(), 'session_lifetime' => ConfigHelper::getSessionLifetime()];
+        $before = $this->auditedValues();
 
         // Update session settings
         ConfigHelper::setSessionEncrypt($validated['session_encrypt'] ?? false);
         ConfigHelper::setSessionLifetime($validated['session_lifetime']);
+        ConfigHelper::setRecentAuthMinutes((int) $validated['recent_auth_minutes']);
 
-        $after = ['session_encrypt' => ConfigHelper::getSessionEncrypt(), 'session_lifetime' => ConfigHelper::getSessionLifetime()];
+        $after = $this->auditedValues();
         \App\Facades\Audit::logBulkSettingsChange('security.session', $before, $after, auth()->user());
 
         return redirect()->route('admin.settings.security.session')
             ->with('success', __('admin/settings/security/session.settings_updated'));
+    }
+
+    /**
+     * The values this screen changes, as the audit log records them.
+     *
+     * @return array<string, mixed>
+     */
+    private function auditedValues(): array
+    {
+        return [
+            'session_encrypt' => ConfigHelper::getSessionEncrypt(),
+            'session_lifetime' => ConfigHelper::getSessionLifetime(),
+            'recent_auth_minutes' => RecentAuthentication::defaultMinutes(),
+        ];
     }
 }
