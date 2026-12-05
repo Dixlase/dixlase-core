@@ -22,11 +22,19 @@
 @plugin "@tailwindcss/forms";
 
 /*
+ * Figtree (the font-sans family below) is bundled with the core assets and
+ * served from the site itself, so no font provider decides where its files
+ * come from (#1171). The variable font covers every weight in one WOFF2
+ * file per subset, which keeps the font preloads down to two files.
+ */
+@import "@fontsource-variable/figtree";
+
+/*
  * Tailwind CSS v4 Theme Configuration
  * Migrated from tailwind.config.js
  */
 @theme {
-    --font-sans: "Figtree", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+    --font-sans: "Figtree Variable", "Figtree", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
 
     --transition-property-colors: background-color, border-color, color, fill, stroke;
     --transition-duration-standard: 300ms;
