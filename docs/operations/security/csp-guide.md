@@ -222,7 +222,7 @@ CSP Safe Mode is part of the Dixlase multi-level safe mode system. For details i
 ### Activating CSP Safe Mode
 
 - **Automatic:** If the confirmation modal times out (10 seconds) after saving CSP settings, the system automatically rolls back and enables safe mode
-- **Manual:** Append `?safe=csp` to the URL (admin login required)
+- **Manual:** Append `?safe=csp` to the URL (admin login required), then confirm on the page it opens
 
 ### How to Deactivate
 

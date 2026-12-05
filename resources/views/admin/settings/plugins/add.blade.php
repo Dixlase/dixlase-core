@@ -125,10 +125,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                      csrfToken: '{{ csrf_token() }}',
                      defaultThumbnail: '{{ asset('assets/images/plugin-default.svg') }}'
                  })"
-                 x-init="
-                     const btn = document.getElementById('confirmDownloadPluginBtn');
-                     if (btn) { btn.addEventListener('click', () => confirmDownload()); }
-                 "
             >
                 <div class="bg-white dark:bg-gray-800 shadow-md rounded-lg p-6">
                     <h2 class="text-2xl font-bold mb-2 text-gray-700 dark:text-white">{{ __('admin/settings/plugins/add.online.title') }}</h2>

@@ -70,4 +70,13 @@ return [
 
     // プラグインルートブロック
     'plugins_route_blocked' => 'Plugin pages are disabled while Plugin Safe Mode is active.',
+
+    // Turning it on: the confirmation a ?safe= link leads to
+    'confirm_title' => 'Turn on safe mode?',
+    'confirm_description' => 'Safe mode applies to this session only, until you turn it off from the banner. While it is on, these protections are off for you.',
+    'csp_description' => 'Content Security Policy headers are not sent.',
+    'plugins_description' => 'Plugin pages and the plugins\' admin assets are not loaded.',
+    'theme_description' => 'Front pages are shown with a minimal layout instead of the theme.',
+    'enable' => 'Turn on safe mode',
+    'cancel' => 'Cancel',
 ];

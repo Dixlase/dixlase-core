@@ -39,6 +39,10 @@ namespace App\Services\Auth;
 
 use App\Models\Member;
 use App\Session\GuardAwareDatabaseSessionHandler;
+use Illuminate\Session\DatabaseSessionHandler;
+use Illuminate\Session\EncryptedStore;
+use Illuminate\Session\Store;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Auth;
 
 /**
@@ -81,6 +85,14 @@ class SignedInMemberResolver
     private ?Member $resolved = null;
 
     /**
+     * Session id the cached admin session data belongs to.
+     */
+    private ?string $adminDataFor = null;
+
+    /** @var array<string, mixed> */
+    private array $adminData = [];
+
+    /**
      * The member signed in to the admin panel, or null.
      */
     public function resolve(): ?Member
@@ -111,6 +123,38 @@ class SignedInMemberResolver
     }
 
     /**
+     * A value kept in the admin session, read from anywhere.
+     *
+     * On an admin request, or with a session driver that keeps one store for
+     * every request, that is the current session. On a front request under
+     * the guard-aware driver the admin session is the other row, so it is
+     * read from there -- and only while a member is signed in to the admin.
+     * Read-only: nothing here writes the admin session.
+     */
+    public function adminSessionValue(string $key): mixed
+    {
+        $handler = config('session.driver') === 'guard-aware-database' ? $this->guardAwareHandler() : null;
+        $table = $handler?->tableForGuard(self::GUARD);
+
+        if ($handler === null || $table === null || $handler->currentTable() === $table) {
+            return session($key);
+        }
+
+        $sessionId = $this->currentSessionId();
+
+        if ($sessionId === null || ! $this->check()) {
+            return null;
+        }
+
+        if ($this->adminDataFor !== $sessionId) {
+            $this->adminDataFor = $sessionId;
+            $this->adminData = $this->readAdminSession($handler, $table, $sessionId);
+        }
+
+        return Arr::get($this->adminData, $key);
+    }
+
+    /**
      * Whether a member is signed in to the admin panel.
      */
     public function check(): bool
@@ -126,6 +170,8 @@ class SignedInMemberResolver
     {
         $this->resolvedFor = null;
         $this->resolved = null;
+        $this->adminDataFor = null;
+        $this->adminData = [];
     }
 
     /**
@@ -192,6 +238,30 @@ class SignedInMemberResolver
         // (EnsureMemberCanAuthenticate), so a deactivated member stops
         // being visible here at the same moment.
         return $member instanceof Member && $member->canAuthenticate() ? $member : null;
+    }
+
+    /**
+     * The data of the admin session row, decoded the way the session store
+     * decodes it (serialization, encryption), without starting or saving it.
+     *
+     * @return array<string, mixed>
+     */
+    private function readAdminSession(GuardAwareDatabaseSessionHandler $handler, string $table, string $sessionId): array
+    {
+        try {
+            $reader = new DatabaseSessionHandler($handler->connection(), $table, (int) config('session.lifetime', 120), app());
+            $name = (string) config('session.cookie');
+            $serialization = (string) config('session.serialization', 'php');
+
+            $store = config('session.encrypt')
+                ? new EncryptedStore($name, $reader, app('encrypter'), $sessionId, $serialization)
+                : new Store($name, $reader, $sessionId, $serialization);
+            $store->start();
+
+            return $store->all();
+        } catch (\Throwable) {
+            return [];
+        }
     }
 
     /**

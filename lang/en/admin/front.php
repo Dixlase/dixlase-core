@@ -74,6 +74,9 @@ return [
         'custom_css_placeholder' => 'Enter custom CSS styles...',
         'custom_js_placeholder' => 'Enter custom JavaScript...',
 
+        'preview_button' => 'Preview',
+        'preview_help' => 'Opens the page as it is in this form, saved or not, in a new tab, as the site will show it.',
+
         'confirm_title' => 'Create Front Page',
         'confirm_message' => 'Create the front page content with the selected settings?',
 
@@ -112,6 +115,9 @@ return [
 
         'custom_css_placeholder' => 'Enter custom CSS styles...',
         'custom_js_placeholder' => 'Enter custom JavaScript...',
+
+        'preview_button' => 'Preview',
+        'preview_help' => 'Opens the page as it is in this form, saved or not, in a new tab, as the site will show it.',
 
         'confirm_title' => 'Save Changes',
         'confirm_message' => 'Save the changes to the front page content?',

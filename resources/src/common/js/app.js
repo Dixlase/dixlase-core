@@ -60,6 +60,7 @@ import '../../admin/settings/security/js/csp';
 import '../../admin/settings/security/js/csp-confirmation';
 import '../../admin/settings/base/js/maintenance';
 import '../../admin/settings/base/js/mode';
+import '../../admin/settings/base/js/admin-url';
 import '../../admin/settings/security/js/captcha';
 import '../../admin/settings/security/js/extensions';
 import '../../admin/settings/security/js/integrity-bulk-delete';
