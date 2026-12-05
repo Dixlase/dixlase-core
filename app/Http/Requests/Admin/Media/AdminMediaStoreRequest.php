@@ -38,6 +38,7 @@ namespace App\Http\Requests\Admin\Media;
 use App\Models\MediaSetting;
 use App\Services\Media\MediaUploadLimits;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Log;
 
 class AdminMediaStoreRequest extends FormRequest
@@ -58,16 +59,27 @@ class AdminMediaStoreRequest extends FormRequest
     public function rules(): array
     {
         $allowedFileTypes = $this->getAllowedFileTypes();
-        $maxFileSize = $this->getMaxFileSize();
         $mimes = implode(',', $allowedFileTypes);
 
-        // Supports both multiple file upload (files[]) and single file (file)
+        // Supports both multiple file upload (files[]) and single file (file).
+        // Each file is held to the size limit for its own type (#1179).
         if ($this->hasFile('files')) {
-            return [
+            $rules = [
                 'files' => 'required|array|min:1',
-                'files.*' => 'file|mimes:'.$mimes.'|max:'.$maxFileSize,
+                'files.*' => 'file|mimes:'.$mimes,
             ];
+
+            foreach ((array) $this->file('files') as $index => $file) {
+                if ($file instanceof UploadedFile) {
+                    $rules['files.'.$index] = 'file|mimes:'.$mimes.'|max:'.$this->maxFileSizeKbFor($file);
+                }
+            }
+
+            return $rules;
         }
+
+        $file = $this->file('file');
+        $maxFileSize = $file instanceof UploadedFile ? $this->maxFileSizeKbFor($file) : $this->getMaxFileSize();
 
         return [
             'file' => 'required|file|mimes:'.$mimes.'|max:'.$maxFileSize,
@@ -76,7 +88,8 @@ class AdminMediaStoreRequest extends FormRequest
 
     public function messages()
     {
-        $maxFileSize = MediaSetting::where('name', 'max_file_size')->value('value') ?? '2048';
+        $file = $this->file('file');
+        $maxFileSize = $file instanceof UploadedFile ? $this->maxFileSizeKbFor($file) : $this->getMaxFileSize();
         $maxFileSizeMB = round($maxFileSize / 1024);
 
         return [
@@ -106,6 +119,14 @@ class AdminMediaStoreRequest extends FormRequest
     protected function getMaxFileSize(): int
     {
         return app(MediaUploadLimits::class)->maxFileSizeKb();
+    }
+
+    /**
+     * Size limit for this file's type, from the settings (in KB)
+     */
+    protected function maxFileSizeKbFor(UploadedFile $file): int
+    {
+        return app(MediaUploadLimits::class)->maxFileSizeKbFor($file->getClientOriginalExtension());
     }
 
     public function failedValidation(\Illuminate\Contracts\Validation\Validator $validator)
