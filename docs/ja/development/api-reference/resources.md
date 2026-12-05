@@ -88,3 +88,21 @@ return new ApiResourceDTO(/* ... */, contentFormat: ApiResourceDTO::CONTENT_FORM
 キャッシュのヒント、プロバイダー独自の ID）を入れます。コンテンツは入れないでください。
 フロントが表示する値は `fields` に入れます。そうすれば、その形は 1 つのプロバイダーの
 癖ではなく、フィールドの種類が決めます。
+
+## 5. 1 つのクラスから複数のリソースの種類を出す
+
+プロバイダーは、`getResourceType()` が返す 1 つのリソースの種類を表します。拡張機能の
+リソースの種類が実行時に決まる（管理者が作るレコードごとに 1 つ）ときは、1 つのクラスで
+すべてを出せます。リソースの種類ごとにインスタンスを作り、それぞれ別の名前で登録して、
+どれにも `plugin.capabilities` のタグを付けます。
+
+```php
+foreach ($types as $type) {
+    $this->app->singleton("my-extension.api.{$type->key}", fn () => new EntryProvider($type));
+    $this->app->tag(["my-extension.api.{$type->key}"], PluginServiceResolver::CAPABILITY_TAG);
+}
+```
+
+リソースの種類が違うので、`PluginServiceResolver` はどれも残します。プラグイン、クラス、
+リソースの種類がすべて同じインスタンスは 1 つのプロバイダーとみなし、最初の 1 つだけを
+残します。

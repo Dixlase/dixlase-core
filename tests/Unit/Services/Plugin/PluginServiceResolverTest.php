@@ -22,8 +22,11 @@
 
 namespace Tests\Unit\Services\Plugin;
 
+use App\Contracts\Plugin\ApiResourceProviderInterface;
 use App\Contracts\Plugin\MailCapableInterface;
 use App\Contracts\Plugin\PluginCapabilityInterface;
+use App\DTO\Api\ApiResourceCollection;
+use App\DTO\Api\ApiResourceDTO;
 use App\Services\Plugin\PluginPermissionService;
 use App\Services\Plugin\PluginServiceResolver;
 use Mockery;
@@ -291,6 +294,51 @@ class PluginServiceResolverTest extends TestCase
     }
 
     /**
+     * Two providers of one class that serve different resource types are both
+     * collected, because they are different resources.
+     */
+    public function test_providers_of_one_class_with_different_resource_types_are_all_collected(): void
+    {
+        $news = new ResolverTestResourceProvider('news');
+        $works = new ResolverTestResourceProvider('works');
+        $this->app->instance('resolver-test.news', $news);
+        $this->app->instance('resolver-test.works', $works);
+        $this->app->tag(['resolver-test.news', 'resolver-test.works'], PluginServiceResolver::CAPABILITY_TAG);
+
+        $types = array_map(
+            static fn ($result): string => $result->instance->getResourceType(),
+            $this->resolver->resolveAll(ApiResourceProviderInterface::class),
+        );
+
+        $this->assertSame(['news', 'works'], $types);
+    }
+
+    /**
+     * The same provider registered by hand and tagged is still collected once.
+     */
+    public function test_the_same_provider_registered_and_tagged_is_collected_once(): void
+    {
+        $news = new ResolverTestResourceProvider('news');
+        $this->resolver->register(ApiResourceProviderInterface::class, $news);
+        $this->app->instance('resolver-test.news', $news);
+        $this->app->tag(['resolver-test.news'], PluginServiceResolver::CAPABILITY_TAG);
+
+        $this->assertCount(1, $this->resolver->resolveAll(ApiResourceProviderInterface::class));
+    }
+
+    /**
+     * Two providers of one class for the same resource type are one resource.
+     */
+    public function test_providers_of_one_class_with_the_same_resource_type_are_collected_once(): void
+    {
+        $this->app->instance('resolver-test.a', new ResolverTestResourceProvider('news'));
+        $this->app->instance('resolver-test.b', new ResolverTestResourceProvider('news'));
+        $this->app->tag(['resolver-test.a', 'resolver-test.b'], PluginServiceResolver::CAPABILITY_TAG);
+
+        $this->assertCount(1, $this->resolver->resolveAll(ApiResourceProviderInterface::class));
+    }
+
+    /**
      * PluginCapabilityInterface のモックを作成
      */
     protected function createCapabilityMock(string $pluginSlug, bool $available = true): PluginCapabilityInterface|Mockery\MockInterface
@@ -312,5 +360,53 @@ class PluginServiceResolverTest extends TestCase
         $mock->shouldReceive('isCapabilityAvailable')->andReturn($available);
 
         return $mock;
+    }
+}
+
+/**
+ * One provider class that serves the resource type it is given.
+ */
+final class ResolverTestResourceProvider implements ApiResourceProviderInterface
+{
+    public function __construct(private readonly string $type) {}
+
+    public function getPluginSlug(): string
+    {
+        return 'resolver-test';
+    }
+
+    public function isCapabilityAvailable(): bool
+    {
+        return true;
+    }
+
+    public function getResourceType(): string
+    {
+        return $this->type;
+    }
+
+    public function getResourceLabel(): string
+    {
+        return ucfirst($this->type);
+    }
+
+    public function listResources(int $page = 1, int $perPage = 20, array $filters = []): ApiResourceCollection
+    {
+        return new ApiResourceCollection([], 0, $page, $perPage, 1);
+    }
+
+    public function findBySlug(string $slug): ?ApiResourceDTO
+    {
+        return null;
+    }
+
+    public function findById(string $id): ?ApiResourceDTO
+    {
+        return null;
+    }
+
+    public function getAvailableFilters(): array
+    {
+        return [];
     }
 }
