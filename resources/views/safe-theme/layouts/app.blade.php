@@ -51,8 +51,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
     @include('themes::partials.footer')
 
-    {{-- Load Core assets only --}}
+    {{-- Load Core assets only: the core script runs Alpine, which the admin
+         bar's menus need; nothing from the theme or a plugin. --}}
     {!! load_front_assets() !!}
+    {!! load_core_assets(['js/app.js'], 'common') !!}
 
     @stack('scripts')
 </body>

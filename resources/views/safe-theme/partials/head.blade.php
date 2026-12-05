@@ -41,5 +41,8 @@ Safe Theme Head - Minimal meta tags and Core CSS only
 
 @pageTitle
 
-{{-- Core CSS only (no theme CSS/JS) --}}
+{{-- Core CSS only (no theme CSS/JS). Tailwind's utilities are a bundle of
+     their own (common/css/tailwind.css); a theme ships its own build, so the
+     fallback layout has to load core's, or nothing it renders is styled. --}}
+{!! load_assets('common', null, ['css/tailwind.css']) !!}
 {!! load_core_assets(['scss/style.scss'], 'common') !!}
