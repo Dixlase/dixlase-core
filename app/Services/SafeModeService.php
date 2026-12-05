@@ -36,6 +36,7 @@
 namespace App\Services;
 
 use App\Enums\SafeMode;
+use App\Services\Auth\SignedInMemberResolver;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -45,6 +46,12 @@ use Illuminate\Support\Facades\Log;
  *
  * Manages enabling/disabling of session-based safe mode
  * Operates on session only, no database writes
+ *
+ * Safe mode is kept in the admin session only: it is turned on from the
+ * confirmation page and off from the banner, both admin pages. A front
+ * request reads it from there (SignedInMemberResolver::adminSessionValue()),
+ * because under the guard-aware driver the front has a session row of its
+ * own.
  */
 class SafeModeService
 {
@@ -102,7 +109,7 @@ class SafeModeService
      */
     public function isActive(SafeMode $mode): bool
     {
-        return (bool) session($mode->sessionKey(), false);
+        return (bool) app(SignedInMemberResolver::class)->adminSessionValue($mode->sessionKey());
     }
 
     /**

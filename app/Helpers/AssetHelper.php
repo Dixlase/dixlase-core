@@ -491,7 +491,7 @@ if (! function_exists('load_active_assets')) {
         // (to execute Alpine.data() registration before Alpine.start() in common)
 
         // Skip plugin assets in plugin safe mode
-        if (! session('safe_mode_plugins')) {
+        if (! app(\App\Services\SafeModeService::class)->isActive(\App\Enums\SafeMode::Plugins)) {
             // Load assets of enabled plugins
             try {
                 $activePlugins = DB::table('plugins')->whereNotNull('enabled_at')->get();
@@ -715,7 +715,7 @@ if (! function_exists('load_front_assets')) {
         }
 
         // Skip theme assets in theme safe mode
-        if (! session('safe_mode_theme') && ! empty($themeFiles)) {
+        if (! app(\App\Services\SafeModeService::class)->isActive(\App\Enums\SafeMode::Theme) && ! empty($themeFiles)) {
             $output .= load_theme_assets($themeFiles);
         }
 
