@@ -85,7 +85,9 @@ class CspBuilder
         // so the caller (ContentSecurityPolicy middleware) detects the empty string
         // and does not add the header itself.
         // Additional security headers such as X-Frame-Options will continue to be added.
-        if (session('safe_mode_csp')) {
+        // Asked through SafeModeService: safe mode lives in the admin session,
+        // and a front request reads it from there (#1151).
+        if (app(\App\Services\SafeModeService::class)->isActive(\App\Enums\SafeMode::Csp)) {
             return '';
         }
 

@@ -36,6 +36,7 @@
 namespace App\Services;
 
 use App\Enums\SafeMode;
+use App\Services\Auth\SignedInMemberResolver;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -45,9 +46,18 @@ use Illuminate\Support\Facades\Log;
  *
  * Manages enabling/disabling of session-based safe mode
  * Operates on session only, no database writes
+ *
+ * Safe mode is kept in the admin session only: it is turned on from the
+ * confirmation page and off from the banner, both admin pages. A front
+ * request reads it from there (SignedInMemberResolver::adminSessionValue()),
+ * because under the guard-aware driver the front has a session row of its
+ * own.
  */
 class SafeModeService
 {
+    /** Session key holding the modes a `?safe=` link asked for, until the member confirms. */
+    public const PENDING_SESSION_KEY = 'safe_mode_pending';
+
     /**
      * Enable the specified safe mode
      */
@@ -99,7 +109,7 @@ class SafeModeService
      */
     public function isActive(SafeMode $mode): bool
     {
-        return (bool) session($mode->sessionKey(), false);
+        return (bool) app(SignedInMemberResolver::class)->adminSessionValue($mode->sessionKey());
     }
 
     /**
@@ -132,5 +142,48 @@ class SafeModeService
         }
 
         return false;
+    }
+
+    /**
+     * Remember the modes a `?safe=` link asked for, and where to go once they
+     * are turned on. Nothing is switched on until the member confirms.
+     *
+     * @param  SafeMode[]  $modes
+     */
+    public function requestActivation(array $modes, string $returnUrl): void
+    {
+        session([self::PENDING_SESSION_KEY => [
+            'modes' => array_values(array_map(fn (SafeMode $mode): string => $mode->value, $modes)),
+            'return' => $returnUrl,
+        ]]);
+    }
+
+    /**
+     * The activation waiting for confirmation, or null when there is none.
+     *
+     * @return array{modes: SafeMode[], return: string}|null
+     */
+    public function pendingActivation(): ?array
+    {
+        $pending = session(self::PENDING_SESSION_KEY);
+
+        if (! is_array($pending) || ! is_array($pending['modes'] ?? null) || ! is_string($pending['return'] ?? null)) {
+            return null;
+        }
+
+        $modes = array_values(array_filter(array_map(
+            fn ($value): ?SafeMode => is_string($value) ? SafeMode::tryFrom($value) : null,
+            $pending['modes'],
+        )));
+
+        return $modes === [] ? null : ['modes' => $modes, 'return' => $pending['return']];
+    }
+
+    /**
+     * Forget the activation waiting for confirmation.
+     */
+    public function clearPendingActivation(): void
+    {
+        session()->forget(self::PENDING_SESSION_KEY);
     }
 }

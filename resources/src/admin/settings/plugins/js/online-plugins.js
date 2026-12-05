@@ -33,6 +33,13 @@ Alpine.data('onlinePlugins', (config) => ({
     init() {
         this.fetchPlugins();
 
+        // The modal's Download button sits outside this component, in the
+        // modals stack, so its handler is attached here (#1169).
+        const confirmButton = document.getElementById('confirmDownloadPluginBtn');
+        if (confirmButton) {
+            confirmButton.addEventListener('click', () => this.confirmDownload());
+        }
+
         // The download asks for a fresh confirmation first (#1126); when the
         // member cancels it, nothing was sent, so the progress modal goes.
         window.addEventListener('dixlase:recent-auth-cancelled', () => {

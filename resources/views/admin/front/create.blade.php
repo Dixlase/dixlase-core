@@ -76,6 +76,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             :closeLabel="__('admin/front.create.sidebar_close')"
 >
 
+            {{-- Preview: posts the editor form to the preview route and
+                 opens the rendered page in a new tab, saved or not. --}}
+            <x-content-editor.new-tab-preview
+                :url="$newTabPreviewUrl"
+                icon="fas fa-eye"
+                :label="__('admin/front.create.preview_button')"
+                :help="__('admin/front.create.preview_help')"
+            />
+
             {{-- Save Method --}}
             <x-content-editor.storage-info
                 :storageOptions="$storageOptions"

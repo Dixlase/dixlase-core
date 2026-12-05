@@ -66,6 +66,7 @@ use App\Services\FrontPageRevisionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -119,6 +120,7 @@ class AdminFrontController extends AdminLoggedInController
         }
         $this->viewParams['previewContent'] = $previewContent;
         $this->viewParams['previewFrameUrl'] = route('admin.front.preview-frame');
+        $this->viewParams['newTabPreviewUrl'] = route('admin.front.preview-page');
 
         return view('admin::front/index', $this->viewParams);
     }
@@ -171,6 +173,7 @@ class AdminFrontController extends AdminLoggedInController
         $this->viewParams['guiEditorAssetHtml'] = $guiEditorInfo ? ContentEditorPresenter::editorAssetHtml($guiEditorInfo) : '';
         $this->viewParams['previewFrameUrl'] = route('admin.front.preview-frame');
         $this->viewParams['previewUrl'] = route('admin.front.preview');
+        $this->viewParams['newTabPreviewUrl'] = route('admin.front.preview-page');
 
         return view('admin::front/create', $this->viewParams);
     }
@@ -276,6 +279,7 @@ class AdminFrontController extends AdminLoggedInController
         $this->viewParams['guiEditorAssetHtml'] = $guiEditorInfo ? ContentEditorPresenter::editorAssetHtml($guiEditorInfo) : '';
         $this->viewParams['previewUrl'] = route('admin.front.preview');
         $this->viewParams['previewFrameUrl'] = route('admin.front.preview-frame');
+        $this->viewParams['newTabPreviewUrl'] = route('admin.front.preview-page');
         $this->viewParams['editorTypeValue'] = $frontPage->editor_type->slug();
 
         return view('admin::front/edit', $this->viewParams);
@@ -391,6 +395,47 @@ class AdminFrontController extends AdminLoggedInController
         $renderedHtml = $this->previewService->renderFromSlug($content, $editorTypeSlug);
 
         return response()->json(['html' => $renderedHtml]);
+    }
+
+    /**
+     * Full-page preview of the front page as the form now describes it,
+     * saved or not, for the sidebar's "Preview" button. The browser's
+     * new-tab preview form (window.Dixlase.newTabPreview) posts the editor
+     * form here, and the rendered page comes back in the opened tab. The
+     * stored front page is not read, and nothing is written. The theme's
+     * preview layout is used, so every interactive element is disabled, and
+     * the custom CSS / JS are inlined from the form (not the saved copy).
+     */
+    public function previewForm(Request $request): Response
+    {
+        $editorType = ContentEditorType::tryFromSlug((string) $request->input('editor_type', 'html'))
+            ?? ContentEditorType::HTML;
+        $content = (string) $request->input('content', '');
+        $initialRenderedContent = $this->previewService->render($content, $editorType);
+
+        // HTML is script-capable, so the member must have authoring rights
+        // for the custom JS / CSS to be included. Mirrors the update action.
+        $canAuthorScripts = ScriptAuthoringPolicy::canAuthorScripts(Auth::guard('member')->user());
+        $isHtmlEditor = $editorType === ContentEditorType::HTML;
+        $inlineCustomCss = ($isHtmlEditor && $canAuthorScripts) ? (string) $request->input('custom_css', '') : '';
+        $inlineCustomJs = ($isHtmlEditor && $canAuthorScripts) ? (string) $request->input('custom_js', '') : '';
+
+        return response()
+            ->view('admin::front/preview-form-frame', [
+                'themeSettings' => $this->loadThemeSettingsForPreview(),
+                'initialRenderedContent' => $initialRenderedContent,
+                // The route-based custom-style / custom-script links read the
+                // stored page. For a form preview those point at the saved
+                // copy, so this branch inlines the form CSS / JS instead.
+                'hasCustomCss' => false,
+                'hasCustomJs' => false,
+                'customAssetVersion' => 0,
+                'bareContent' => false,
+                'inlineCustomCss' => $inlineCustomCss,
+                'inlineCustomJs' => $inlineCustomJs,
+            ])
+            ->header('X-Robots-Tag', 'noindex, nofollow')
+            ->header('Cache-Control', 'no-store, private');
     }
 
     /**

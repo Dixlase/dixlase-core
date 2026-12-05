@@ -46,18 +46,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     <section>
         <h2>{{ __('admin/settings/base/admin.admin_panel_settings') }}</h2>
 
-        <fieldset x-data="{
-            prefix: '{{ old('admin_url_prefix', $settings['admin_url_prefix']) }}',
-            suffix: '{{ old('admin_url_suffix', $settings['admin_url_suffix']) }}',
-            baseUrl: '{{ url('/') }}',
-            get fullUrl() { return this.baseUrl + '/' + this.prefix + '-' + this.suffix; },
-            copied: false,
-            copyUrl() {
-                navigator.clipboard.writeText(this.fullUrl);
-                this.copied = true;
-                setTimeout(() => { this.copied = false; }, 2000);
-            }
-        }">
+        {{-- The values travel in data-* attributes: the strict Alpine build parses no inline data literal --}}
+        <fieldset x-data="adminUrlSettings"
+                  data-prefix="{{ old('admin_url_prefix', $settings['admin_url_prefix']) }}"
+                  data-suffix="{{ old('admin_url_suffix', $settings['admin_url_suffix']) }}"
+                  data-base-url="{{ url('/') }}">
             <legend>{{ __('admin/settings/base/admin.admin_url') }}</legend>
             <div class="flex items-center">
                 <span class="p-2 bg-gray-200 dark:bg-gray-700 border border-r-0 border-gray-300 dark:border-gray-600 rounded-l-lg text-gray-700 dark:text-gray-300 text-sm whitespace-nowrap">{{ url('/') }}/</span>
@@ -81,9 +74,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 />
             </div>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">
-                URL: <span x-text="fullUrl"></span>
+                URL: <span x-text="fullUrl()"></span>
                 <button type="button" @click="copyUrl()" class="ml-1 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition">
-                    <i class="far" :class="copied ? 'fa-check-circle text-green-500 dark:text-green-400' : 'fa-copy'"></i>
+                    <i class="far" :class="copyIconClass()"></i>
                 </button>
             </p>
             <x-form-error field="admin_url_prefix" />

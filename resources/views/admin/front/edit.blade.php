@@ -83,6 +83,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             :closeLabel="__('admin/front.edit.sidebar_close')"
         >
 
+            {{-- Preview: posts the editor form to the preview route and
+                 opens the rendered page in a new tab, saved or not. --}}
+            <x-content-editor.new-tab-preview
+                :url="$newTabPreviewUrl"
+                icon="fas fa-eye"
+                :label="__('admin/front.edit.preview_button')"
+                :help="__('admin/front.edit.preview_help')"
+            />
+
             {{-- Meta Information --}}
             <div>
                 <h3 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3">

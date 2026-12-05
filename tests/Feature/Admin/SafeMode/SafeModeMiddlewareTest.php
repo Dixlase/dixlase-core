@@ -77,20 +77,53 @@ class SafeModeMiddlewareTest extends TestCase
         parent::tearDown();
     }
 
+    /**
+     * Follow a ?safe= link the way a browser would: the link leads to the
+     * confirmation, and the modes come on only from its POST.
+     */
+    private function turnOnThrough(string $url): void
+    {
+        $confirm = $this->get($url)->assertRedirect()->headers->get('Location');
+        $this->assertStringStartsWith(route('admin.safe-mode.confirm'), (string) $confirm);
+
+        $this->get((string) $confirm)->assertOk();
+        $this->post(route('admin.safe-mode.enable'))->assertRedirect(url('/test-safe-mode'));
+    }
+
+    private function confirmUrl(string $modes, string $return): string
+    {
+        return route('admin.safe-mode.confirm', ['modes' => $modes, 'return' => $return]);
+    }
+
+    public function test_a_safe_link_asks_before_turning_anything_on(): void
+    {
+        $this->actingAs($this->superAdmin, 'member');
+
+        $this->get('/test-safe-mode?safe=csp')
+            ->assertRedirect($this->confirmUrl('csp', url('/test-safe-mode')));
+        $this->assertNull(session('safe_mode_pending'));
+
+        $this->get($this->confirmUrl('csp', url('/test-safe-mode')))->assertOk();
+
+        $this->assertNull(session('safe_mode_csp'));
+        $this->assertSame(['modes' => ['csp'], 'return' => url('/test-safe-mode')], session('safe_mode_pending'));
+    }
+
     public function test_safe_csp_activates_csp_mode(): void
     {
         $this->actingAs($this->superAdmin, 'member');
 
-        $this->get('/test-safe-mode?safe=csp');
+        $this->turnOnThrough('/test-safe-mode?safe=csp');
 
         $this->assertTrue(session('safe_mode_csp'));
+        $this->assertNull(session('safe_mode_pending'));
     }
 
     public function test_safe1_activates_csp_mode_for_backward_compat(): void
     {
         $this->actingAs($this->superAdmin, 'member');
 
-        $this->get('/test-safe-mode?safe=1');
+        $this->turnOnThrough('/test-safe-mode?safe=1');
 
         $this->assertTrue(session('safe_mode_csp'));
     }
@@ -99,7 +132,7 @@ class SafeModeMiddlewareTest extends TestCase
     {
         $this->actingAs($this->superAdmin, 'member');
 
-        $this->get('/test-safe-mode?safe=plugins');
+        $this->turnOnThrough('/test-safe-mode?safe=plugins');
 
         $this->assertTrue(session('safe_mode_plugins'));
     }
@@ -108,7 +141,7 @@ class SafeModeMiddlewareTest extends TestCase
     {
         $this->actingAs($this->superAdmin, 'member');
 
-        $this->get('/test-safe-mode?safe=theme');
+        $this->turnOnThrough('/test-safe-mode?safe=theme');
 
         $this->assertTrue(session('safe_mode_theme'));
     }
@@ -117,10 +150,80 @@ class SafeModeMiddlewareTest extends TestCase
     {
         $this->actingAs($this->superAdmin, 'member');
 
-        $this->get('/test-safe-mode?safe=csp,plugins');
+        $this->turnOnThrough('/test-safe-mode?safe=csp,plugins');
 
         $this->assertTrue(session('safe_mode_csp'));
         $this->assertTrue(session('safe_mode_plugins'));
+    }
+
+    public function test_a_mode_already_on_is_not_asked_again(): void
+    {
+        $this->actingAs($this->superAdmin, 'member');
+
+        $this->turnOnThrough('/test-safe-mode?safe=csp');
+
+        $this->get('/test-safe-mode?safe=csp')->assertOk();
+
+        $this->assertNull(session('safe_mode_pending'));
+    }
+
+    public function test_the_return_keeps_the_other_query_parameters(): void
+    {
+        $this->actingAs($this->superAdmin, 'member');
+
+        $this->get('/test-safe-mode?page=2&safe=csp')
+            ->assertRedirect($this->confirmUrl('csp', url('/test-safe-mode').'?page=2'));
+    }
+
+    public function test_the_confirmation_only_returns_to_this_site(): void
+    {
+        $this->actingAs($this->superAdmin, 'member');
+
+        foreach (['https://evil.example/', '//evil.example/', 'javascript:alert(1)', '/\\evil.example', 'http://localhost:8443/'] as $return) {
+            $this->get($this->confirmUrl('csp', $return))->assertOk();
+            $this->assertSame(route('admin.dashboard'), session('safe_mode_pending')['return'], $return);
+        }
+    }
+
+    public function test_the_confirmation_shows_the_modes_and_works_without_a_pending_request(): void
+    {
+        $this->actingAs($this->superAdmin, 'member');
+
+        $this->get($this->confirmUrl('csp,theme', url('/test-safe-mode')))
+            ->assertOk()
+            ->assertSee(__('admin/safe-mode.csp_label'))
+            ->assertSee(__('admin/safe-mode.theme_label'))
+            ->assertDontSee(__('admin/safe-mode.plugins_label'))
+            ->assertSee(route('admin.safe-mode.enable'), false);
+
+        $this->post(route('admin.safe-mode.enable'));
+
+        // Nothing left to ask: the confirmation goes back, and the POST alone does nothing.
+        $this->get($this->confirmUrl('csp,theme', url('/test-safe-mode')))->assertRedirect(url('/test-safe-mode'));
+        $this->post(route('admin.safe-mode.enable'))->assertRedirect(route('admin.dashboard'));
+        $this->assertNull(session('safe_mode_pending'));
+    }
+
+    public function test_only_a_super_admin_reaches_the_confirmation(): void
+    {
+        $admin = Member::create([
+            'account_name' => 'plainadmin',
+            'display_name' => 'Admin',
+            'email' => 'plainadmin@example.com',
+            'password' => Hash::make('password'),
+            'email_verified_at' => now(),
+            'role' => MemberRole::ADMIN,
+            'status' => MemberStatus::Active,
+            'two_fa_mode' => AuthenticationMode::Disabled,
+        ]);
+        $this->actingAs($admin, 'member');
+
+        $this->get('/test-safe-mode?safe=csp')->assertOk();
+        $this->assertNull(session('safe_mode_pending'));
+
+        $this->get($this->confirmUrl('csp', url('/test-safe-mode')))->assertForbidden();
+        $this->post(route('admin.safe-mode.enable'))->assertForbidden();
+        $this->assertNull(session('safe_mode_csp'));
     }
 
     public function test_unauthenticated_user_cannot_activate_safe_mode(): void
@@ -128,30 +231,30 @@ class SafeModeMiddlewareTest extends TestCase
         $this->get('/test-safe-mode?safe=csp');
 
         $this->assertNull(session('safe_mode_csp'));
+        $this->assertNull(session('safe_mode_pending'));
     }
 
     public function test_invalid_mode_is_ignored(): void
     {
         $this->actingAs($this->superAdmin, 'member');
 
-        $this->get('/test-safe-mode?safe=invalid');
+        $this->get('/test-safe-mode?safe=invalid')->assertOk();
 
         $this->assertNull(session('safe_mode_csp'));
         $this->assertNull(session('safe_mode_plugins'));
         $this->assertNull(session('safe_mode_theme'));
+        $this->assertNull(session('safe_mode_pending'));
     }
 
     public function test_safe_mode_is_persistent_in_session(): void
     {
         $this->actingAs($this->superAdmin, 'member');
 
-        // セーフモード有効化
-        $this->get('/test-safe-mode?safe=csp');
+        $this->turnOnThrough('/test-safe-mode?safe=csp');
         $this->assertTrue(session('safe_mode_csp'));
 
-        // パラメータなしで再アクセスしてもセッションに残る
-        $this->withSession(['safe_mode_csp' => true])
-            ->get('/test-safe-mode');
+        // A later request without the parameter keeps it
+        $this->get('/test-safe-mode')->assertOk();
         $this->assertTrue(session('safe_mode_csp'));
     }
 }

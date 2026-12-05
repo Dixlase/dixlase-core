@@ -106,6 +106,12 @@ window.Dixlase.newTabPreview = function(url, el) {
     previewForm.action = url;
     previewForm.target = tabName;
     previewForm.style.display = 'none';
+    // Preview is not a sensitive action (the operator is viewing their own
+    // in-progress edit; nothing is written), and the admin recent-auth patch
+    // (#1142) makes submit() asynchronous, so the removeChild below would
+    // detach the form before the real submission runs and the POST would
+    // never fire. Skip the recent-auth check for this form.
+    previewForm.setAttribute('data-recent-auth-skip', '');
 
     if (parentForm) {
         var data = new FormData(parentForm);
