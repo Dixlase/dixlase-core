@@ -89,3 +89,21 @@ A reference may carry more keys (`alt`, `width`, `slug`, `url`), but never fewer
 `meta` is for what a provider wants to pass along that is not content: counters, cache
 hints, its own identifiers. Do not put content there. A value a front end displays belongs
 in `fields`, where its shape comes from a field type rather than from one provider's habit.
+
+## 5. Several resource types from one class
+
+A provider stands for one resource type, the one `getResourceType()` returns. When an
+extension's resource types are defined at run time (one per record an administrator
+creates), it may serve them all with one class: create one instance per resource type,
+bind each under its own name and tag every one with `plugin.capabilities`.
+
+```php
+foreach ($types as $type) {
+    $this->app->singleton("my-extension.api.{$type->key}", fn () => new EntryProvider($type));
+    $this->app->tag(["my-extension.api.{$type->key}"], PluginServiceResolver::CAPABILITY_TAG);
+}
+```
+
+`PluginServiceResolver` keeps each of them, because their resource types differ. Two
+instances with the same plugin, class and resource type are one provider, and only the
+first is kept.

@@ -37,6 +37,7 @@
 
 namespace App\Services\Plugin;
 
+use App\Contracts\Plugin\ApiResourceProviderInterface;
 use App\Contracts\Plugin\PluginCapabilityInterface;
 use App\DTO\Plugin\CapabilityResolutionResult;
 use Illuminate\Support\Facades\Log;
@@ -251,17 +252,37 @@ class PluginServiceResolver
     /**
      * Check if duplicate instance of same plugin
      *
+     * Two instances are one capability when they come from the same plugin,
+     * have the same class and stand for the same thing. An API resource
+     * provider stands for its resource type, so one class may serve several
+     * resource types with one instance each.
+     *
      * @param  array<PluginCapabilityInterface>  $existing
      */
     protected function isDuplicate(array $existing, PluginCapabilityInterface $candidate): bool
     {
         foreach ($existing as $instance) {
+            if ($instance === $candidate) {
+                return true;
+            }
+
             if ($instance->getPluginSlug() === $candidate->getPluginSlug()
-                && get_class($instance) === get_class($candidate)) {
+                && get_class($instance) === get_class($candidate)
+                && $this->identity($instance) === $this->identity($candidate)) {
                 return true;
             }
         }
 
         return false;
+    }
+
+    /**
+     * What an instance stands for beyond its plugin and class
+     */
+    private function identity(PluginCapabilityInterface $instance): ?string
+    {
+        return $instance instanceof ApiResourceProviderInterface
+            ? $instance->getResourceType()
+            : null;
     }
 }
