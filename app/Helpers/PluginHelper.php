@@ -49,6 +49,22 @@ use Illuminate\Support\Facades\Schema;
 class PluginHelper
 {
     /**
+     * Route-name prefix for the locale-less mount of the plugin web routes.
+     *
+     * A site with locale URL routing mounts those routes twice: once at the
+     * paths the plugins declare, and once under `{locale}` by whichever
+     * extension implements the routing. Both mounts come from the same route
+     * files, so without a prefix both register the same names -- which
+     * Laravel allows at runtime and refuses at `route:cache` time (#1154).
+     *
+     * The canonical name stays on the locale-prefixed route, because that is
+     * the one `route()` has always resolved to on such a site. This prefix
+     * goes on core's locale-less mount, which keeps matching the URLs it
+     * always matched.
+     */
+    public const LOCALE_LESS_ROUTE_NAME_PREFIX = 'nolocale.';
+
+    /**
      * Get list of enabled plugins
      */
     public static function getEnabledPlugins(): Collection
@@ -404,12 +420,39 @@ class PluginHelper
     }
 
     /**
+     * The name prefix core's locale-less plugin web routes take, if any.
+     *
+     * Null on a site with no locale URL routing, where those routes are the
+     * only mount and keep the names the plugins declare. A prefix once an
+     * extension binds LocaleUrlRouting, because it mounts the same route
+     * files a second time under `{locale}` and the canonical names belong
+     * to that mount. See #1154.
+     */
+    public static function localeLessWebRouteNamePrefix(): ?string
+    {
+        return LocaleHelper::localeUrlRoutingEnabled()
+            ? self::LOCALE_LESS_ROUTE_NAME_PREFIX
+            : null;
+    }
+
+    /**
      * Load web routes for enabled plugins
      *
      * This method is intended to be called within routes/web.php. Each
      * plugin's routes are wrapped in its per-site activation gate.
+     *
+     * An extension that implements locale URL routing calls this a second
+     * time inside its own `Route::prefix('{locale}')` group, so the same
+     * route files -- and the same route names -- are registered twice. Pass
+     * $namePrefix on the mount whose names should give way; core passes
+     * self::LOCALE_LESS_ROUTE_NAME_PREFIX from routes/front.php when such an
+     * extension is present. See #1154.
+     *
+     * @param  string|null  $namePrefix  Prefix for every route name this call
+     *                                   registers, or null to register the
+     *                                   names the plugins declare.
      */
-    public static function loadEnabledWebRoutes(): void
+    public static function loadEnabledWebRoutes(?string $namePrefix = null): void
     {
         // Skip if not yet installed or table does not exist.
         // config('app.installed') is consulted first because env('INSTALLED')
@@ -427,7 +470,13 @@ class PluginHelper
 
                 if (File::exists($webRoutePath)) {
                     // Answer only on sites where the plugin is active (#494)
-                    Route::middleware(self::webActivationGate($plugin->slug))->group($webRoutePath);
+                    $group = Route::middleware(self::webActivationGate($plugin->slug));
+
+                    if ($namePrefix !== null && $namePrefix !== '') {
+                        $group = $group->name($namePrefix);
+                    }
+
+                    $group->group($webRoutePath);
                 }
             }
         } catch (\Exception $e) {
