@@ -48,6 +48,7 @@ use App\Enums\ContentPublishMode;
 use App\Enums\ContentStorageType;
 use App\Enums\Permission;
 use App\Helpers\AdminHelper;
+use App\Helpers\CaptchaHelper;
 use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Http\Requests\Admin\Front\AdminFrontCreateRequest;
 use App\Http\Requests\Admin\Front\AdminFrontEditUpdateRequest;
@@ -295,6 +296,21 @@ class AdminFrontController extends AdminLoggedInController
     {
         // Override CSP frame-ancestors to 'self' (allow iframe embedding)
         request()->attributes->set('csp_frame_ancestors_self', true);
+
+        // The frame renders the theme's real front-page partials, so a site
+        // that shows an inquiry form on the front page draws the form here
+        // too -- CAPTCHA widget included. This preview is never submitted, so
+        // that widget would never be verified, and drawing it is not free:
+        // the provider's script loads, reaches a third party, and asks for a
+        // font the CSP does not allow, which the browser then reports. The
+        // frame re-renders on every change the editor makes, so all of it is
+        // paid again each time.
+        //
+        // Suppression is for the rendering only. Verification keeps asking
+        // CaptchaHelper::shouldShowCaptcha(), so a preview route that really
+        // does submit still verifies -- which is why this is opt-in from the
+        // renderer rather than inferred from the route name. See #1152.
+        CaptchaHelper::markPreviewRender();
 
         // Load theme settings (same logic as FrontController)
         $themeSettings = $this->loadThemeSettingsForPreview();
