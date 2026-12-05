@@ -1,5 +1,6 @@
 # プラグイン
 
+- [管理画面のナビゲーション](admin-navigation.md) - `config/admin/navigation.php` の項目のキー、ルートの引数、権限のキー
 - [権限ガイドライン](permission-guidelines.md) - プラグイン権限の宣言とスキャンの仕組み
 - [健全性スコアリングルール](health-scoring-rules.md) - リスクスコアと健全性スコアの減点ルール・閾値一覧
 - [サプライチェーンメタデータ](supply-chain-metadata.md) - plugin.json / theme.json で必須の `author_id` / `authority_key_id` 宣言ガイダンス、ヘルススコア -3 点減点ルール

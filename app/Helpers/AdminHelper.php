@@ -309,6 +309,105 @@ class AdminHelper
     }
 
     /**
+     * The permission key the sidebar checks for a navigation item.
+     *
+     * An item may name its own key with `permission_key`, so that several
+     * sections an extension adds at boot (one per record it stores) can
+     * share one entry in its roles file. Otherwise the key is derived from
+     * the item's position in the navigation, as it always was.
+     *
+     * @param  array<string, mixed>  $item  Navigation item
+     * @param  string  $derivedKey  Key derived from the navigation keys (`section.child`)
+     */
+    public static function navigationPermissionKey(array $item, string $derivedKey): string
+    {
+        $key = $item['permission_key'] ?? null;
+
+        return is_string($key) && $key !== '' ? $key : $derivedKey;
+    }
+
+    /**
+     * The route parameters of a navigation item (`route_params`), passed to
+     * route() when the sidebar builds the item's link.
+     *
+     * @param  array<string, mixed>  $item  Navigation item
+     * @return array<array-key, mixed>
+     */
+    public static function navigationRouteParams(array $item): array
+    {
+        $params = $item['route_params'] ?? [];
+
+        return is_array($params) ? $params : [];
+    }
+
+    /**
+     * Whether a navigation item points at the page being shown.
+     *
+     * The route name has to match. An item with `route_params` also needs
+     * each named parameter to match the current route's, so several items
+     * that share one route (one per record) are told apart.
+     *
+     * @param  array<string, mixed>  $item  Navigation item
+     * @param  string|null  $routeName  Name of the current route
+     */
+    public static function isCurrentNavigationItem(array $item, ?string $routeName, ?Request $request = null): bool
+    {
+        $route = $item['route'] ?? null;
+
+        if (! is_string($route) || $routeName === null || $route !== $routeName) {
+            return false;
+        }
+
+        $params = self::navigationRouteParams($item);
+
+        if ($params === []) {
+            return true;
+        }
+
+        $current = ($request ?? request())->route();
+
+        if (! $current instanceof \Illuminate\Routing\Route) {
+            return false;
+        }
+
+        // Compare with the parameters as they stand in the URL. Once a model
+        // is bound, the parameter holds the model, and its route key is not
+        // necessarily the URL segment (`{type:key}` binds by a column).
+        $original = $current->originalParameters();
+
+        foreach ($params as $name => $value) {
+            if (! is_string($name) || ! array_key_exists($name, $original)) {
+                return false;
+            }
+
+            $expected = self::routeParameterValue($value);
+
+            if ($expected === null || self::routeParameterValue($original[$name]) !== $expected) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * A route parameter as the string it is in the URL: a bound model by its
+     * route key, an enum by its value.
+     */
+    private static function routeParameterValue(mixed $value): ?string
+    {
+        if ($value instanceof \Illuminate\Contracts\Routing\UrlRoutable) {
+            $value = $value->getRouteKey();
+        }
+
+        if ($value instanceof \BackedEnum) {
+            $value = $value->value;
+        }
+
+        return is_scalar($value) ? (string) $value : null;
+    }
+
+    /**
      * Merge admin panel navigation settings
      *
      * @param  string  $name  Plugin/theme name (for debugging)
