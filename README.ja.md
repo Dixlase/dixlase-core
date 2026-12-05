@@ -234,7 +234,7 @@ Dixlase は、優れたオープンソースとサービスの土台の上に成
 | プロジェクト | Dixlase にとっての役割 |
 | --- | --- |
 | [Font Awesome](https://fontawesome.com/) | 管理画面と公式テーマで使用しているアイコンセット。 |
-| [Fontsource](https://fontsource.org/) | 自前で配信できる Web フォントのパッケージ。Figtree をここから同梱し、サイト自身から配信している。 |
+| [Bunny Fonts](https://fonts.bunny.net/) | プライバシー配慮型のフォント配信。Figtree の読み込みに利用。 |
 | [marked](https://marked.js.org/) | 高速・軽量な Markdown パーサ。コンテンツの Markdown 描画に利用。 |
 | [highlight.js](https://highlightjs.org/) | コードブロックのシンタックスハイライト。 |
 | [SortableJS](https://sortablejs.github.io/Sortable/) | ドラッグ&ドロップによる並べ替え。手で順序を編集するところで利用。 |

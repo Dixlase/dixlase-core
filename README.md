@@ -233,7 +233,7 @@ Dixlase stands on the foundation of excellent open source and services. As a pro
 | Project | What it gives Dixlase |
 | --- | --- |
 | [Font Awesome](https://fontawesome.com/) | The icon set used across the admin panel and the official themes. |
-| [Fontsource](https://fontsource.org/) | Self-hostable webfont packages; Figtree is bundled from it and served by the site itself. |
+| [Bunny Fonts](https://fonts.bunny.net/) | Privacy-conscious font delivery, used to load Figtree. |
 | [marked](https://marked.js.org/) | A fast, lightweight Markdown parser, for rendering Markdown content. |
 | [highlight.js](https://highlightjs.org/) | Syntax highlighting for code blocks. |
 | [SortableJS](https://sortablejs.github.io/Sortable/) | Drag-and-drop reordering, wherever order is edited by hand. |
