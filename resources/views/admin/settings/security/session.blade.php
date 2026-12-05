@@ -43,6 +43,35 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             :sessionEncrypt="$settings['session_encrypt'] == '1'"
         />
 
+        {{-- Re-authentication window (#1148) --}}
+        <section>
+            <h2>{{ __('admin/settings/security/session.recent_auth') }}</h2>
+            <p>{{ __('admin/settings/security/session.recent_auth_description') }}</p>
+
+            <fieldset>
+                <legend>{{ __('admin/settings/security/session.recent_auth_minutes') }}</legend>
+
+                <div class="flex items-center space-x-3 mt-2">
+                    <x-form-text
+                        id="recent_auth_minutes"
+                        name="recent_auth_minutes"
+                        type="number"
+                        :min="\App\Services\Security\RecentAuthentication::MIN_MINUTES"
+                        :max="\App\Services\Security\RecentAuthentication::MAX_MINUTES"
+                        :value="old('recent_auth_minutes', $settings['recent_auth_minutes'])"
+                        class="input-common input-sm"
+                        aria-describedby="recent_auth_minutes_unit recent_auth_minutes_help"
+                    />
+                    <span id="recent_auth_minutes_unit" class="text-sm text-gray-700 dark:text-gray-300">
+                        {{ __('common.minutes') }}
+                    </span>
+                </div>
+
+                <x-form-error name="recent_auth_minutes" />
+                <p id="recent_auth_minutes_help">{{ __('admin/settings/security/session.recent_auth_minutes_help', ['min' => \App\Services\Security\RecentAuthentication::MIN_MINUTES, 'max' => \App\Services\Security\RecentAuthentication::MAX_MINUTES]) }}</p>
+            </fieldset>
+        </section>
+
     </form>
 </div>
 @endsection

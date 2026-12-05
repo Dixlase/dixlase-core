@@ -296,11 +296,11 @@ Each action writes an audit row: `session_destroyed`, `forced_logout`, `email_ve
 
 ## Re-authentication for sensitive operations
 
-A session cookie alone is not enough for the operations that change how the site or its members are protected. Before one of them, the admin panel asks the member to confirm their **password** or one of their **passkeys**. A confirmation lasts **15 minutes** in that session; signing in does not count as one.
+A session cookie alone is not enough for the operations that change how the site or its members are protected. Before one of them, the admin panel asks the member to confirm their **password** or one of their **passkeys**. A confirmation lasts **15 minutes** in that session by default, counted from the confirmation; signing in does not count as one. The operator can choose between 5 and 180 minutes on the security settings screen (**Session**), which wins over `ADMIN_RECENT_AUTH_MINUTES`. Re-authentication cannot be turned off.
 
 | Setting | Default | Set with |
 |---|---|---|
-| How long a confirmation lasts | 15 minutes | `ADMIN_RECENT_AUTH_MINUTES` |
+| How long a confirmation lasts | 15 minutes (5–180) | Security settings → Session, or `ADMIN_RECENT_AUTH_MINUTES` |
 | Wrong passwords or failed passkeys before the session is ended | 5 | `security.recent_auth.max_attempts` |
 
 **What asks for it:** changing your own password, email address and other basic details, two-factor settings, passkeys or recovery codes; creating, editing or deleting a member, changing their role or credentials, or the role permissions; exporting or erasing a member's personal data; the admin URL, mail server and admin mode settings; every security setting and the file-integrity baseline; installing, uploading, enabling, disabling, uninstalling, deleting or rolling back a plugin or theme, and switching the theme; API settings and creating or regenerating an API key; applying or rolling back an update; downloading, restoring, rolling back or deleting a backup and changing the backup schedule; database cleanup; downloading or clearing log files, and exporting or cleaning up the audit log. The list is pinned by `tests/Feature/Admin/Auth/RecentAuthenticationTest.php`.
