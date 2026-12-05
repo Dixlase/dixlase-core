@@ -132,7 +132,7 @@ class MediaImporter
     private function validationError(UploadedFile $file): ?string
     {
         $types = $this->limits->allowedFileTypes();
-        $maxKb = $this->limits->maxFileSizeKb();
+        $maxKb = $this->limits->maxFileSizeKbFor($file->getClientOriginalExtension());
         $messages = 'http/requests/admin/media/admin_media_store_request.';
 
         $validator = Validator::make(['file' => $file], [
