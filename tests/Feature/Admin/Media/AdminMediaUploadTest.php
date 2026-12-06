@@ -252,4 +252,42 @@ class AdminMediaUploadTest extends TestCase
 
         $response->assertOk();
     }
+
+    /**
+     * A file is held to the limit for its own type, not to the old
+     * single max_file_size setting (#1179)
+     */
+    public function test_upload_uses_the_size_limit_for_the_file_type(): void
+    {
+        MediaSetting::updateOrCreate(['name' => 'max_file_size'], ['value' => '2048']);
+        MediaSetting::updateOrCreate(['name' => 'max_file_size_image'], ['value' => '10240']);
+
+        $file = UploadedFile::fake()->image('large-photo.jpg', 100, 100)->size(3072);
+
+        $response = $this->actingAs($this->admin, 'member')
+            ->postJson(route('admin.media.store'), [
+                'files' => [$file],
+            ]);
+
+        $response->assertOk();
+        $this->assertSame(1, Media::count());
+    }
+
+    /**
+     * A file over the limit for its type is refused (#1179)
+     */
+    public function test_upload_refuses_a_file_over_the_limit_for_its_type(): void
+    {
+        MediaSetting::updateOrCreate(['name' => 'max_file_size_image'], ['value' => '1024']);
+
+        $file = UploadedFile::fake()->image('too-large.jpg', 100, 100)->size(2048);
+
+        $response = $this->actingAs($this->admin, 'member')
+            ->postJson(route('admin.media.store'), [
+                'files' => [$file],
+            ]);
+
+        $response->assertStatus(422);
+        $this->assertSame(0, Media::count());
+    }
 }

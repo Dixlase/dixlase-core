@@ -35,6 +35,7 @@
 
 namespace App\Http\Requests\Admin\Settings\Security;
 
+use App\Services\Security\RecentAuthentication;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AdminSecuritySessionUpdateRequest extends FormRequest
@@ -57,6 +58,7 @@ class AdminSecuritySessionUpdateRequest extends FormRequest
         return [
             'session_encrypt' => 'boolean',
             'session_lifetime' => 'required|integer|min:1|max:43200',
+            'recent_auth_minutes' => 'required|integer|min:'.RecentAuthentication::MIN_MINUTES.'|max:'.RecentAuthentication::MAX_MINUTES,
         ];
     }
 }

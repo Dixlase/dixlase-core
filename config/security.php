@@ -215,6 +215,8 @@ return [
     | backup, ...) ask the member to confirm their password or a passkey
     | first. A confirmation stays valid for this many minutes in that
     | session. A stolen session cookie alone is then not enough for them.
+    | The window set on the security settings screen (Session) wins over
+    | this value, and either is kept between 5 and 180 minutes.
     | After `max_attempts` wrong passwords the session is ended.
     |
     */

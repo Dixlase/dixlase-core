@@ -219,6 +219,27 @@ class ConfigHelper
         self::setToDatabase('session_lifetime', (string) $lifetime, 'SecuritySetting');
     }
 
+    /**
+     * Get the re-authentication window, in minutes.
+     *
+     * The security settings screen wins when it has been saved; otherwise
+     * `ADMIN_RECENT_AUTH_MINUTES` (`security.recent_auth.minutes`) applies.
+     * The value is not bounded here: RecentAuthentication::defaultMinutes()
+     * keeps whatever is read inside the allowed range.
+     */
+    public static function getRecentAuthMinutes(): int
+    {
+        return self::get('security.recent_auth.minutes', 'recent_auth_minutes', \App\Services\Security\RecentAuthentication::FALLBACK_MINUTES, 'int', 'SecuritySetting');
+    }
+
+    /**
+     * Set the re-authentication window, in minutes.
+     */
+    public static function setRecentAuthMinutes(int $minutes): void
+    {
+        self::setToDatabase('recent_auth_minutes', (string) $minutes, 'SecuritySetting');
+    }
+
     // ===== App Configuration Methods =====
 
     /**
