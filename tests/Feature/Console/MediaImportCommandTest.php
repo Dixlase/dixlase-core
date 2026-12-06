@@ -156,7 +156,8 @@ class MediaImportCommandTest extends TestCase
 
     public function test_a_file_over_the_size_limit_is_refused(): void
     {
-        MediaSetting::updateOrCreate(['name' => 'max_file_size'], ['value' => '1']);
+        // The limit for the file's own type applies (#1179)
+        MediaSetting::updateOrCreate(['name' => 'max_file_size_image'], ['value' => '1']);
         $path = $this->image('large.png', 800, 800, 50);
 
         $this->artisan('dls:media:import', ['paths' => [$path], '--as' => 'admin@example.com'])

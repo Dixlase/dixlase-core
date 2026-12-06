@@ -112,6 +112,7 @@ class AdminModeSessionAccessTest extends TestCase
             ->post(route('admin.settings.security.session.update'), [
                 '_token' => csrf_token(),
                 'session_lifetime' => 60,
+                'recent_auth_minutes' => 15,
                 'session_encrypt' => false,
             ]);
 
@@ -142,6 +143,7 @@ class AdminModeSessionAccessTest extends TestCase
         $response = $this->actingAs($this->superAdmin, 'member')
             ->post(route('admin.settings.security.session.update'), [
                 'session_lifetime' => 60,
+                'recent_auth_minutes' => 15,
                 'session_encrypt' => false,
             ]);
 

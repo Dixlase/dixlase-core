@@ -56,6 +56,13 @@ class MediaUploadLimits
     public const DEFAULT_MAX_FILE_SIZE_KB = 2048;
 
     /**
+     * The file categories that carry their own size limit in the settings
+     *
+     * @var list<string>
+     */
+    public const SIZE_CATEGORIES = ['image', 'video', 'document', 'archive'];
+
+    /**
      * Allowed file extensions, lower case
      *
      * @return list<string>
@@ -73,12 +80,31 @@ class MediaUploadLimits
     }
 
     /**
-     * Largest accepted file, in kilobytes
+     * Largest accepted file of this extension, in kilobytes (#1179)
+     *
+     * The per-type limit from the media settings — the same value
+     * {@see MediaSecurityService} checks — so the form and the security
+     * check agree on what fits.
+     */
+    public function maxFileSizeKbFor(string $extension): int
+    {
+        $security = app(MediaSecurityService::class);
+
+        return $security->getSizeLimitForCategory($security->getFileCategory($extension));
+    }
+
+    /**
+     * Largest accepted file of any type, in kilobytes
+     *
+     * The highest of the per-type limits. A file is held to the limit for its
+     * own type through {@see maxFileSizeKbFor()}; this is the ceiling for a
+     * caller that does not know the type yet.
      */
     public function maxFileSizeKb(): int
     {
-        $value = MediaSetting::where('name', 'max_file_size')->value('value');
-
-        return $value ? (int) $value : self::DEFAULT_MAX_FILE_SIZE_KB;
+        return max(array_map(
+            fn (string $category): int => app(MediaSecurityService::class)->getSizeLimitForCategory($category),
+            self::SIZE_CATEGORIES,
+        ));
     }
 }

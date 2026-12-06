@@ -40,5 +40,9 @@ return [
     'session_encrypt_help' => 'Encrypt session data for enhanced security. This may slightly impact performance.',
     'session_lifetime' => 'Default Session Lifetime',
     'session_lifetime_help' => 'Set how long users remain logged in. Users will be automatically logged out after this period.',
+    'recent_auth' => 'Re-authentication',
+    'recent_auth_description' => 'Before an operation that changes how the site or its members are protected, the admin panel asks the member to confirm their password or a passkey.',
+    'recent_auth_minutes' => 'How long a confirmation lasts',
+    'recent_auth_minutes_help' => 'After confirming, the member is not asked again for this many minutes, counted from the confirmation. Choose between :min and :max minutes; re-authentication cannot be turned off.',
     'settings_updated' => 'Session settings have been updated.',
 ];

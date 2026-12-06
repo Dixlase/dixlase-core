@@ -178,6 +178,11 @@ class SecuritySettingDefinitions
             'session_encrypt_default' => ['default' => true, 'type' => 'bool'],
             'session_lifetime_default' => ['default' => 120, 'type' => 'int'],
 
+            // Re-authentication window, in minutes. No registry default, so an
+            // unset value falls back to ADMIN_RECENT_AUTH_MINUTES and then to
+            // RecentAuthentication::FALLBACK_MINUTES (#1148).
+            'recent_auth_minutes' => ['type' => 'int'],
+
             // Extension (plugin/theme) install policy
             'extension_security_preset' => ['type' => 'string'],
             // No registry default: the effective value is derived from the
