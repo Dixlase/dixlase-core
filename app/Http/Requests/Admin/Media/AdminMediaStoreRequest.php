@@ -157,9 +157,19 @@ class AdminMediaStoreRequest extends FormRequest
         return app(MediaUploadLimits::class)->maxFileSizeKbFor($file->getClientOriginalExtension());
     }
 
+    /**
+     * Record a refused upload, then refuse it.
+     *
+     * A file that is too large or of a type that is not allowed is an
+     * ordinary mistake, already explained on screen. It is kept in the log
+     * at info level, so it does not count as a system error and does not
+     * mail the administrators (#1181).
+     */
     public function failedValidation(\Illuminate\Contracts\Validation\Validator $validator)
     {
-        Log::error('Validation error: '.json_encode($validator->errors()->all()));
+        Log::info('Media upload refused by validation', [
+            'errors' => $validator->errors()->toArray(),
+        ]);
 
         parent::failedValidation($validator);
     }
