@@ -34,6 +34,8 @@ use App\Models\Member;
 use App\Models\SiteSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Log\Events\MessageLogged;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
@@ -310,5 +312,40 @@ class AdminMediaUploadTest extends TestCase
         $response->assertJsonPath('error.details', [
             'files.0' => [__('http/requests/admin/media/admin_media_store_request.file_size_exceeds_limit', ['maxFileSizeMB' => 1])],
         ]);
+    }
+
+    /**
+     * A refused file is an ordinary mistake: it is logged at info level,
+     * never as an error that mails the administrators (#1181)
+     */
+    public function test_a_refused_file_is_logged_as_info_not_as_an_error(): void
+    {
+        MediaSetting::updateOrCreate(['name' => 'max_file_size_image'], ['value' => '1024']);
+
+        $logged = [];
+        Event::listen(MessageLogged::class, function (MessageLogged $event) use (&$logged) {
+            $logged[] = $event;
+        });
+
+        $file = UploadedFile::fake()->image('too-large.jpg', 100, 100)->size(2048);
+
+        $this->actingAs($this->admin, 'member')
+            ->postJson(route('admin.media.store'), [
+                'files' => [$file],
+            ])
+            ->assertStatus(422);
+
+        $refusals = array_values(array_filter(
+            $logged,
+            fn (MessageLogged $event) => $event->message === 'Media upload refused by validation'
+        ));
+
+        $this->assertCount(1, $refusals);
+        $this->assertSame('info', $refusals[0]->level);
+        $this->assertArrayHasKey('files.0', $refusals[0]->context['errors']);
+        $this->assertSame([], array_filter(
+            $logged,
+            fn (MessageLogged $event) => in_array($event->level, ['error', 'critical', 'alert', 'emergency'], true)
+        ));
     }
 }
