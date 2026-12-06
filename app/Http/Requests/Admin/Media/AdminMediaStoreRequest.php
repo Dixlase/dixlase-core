@@ -90,14 +90,42 @@ class AdminMediaStoreRequest extends FormRequest
     {
         $file = $this->file('file');
         $maxFileSize = $file instanceof UploadedFile ? $this->maxFileSizeKbFor($file) : $this->getMaxFileSize();
-        $maxFileSizeMB = round($maxFileSize / 1024);
 
-        return [
+        $validFile = __('http/requests/admin/media/admin_media_store_request.please_upload_valid_file');
+        $allowedTypes = __('http/requests/admin/media/admin_media_store_request.allowed_file_types_are').implode(', ', $this->allowedTypes()).__('http/requests/admin/media/admin_media_store_request.period');
+
+        $messages = [
             'file.required' => __('http/requests/admin/media/admin_media_store_request.file_is_required'),
-            'file.file' => __('http/requests/admin/media/admin_media_store_request.please_upload_valid_file'),
-            'file.mimes' => __('http/requests/admin/media/admin_media_store_request.allowed_file_types_are').implode(', ', $this->allowedTypes()).__('http/requests/admin/media/admin_media_store_request.period'),
-            'file.max' => __('http/requests/admin/media/admin_media_store_request.file_size_exceeds_limit', ['maxFileSizeMB' => $maxFileSizeMB]),
+            'file.file' => $validFile,
+            'file.mimes' => $allowedTypes,
+            'file.max' => $this->sizeExceeded($maxFileSize),
+            // The upload screen sends files[], so its refusals need the
+            // same wording as the single file's (#1180)
+            'files.required' => __('http/requests/admin/media/admin_media_store_request.file_is_required'),
+            'files.*.file' => $validFile,
+            'files.*.mimes' => $allowedTypes,
         ];
+
+        // Each file has the limit of its own type, so each gets its own number
+        foreach ((array) $this->file('files') as $index => $upload) {
+            if ($upload instanceof UploadedFile) {
+                $messages['files.'.$index.'.file'] = $validFile;
+                $messages['files.'.$index.'.mimes'] = $allowedTypes;
+                $messages['files.'.$index.'.max'] = $this->sizeExceeded($this->maxFileSizeKbFor($upload));
+            }
+        }
+
+        return $messages;
+    }
+
+    /**
+     * The "too large" message for a limit given in KB.
+     */
+    protected function sizeExceeded(int $limitKb): string
+    {
+        return __('http/requests/admin/media/admin_media_store_request.file_size_exceeds_limit', [
+            'maxFileSizeMB' => round($limitKb / 1024),
+        ]);
     }
 
     protected function allowedTypes()

@@ -132,14 +132,7 @@ Alpine.data('mediaUploader', (uploadUrl, csrfToken, redirectUrl) => ({
                 if (!response.ok) {
                     const data = await response.json().catch(() => null);
                     item.status = 'error';
-                    if (data && data.errors) {
-                        const firstError = Object.values(data.errors).flat()[0];
-                        item.error = firstError || 'Upload failed';
-                    } else if (data && data.error) {
-                        item.error = data.error;
-                    } else {
-                        item.error = 'Upload failed (' + response.status + ')';
-                    }
+                    item.error = this.errorFrom(data, response.status);
                     continue;
                 }
 
@@ -156,7 +149,7 @@ Alpine.data('mediaUploader', (uploadUrl, csrfToken, redirectUrl) => ({
                     }
                 } else {
                     item.status = 'error';
-                    item.error = data.error || 'Upload failed';
+                    item.error = this.errorFrom(data, response.status);
                 }
             } catch (error) {
                 item.status = 'error';
@@ -165,5 +158,28 @@ Alpine.data('mediaUploader', (uploadUrl, csrfToken, redirectUrl) => ({
         }
 
         this.isUploading = false;
+    },
+
+    /**
+     * The server's own reason for a refused upload, as text (#1180).
+     *
+     * Admin JSON errors come in an envelope,
+     * {"error": {"code", "message", "details": {field: [messages]}}}, so
+     * error is an object there and was shown as "[object Object]". The
+     * older shapes ({"errors": {...}} and a plain {"error": "..."}) are
+     * still read.
+     *
+     * @param {object|null} data - The parsed response body, if any
+     * @param {number} status - The HTTP status
+     * @returns {string}
+     */
+    errorFrom(data, status) {
+        const envelope = data && typeof data.error === 'object' ? data.error : null;
+        const details = (envelope && envelope.details) || (data && data.errors);
+        const validation = details ? Object.values(details).flat()[0] : '';
+        const plain = data && typeof data.error === 'string' ? data.error : '';
+        const message = validation || plain || (envelope && envelope.message) || (data && data.message) || '';
+
+        return message ? String(message) : 'Upload failed (' + status + ')';
     },
 }));
