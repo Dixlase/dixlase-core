@@ -82,10 +82,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     <div id="{{ $previewId }}" class="mb-4">
         @if($media)
             <div class="relative inline-block">
-                @if(str_starts_with($media->type ?? '', 'video/'))
+                {{-- Only an image is shown as one; anything else gets an icon and its name (#1183) --}}
+                @if(! str_starts_with($media->type ?? '', 'image/'))
                     <div class="w-64 {{ $aspectClasses }} rounded border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-800 flex items-center justify-center">
                         <div class="text-center p-4">
-                            <i class="fas fa-video text-3xl text-gray-400 dark:text-gray-500 mb-2"></i>
+                            <i class="fas {{ str_starts_with($media->type ?? '', 'video/') ? 'fa-video' : 'fa-file' }} text-3xl text-gray-400 dark:text-gray-500 mb-2"></i>
                             <p class="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[200px]">{{ $media->name }}</p>
                         </div>
                     </div>

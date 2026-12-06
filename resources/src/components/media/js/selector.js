@@ -510,6 +510,33 @@ function updateSelectedCount(modalId) {
 /**
  * Confirm media selection
  */
+/**
+ * Preview of one selected item for the picker (#1183).
+ *
+ * Only an image can be shown as an <img>; anything else gets an icon and its
+ * file name, as the server-rendered preview in components/media/picker does.
+ */
+function pickerPreviewMarkup(media, imageClasses, boxClasses, compact) {
+    const type = typeof media.type === 'string' ? media.type : '';
+    if (type.startsWith('image/')) {
+        return `<img src="${escapeAttribute(media.url)}" alt="${escapeAttribute(media.name)}" class="${imageClasses}">`;
+    }
+
+    const icon = type.startsWith('video/') ? 'fa-video' : 'fa-file';
+    const iconSize = compact ? 'text-xl' : 'text-3xl mb-2';
+    const name = compact
+        ? ''
+        : `<p class="text-xs text-gray-500 dark:text-gray-400 truncate max-w-[200px]">${escapeAttribute(media.name)}</p>`;
+
+    return `
+        <div class="${boxClasses} bg-gray-100 dark:bg-gray-800 flex items-center justify-center" title="${escapeAttribute(media.name)}">
+            <div class="text-center ${compact ? '' : 'p-4'}">
+                <i class="fas ${icon} ${iconSize} text-gray-400 dark:text-gray-500"></i>
+                ${name}
+            </div>
+        </div>`;
+}
+
 window.confirmMediaSelection = function (modalId, inputId, previewId, multiple) {
     const data = window.mediaSelectorData[modalId];
     if (!data) return;
@@ -553,7 +580,7 @@ window.confirmMediaSelection = function (modalId, inputId, previewId, multiple) 
         if (multiple) {
             preview.innerHTML = selectedMedia.map(m => `
                 <div class="relative inline-block mr-2 mb-2">
-                    <img src="${escapeAttribute(m.url)}" alt="${escapeAttribute(m.name)}" class="w-20 h-20 object-cover rounded">
+                    ${pickerPreviewMarkup(m, 'w-20 h-20 object-cover rounded', 'w-20 h-20 rounded', true)}
                     <button type="button" class="media-remove-btn absolute -top-2 -right-2 w-6 h-6 bg-red-600 text-white rounded-full hover:bg-red-700"
                             data-input-id="${inputId}" data-preview-id="${previewId}" data-media-id="${m.id}">
                         <i class="fas fa-times text-xs"></i>
@@ -563,7 +590,7 @@ window.confirmMediaSelection = function (modalId, inputId, previewId, multiple) 
         } else {
             preview.innerHTML = `
                 <div class="relative inline-block">
-                    <img src="${escapeAttribute(selectedMedia.url)}" alt="${escapeAttribute(selectedMedia.name)}" class="w-64 ${aspectClasses} rounded border border-gray-300 dark:border-gray-600">
+                    ${pickerPreviewMarkup(selectedMedia, `w-64 ${aspectClasses} rounded border border-gray-300 dark:border-gray-600`, `w-64 ${aspectClasses} rounded border border-gray-300 dark:border-gray-600`, false)}
                     <button type="button" class="media-remove-btn absolute -top-2 -right-2 w-8 h-8 bg-red-600 text-white rounded-full hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500"
                             data-input-id="${inputId}" data-preview-id="${previewId}">
                         <i class="fas fa-times"></i>
