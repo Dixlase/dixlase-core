@@ -545,16 +545,16 @@
         },
         {
             "name": "dixlase/dixlase-onepage",
-            "version": "v0.6.1",
+            "version": "v0.6.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Dixlase/theme-dixlase-onepage.git",
-                "reference": "ab863d23dce31764f42cc61df7f00ae40a668138"
+                "reference": "1e645ef551411e8d2033edd3649be73ebf8989c8"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Dixlase/theme-dixlase-onepage/zipball/ab863d23dce31764f42cc61df7f00ae40a668138",
-                "reference": "ab863d23dce31764f42cc61df7f00ae40a668138",
+                "url": "https://api.github.com/repos/Dixlase/theme-dixlase-onepage/zipball/1e645ef551411e8d2033edd3649be73ebf8989c8",
+                "reference": "1e645ef551411e8d2033edd3649be73ebf8989c8",
                 "shasum": ""
             },
             "require": {
@@ -565,7 +565,7 @@
                 "dixlase": {
                     "slug": "dixlase-onepage",
                     "type": "theme",
-                    "version": "0.6.1"
+                    "version": "0.6.2"
                 }
             },
             "notification-url": "https://packagist.org/downloads/",
@@ -582,9 +582,9 @@
             "description": "Dixlase OnePage theme - Plugin-driven single page / landing page theme",
             "support": {
                 "issues": "https://github.com/Dixlase/theme-dixlase-onepage/issues",
-                "source": "https://github.com/Dixlase/theme-dixlase-onepage/tree/v0.6.1"
+                "source": "https://github.com/Dixlase/theme-dixlase-onepage/tree/v0.6.2"
             },
-            "time": "2026-12-02T11:16:53+00:00"
+            "time": "2026-12-06T16:04:34+00:00"
         },
         {
             "name": "doctrine/deprecations",
