@@ -290,4 +290,25 @@ class AdminMediaUploadTest extends TestCase
         $response->assertStatus(422);
         $this->assertSame(0, Media::count());
     }
+
+    /**
+     * A refused file of the upload screen (files[]) carries the same
+     * wording as a single file, with the limit of its own type (#1180)
+     */
+    public function test_a_refused_file_says_the_limit_of_its_type(): void
+    {
+        MediaSetting::updateOrCreate(['name' => 'max_file_size_image'], ['value' => '1024']);
+
+        $file = UploadedFile::fake()->image('too-large.jpg', 100, 100)->size(2048);
+
+        $response = $this->actingAs($this->admin, 'member')
+            ->postJson(route('admin.media.store'), [
+                'files' => [$file],
+            ]);
+
+        $response->assertStatus(422);
+        $response->assertJsonPath('error.details', [
+            'files.0' => [__('http/requests/admin/media/admin_media_store_request.file_size_exceeds_limit', ['maxFileSizeMB' => 1])],
+        ]);
+    }
 }
