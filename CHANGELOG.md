@@ -43,6 +43,46 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-06
+
+Version 0.3.0 is a milestone named by the maintainer; it collects every change since 0.2.21. It
+contains no breaking change, and the extension API (`dixlase_api`) stays at 0.1, so extensions
+need no change. Upgrading: the admin and app layouts no longer load Figtree from a font
+provider; it is bundled and served by the site. `ADMIN_RECENT_AUTH_MINUTES` is now listed in
+`.env.example`, and the value set on the security settings screen takes precedence over it.
+
+### Security
+- A `?safe=` link opens a confirmation page instead of turning safe mode on at once. Safe mode
+  comes on from its button, and Cancel changes nothing (#1150)
+- `laravel/framework` is updated to 13.45.0 for CVE-2026-142611 (#1165)
+
+### Added
+- The front page editor has a Preview button that opens the full themed page, saved or not, in a
+  new tab, as the Blog and Pages editors do (#1161, #1164)
+- The operator can set how long a re-authentication stays valid on the security settings screen
+  (5–180 minutes; the default stays 15) (#1186)
+- Admin navigation items take `route_params` and `permission_key`, so an extension can give each
+  record its own sidebar section (#1174)
+
+### Changed
+- The bundled theme is DixlaseOnePage 0.6.1 (#1191)
+- Figtree is bundled and served from the site, so no font provider is contacted and `font-src`
+  needs no third-party host (#1175)
+
+### Fixed
+- Media: an upload is held to the size limit of its own file type, so files over 2 MB can be
+  uploaded within their type's limit (#1182); the upload screen shows why a file was refused
+  instead of `[object Object]` (#1188); a picked file that is not an image shows an icon and its
+  name (#1187); a refused upload is logged at info level (#1190)
+- The front page editor's preview draws no CAPTCHA (#1153)
+- Sites with locale URL routing can run `route:cache` again: plugin web route names stay unique
+  (#1155)
+- Safe mode: the safe theme layout loads Tailwind and the core script, and safe mode is kept in
+  the admin session and read on the front as well (#1173, #1150)
+- API resource providers that share one class are all kept (#1185)
+- Strict-build Alpine: the media and verification e-mail helpers, the admin URL settings, the
+  new-tab preview helper and the plugin download confirmation work (#1158, #1159, #1168, #1170)
+
 ## [0.2.21] — 2026-11-30
 
 Upgrading: the mail settings are now open to the super administrator only; an administrator who
