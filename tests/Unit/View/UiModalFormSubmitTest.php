@@ -66,4 +66,21 @@ class UiModalFormSubmitTest extends TestCase
         $this->assertStringContainsString("confirmSubmit('post-form', \$event)", $html);
         $this->assertStringNotContainsString("submitting = true; submitModalForm('post-form')", $html);
     }
+
+    public function test_a_form_inside_the_modal_is_reported_without_closing_it(): void
+    {
+        $source = (string) file_get_contents(resource_path('src/components/js/ui-modal.js'));
+        $start = strpos($source, 'confirmSubmit(formId, event) {');
+        $this->assertNotFalse($start);
+        $body = substr($source, $start, (int) strpos($source, 'this.close();', $start) - $start);
+
+        // The form inside the modal is checked, and reported in place,
+        // before anything can close the modal.
+        $this->assertStringContainsString('this.$root.contains(form)', $body);
+        $this->assertStringContainsString('form.reportValidity()', $body);
+        $this->assertLessThan(
+            strpos($body, 'this.submitting = true;'),
+            strpos($body, 'this.$root.contains(form)'),
+        );
+    }
 }
