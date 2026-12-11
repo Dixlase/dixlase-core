@@ -21,31 +21,23 @@
 import Alpine from 'alpinejs';
 
 /**
- * Appearance Form Component
- * 
- * 外観設定フォームの保存成功時にテーマストアを更新
+ * Profile appearance form (<form x-data="appearanceForm">).
+ *
+ * After a successful save (data-success), brings the global theme store
+ * into line with the saved mode (data-appearance). Registered with
+ * Alpine.data so the strict (@alpinejs/csp) build can find it (#1201).
  */
+Alpine.data('appearanceForm', () => ({
+    init() {
+        const successMessage = this.$el.dataset.success;
+        const savedAppearance = this.$el.dataset.appearance;
 
-export default function appearanceForm() {
-    return {
-        /**
-         * 初期化
-         */
-        init() {
-            // フォーム送信成功時にグローバルテーマストアを更新
-            const successMessage = this.$el.dataset.success;
-            const savedAppearance = this.$el.dataset.appearance;
-
-            if (successMessage && savedAppearance && window.themeStore) {
-                window.themeStore.theme = savedAppearance;
-                window.themeStore.applyTheme();
-            }
+        if (successMessage && savedAppearance && window.themeStore) {
+            window.themeStore.theme = savedAppearance;
+            window.themeStore.applyTheme();
         }
-    };
-}
-
-// グローバルに登録
-window.appearanceForm = appearanceForm;
+    },
+}));
 
 /**
  * Appearance mode picker with live switching (<x-ui-appearance-mode-selector

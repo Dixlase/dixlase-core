@@ -36,8 +36,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 @section('content')
 
     <form method="POST" action="{{ route('admin.profile.appearance.update') }}" id="profile-appearance-form"
-          x-data="appearanceForm()"
-          x-init="init()"
+          x-data="appearanceForm"
           data-success="{{ session('success') ? '1' : '' }}"
           data-appearance="{{ old('appearance', (string) ($member->appearance->value ?? 0)) }}">
         @csrf
