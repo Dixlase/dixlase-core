@@ -31,7 +31,8 @@ use Tests\TestCase;
 /**
  * The aggregator reads the enabled plugins on a live site and every plugin
  * on disk for a build, and falls back to the disk when there is no
- * database to ask (#781).
+ * database to ask (#781). It leaves the plugins' admin views out, since
+ * the aggregate is only imported by front stylesheets (#1189).
  */
 class PluginSourceAggregatorTest extends TestCase
 {
@@ -100,6 +101,49 @@ class PluginSourceAggregatorTest extends TestCase
         $this->assertSame([
             '/* alpha-plugin */',
             '@source "../../../../'.$this->root.'/plugins/AlphaPlugin/resources/views";',
+        ], $this->sourceLines());
+    }
+
+    public function test_excludes_admin_views_and_keeps_a_declared_admin_path_after_the_exclusion(): void
+    {
+        $this->makePlugin('AlphaPlugin', 'alpha-plugin', views: true, admin: true);
+        $this->makePlugin('BetaPlugin', 'beta-plugin', views: true, admin: true, declared: ['plugins/BetaPlugin/resources/views/admin/widgets']);
+        $this->makePlugin('GammaPlugin', 'gamma-plugin', views: true);
+
+        $result = $this->aggregator()->regenerate(fromDisk: true);
+        $views = '@source "../../../../'.$this->root.'/plugins/';
+        $excluded = '@source not "../../../../'.$this->root.'/plugins/';
+
+        // An exclusion is not a source of its own.
+        $this->assertSame(4, $result['source_count']);
+        // Tailwind lets the later directive win, so the declared path
+        // has to come after the exclusion to be scanned.
+        $this->assertSame([
+            '/* alpha-plugin */',
+            $views.'AlphaPlugin/resources/views";',
+            $excluded.'AlphaPlugin/resources/views/admin";',
+            '/* beta-plugin */',
+            $views.'BetaPlugin/resources/views";',
+            $excluded.'BetaPlugin/resources/views/admin";',
+            '@source "../../../../plugins/BetaPlugin/resources/views/admin/widgets";',
+            '/* gamma-plugin */',
+            $views.'GammaPlugin/resources/views";',
+        ], $this->sourceLines());
+        $this->assertStringContainsString('resources/views/admin is excluded', File::get($this->output));
+    }
+
+    public function test_excludes_admin_views_of_the_enabled_plugins_too(): void
+    {
+        $this->makePlugin('AlphaPlugin', 'alpha-plugin', views: true, admin: true);
+        $this->record('AlphaPlugin', 'alpha-plugin', enabled: true);
+
+        $result = $this->aggregator()->regenerate();
+
+        $this->assertSame(PluginSourceAggregator::MODE_ENABLED, $result['mode']);
+        $this->assertSame([
+            '/* alpha-plugin */',
+            '@source "../../../../'.$this->root.'/plugins/AlphaPlugin/resources/views";',
+            '@source not "../../../../'.$this->root.'/plugins/AlphaPlugin/resources/views/admin";',
         ], $this->sourceLines());
     }
 
@@ -173,13 +217,17 @@ class PluginSourceAggregatorTest extends TestCase
     /**
      * @param  array<mixed>  $declared
      */
-    private function makePlugin(string $directory, string $slug, bool $views, array $declared = []): void
+    private function makePlugin(string $directory, string $slug, bool $views, array $declared = [], bool $admin = false): void
     {
         $path = $this->pluginsRoot.'/'.$directory;
         File::ensureDirectoryExists($path);
 
         if ($views) {
             File::ensureDirectoryExists($path.'/resources/views');
+        }
+
+        if ($admin) {
+            File::ensureDirectoryExists($path.'/resources/views/admin');
         }
 
         $manifest = ['slug' => $slug];
