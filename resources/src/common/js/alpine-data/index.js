@@ -182,6 +182,48 @@ export const modal = () => ({
 });
 
 /**
+ * Copy text to the clipboard.
+ *
+ * The Clipboard API exists only in a secure context (HTTPS or localhost),
+ * so an admin reached over plain HTTP falls back to selecting the text in
+ * a hidden textarea and copying it with execCommand. Resolves to whether
+ * the text was copied.
+ */
+export async function copyText(text) {
+    const value = String(text ?? '');
+    if (value === '') {
+        return false;
+    }
+
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(value);
+            return true;
+        }
+        return copyWithTextarea(value);
+    } catch (err) {
+        console.warn('[Dixlase] clipboard copy failed', err);
+        return false;
+    }
+}
+
+function copyWithTextarea(value) {
+    const textarea = document.createElement('textarea');
+    textarea.value = value;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.top = '-1000px';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+        return document.execCommand('copy');
+    } finally {
+        textarea.remove();
+    }
+}
+
+/**
  * Copy-to-clipboard with a transient "copied" indicator.
  *
  *     <div x-data="clipboardCopy">
@@ -191,10 +233,15 @@ export const modal = () => ({
  *             <span x-show="copied">Copied!</span>
  *         </button>
  *     </div>
+ *
+ * Or copy a value held in data-copy-text on the clicked element:
+ *
+ *     <button x-data="clipboardCopy" data-copy-text="https://example.com" @click="copyFromData">
  */
 export const clipboardCopy = () => ({
     copied: false,
     timeoutMs: 2000,
+    _timer: null,
 
     init() {
         const t = parseInt(this.$el?.dataset?.timeoutMs || '', 10);
@@ -203,12 +250,13 @@ export const clipboardCopy = () => ({
         }
     },
 
+    destroy() {
+        clearTimeout(this._timer);
+    },
+
     async copy(text) {
-        try {
-            await navigator.clipboard.writeText(text);
+        if (await copyText(text)) {
             this._flash();
-        } catch (err) {
-            console.warn('[Dixlase] clipboard copy failed', err);
         }
     },
 
@@ -220,9 +268,14 @@ export const clipboardCopy = () => ({
         this.copy(node.textContent ?? '');
     },
 
+    copyFromData() {
+        this.copy(this.$el?.dataset?.copyText ?? '');
+    },
+
     _flash() {
         this.copied = true;
-        setTimeout(() => {
+        clearTimeout(this._timer);
+        this._timer = setTimeout(() => {
             this.copied = false;
         }, this.timeoutMs);
     },

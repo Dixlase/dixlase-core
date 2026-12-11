@@ -95,4 +95,13 @@ return [
     // 別タブプレビュー
     'new_tab_preview' => 'プレビュー',
     'new_tab_preview_help' => '保存する前に、今の内容を別のタブでプレビューします。もう一度押すと、同じタブを入れ替えます。',
+
+    // Public URL under the preview button
+    'public_url_label' => '公開先',
+    'planned_url_label' => '公開予定の URL',
+    'public_url_open' => '新しいタブで開く',
+    'public_url_copy' => 'URL をコピー',
+    'public_url_copied' => 'コピーしました',
+    'public_url_from_title' => 'スラッグが空のときは、保存したときにタイトルから作ります。',
+    'public_url_changes_on_save' => '保存すると URL が変わります。',
 ];
