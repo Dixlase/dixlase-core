@@ -125,8 +125,19 @@ window.modal = function () {
          * refuses (an empty required field, say) would leave the modal in
          * its saving state, so the modal closes instead and the browser
          * points at the field (see submitModalForm()).
+         *
+         * A form that lives inside the modal itself (an "add" dialog, say)
+         * is the exception: closing the modal would hide the very field the
+         * browser points at. The modal stays open and the browser points at
+         * the field there.
          */
         confirmSubmit(formId, event) {
+            const form = document.getElementById(formId);
+            if (form && this.$root.contains(form) && typeof form.reportValidity === 'function' && !form.reportValidity()) {
+                event?.preventDefault();
+                return;
+            }
+
             this.submitting = true;
             if (window.submitModalForm(formId) === false) {
                 // The button is type="submit": stop its own submit too.
