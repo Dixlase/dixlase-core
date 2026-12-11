@@ -43,6 +43,28 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.3.1] — 2026-12-11
+
+Version 0.3.1 is named by the maintainer; it collects every change since 0.3.0 (#1195, #1198,
+#1199, #1203). It contains no breaking change, and the extension API (`dixlase_api`) stays at
+0.1.
+
+### Security
+- The Composer dependencies with published advisories are updated: `laravel/framework` 13.46.0,
+  `guzzlehttp/guzzle` 8.7.0, the Symfony 7.4 components 7.4.26, `spomky-labs/pki-framework`
+  1.6.4, `spomky-labs/cbor-php` 3.5.0 and `web-auth/webauthn-lib` 5.3.18. `composer audit`
+  reports no advisories afterwards (#1203)
+
+### Changed
+- The bundled OnePage theme is v0.6.2 (#1195)
+- The admin layout and the maintenance page measure the banner stack and set up the main area's
+  transition through registered Alpine components instead of inline `x-init`, so they work with
+  the strict (CSP) Alpine build (#1199)
+
+### Fixed
+- A modal whose own form the browser refuses stays open and points at the invalid field, instead
+  of closing and hiding it (#1198)
+
 ## [0.3.0] — 2026-12-06
 
 Version 0.3.0 is a milestone named by the maintainer; it collects every change since 0.2.21. It
