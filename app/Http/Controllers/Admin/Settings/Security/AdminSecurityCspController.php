@@ -91,7 +91,12 @@ class AdminSecurityCspController extends AdminLoggedInController
             'cryptominer' => 'fas fa-coins',
         ];
         $this->viewParams['modeData'] = AdminModeHelper::getViewModeData('settings.security.csp');
-        $this->viewParams['configTrustedDomains'] = config('csp.domains.trusted_domains', []);
+        // The hosts allowed by config: the default sources, then any extra
+        // trusted domains of this installation (#1200)
+        $this->viewParams['configTrustedDomains'] = array_merge(
+            array_keys(config('csp.domains.default_sources', [])),
+            config('csp.domains.trusted_domains', []),
+        );
 
         return view('admin.settings.security.csp', $this->viewParams);
     }

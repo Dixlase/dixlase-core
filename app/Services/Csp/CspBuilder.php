@@ -108,7 +108,10 @@ class CspBuilder
         // 1.5. In development environment, add domain for Vite dev server
         $directives = $this->addViteDevServerDirectives($directives);
 
-        // 2. Add trusted domains
+        // 2. Add the default external hosts, each to its own directives
+        $directives = $this->addDefaultSources($directives);
+
+        // 2.5. Add trusted domains
         $trustedDomains = $this->getTrustedDomains();
         $directives = $this->addTrustedDomains($directives, $trustedDomains);
 
@@ -187,6 +190,24 @@ class CspBuilder
 
         // If URL path starts with /admin, it's the admin panel
         return str_starts_with($request->path(), 'admin');
+    }
+
+    /**
+     * Add the default external hosts (csp.default_sources), each only to the
+     * directives it is listed with (#1200).
+     *
+     * @param  array<string, array<int, string>>  $directives
+     * @return array<string, array<int, string>>
+     */
+    protected function addDefaultSources(array $directives): array
+    {
+        foreach (config('csp.default_sources', []) as $host => $targets) {
+            foreach ((array) $targets as $directive) {
+                $this->addDomainToDirective($directives, $directive, $host);
+            }
+        }
+
+        return $directives;
     }
 
     /**
