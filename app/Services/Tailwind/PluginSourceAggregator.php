@@ -51,6 +51,13 @@ use Illuminate\Support\Facades\Log;
  * in plugin.json (typically user-editable HTML or Markdown that lives
  * under storage/).
  *
+ * The aggregate is imported by front stylesheets, and admin screens are
+ * styled by core's own admin build, so a plugin's `resources/views/admin`
+ * is excluded with `@source not`. Otherwise every utility used only on a
+ * plugin's admin screens would land in the front CSS. A declared path is
+ * emitted after the exclusion, so a plugin that declares an admin path
+ * explicitly still has it scanned — Tailwind lets the later directive win.
+ *
  * The set of plugins comes from one of two sources, and they differ on
  * purpose:
  *
@@ -85,6 +92,12 @@ class PluginSourceAggregator
     private const VIEWS_DIRECTORY = 'resources/views';
 
     /**
+     * The admin views inside {@see self::VIEWS_DIRECTORY}, relative to the
+     * plugin directory. Excluded from the scan; see the class docblock.
+     */
+    private const ADMIN_VIEWS_DIRECTORY = 'resources/views/admin';
+
+    /**
      * @param  string|null  $outputPath  absolute output path; tests pass a
      *                                   throwaway file, everything else
      *                                   writes {@see self::OUTPUT_PATH}
@@ -116,7 +129,11 @@ class PluginSourceAggregator
 
         $sourceCount = 0;
         foreach ($contributions as $entry) {
-            $sourceCount += count($entry['paths']);
+            foreach ($entry['sources'] as $source) {
+                if (! $source['negated']) {
+                    $sourceCount++;
+                }
+            }
         }
 
         $css = $this->buildCss($contributions, $mode);
@@ -194,11 +211,12 @@ class PluginSourceAggregator
     }
 
     /**
-     * Read each plugin's plugin.json and collect its scan paths: its view
-     * directory, then its `declares.tailwind_content` entries.
+     * Read each plugin's plugin.json and collect its scan paths, in the
+     * order they are emitted: its view directory, the exclusion of its
+     * admin views, then its `declares.tailwind_content` entries.
      *
      * @param  list<string>  $directories
-     * @return array<int, array{slug: string, paths: array<int, string>}>
+     * @return array<int, array{slug: string, sources: list<array{path: string, negated: bool}>}>
      */
     private function collectContributions(array $directories): array
     {
@@ -235,9 +253,18 @@ class PluginSourceAggregator
             }
 
             $paths = [];
+            $sources = [];
 
             if (File::isDirectory($pluginPath.'/'.self::VIEWS_DIRECTORY)) {
                 $paths[] = $this->projectRelative($pluginPath.'/'.self::VIEWS_DIRECTORY);
+                $sources[] = ['path' => $paths[0], 'negated' => false];
+
+                if (File::isDirectory($pluginPath.'/'.self::ADMIN_VIEWS_DIRECTORY)) {
+                    $sources[] = [
+                        'path' => $this->projectRelative($pluginPath.'/'.self::ADMIN_VIEWS_DIRECTORY),
+                        'negated' => true,
+                    ];
+                }
             }
 
             $declared = $data['declares']['tailwind_content'] ?? null;
@@ -245,10 +272,11 @@ class PluginSourceAggregator
                 $normalized = is_string($path) ? $this->normalizeDeclaredPath($path) : null;
                 if ($normalized !== null && ! in_array($normalized, $paths, true)) {
                     $paths[] = $normalized;
+                    $sources[] = ['path' => $normalized, 'negated' => false];
                 }
             }
 
-            if ($paths === []) {
+            if ($sources === []) {
                 continue;
             }
 
@@ -258,7 +286,7 @@ class PluginSourceAggregator
 
             $contributions[] = [
                 'slug' => $slug,
-                'paths' => $paths,
+                'sources' => $sources,
             ];
         }
 
@@ -303,11 +331,12 @@ class PluginSourceAggregator
 
     /**
      * Build the final CSS body. Each path becomes a Tailwind v4
-     * `@source` directive resolved relative to the output file's
-     * location (resources/src/common/css/), so a project-relative path
-     * is prefixed with `../../../../` to climb back to the project root.
+     * `@source` (or `@source not`) directive resolved relative to the
+     * output file's location (resources/src/common/css/), so a
+     * project-relative path is prefixed with `../../../../` to climb back
+     * to the project root.
      *
-     * @param  array<int, array{slug: string, paths: array<int, string>}>  $contributions
+     * @param  array<int, array{slug: string, sources: list<array{path: string, negated: bool}>}>  $contributions
      */
     private function buildCss(array $contributions, string $mode): string
     {
@@ -322,6 +351,9 @@ class PluginSourceAggregator
         $lines[] = ' * and its `declares.tailwind_content` array in plugin.json. Themes';
         $lines[] = ' * import this partial so Tailwind v4 scans plugin-owned content';
         $lines[] = ' * directories without the theme having to know plugin slugs.';
+        $lines[] = ' *';
+        $lines[] = ' * Each plugin\'s resources/views/admin is excluded: this partial is';
+        $lines[] = ' * for front stylesheets, and admin screens are built by core.';
         $lines[] = ' *';
         $lines[] = $mode === self::MODE_ENABLED
             ? ' * Source: the plugins enabled on this site.'
@@ -340,9 +372,10 @@ class PluginSourceAggregator
 
         foreach ($contributions as $entry) {
             $lines[] = "/* {$entry['slug']} */";
-            foreach ($entry['paths'] as $path) {
-                $source = str_starts_with($path, '/') ? $path : '../../../../'.$path;
-                $lines[] = "@source \"{$source}\";";
+            foreach ($entry['sources'] as $source) {
+                $path = str_starts_with($source['path'], '/') ? $source['path'] : '../../../../'.$source['path'];
+                $directive = $source['negated'] ? '@source not' : '@source';
+                $lines[] = "{$directive} \"{$path}\";";
             }
             $lines[] = '';
         }
