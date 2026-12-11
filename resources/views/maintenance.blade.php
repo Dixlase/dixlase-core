@@ -73,18 +73,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         {{-- Admin panel banner stack (maintenance / safe mode / system warnings) --}}
         <div id="admin-banner-stack"
              class="fixed top-0 left-0 right-0 z-[9999] flex flex-col"
-             x-data
-             x-init="
-                 const root = document.documentElement;
-                 const update = () => {
-                     const h = $el.offsetHeight || 0;
-                     root.style.setProperty('--admin-banner-offset', h + 'px');
-                 };
-                 update();
-                 const ro = new ResizeObserver(update);
-                 ro.observe($el);
-                 window.addEventListener('resize', update);
-             ">
+             x-data="adminBannerStack">
             <x-ui-admin-maintenance-banner />
             <x-security.safe-mode-banner />
             <x-ui-system-banner />

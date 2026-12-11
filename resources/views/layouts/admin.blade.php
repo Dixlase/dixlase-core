@@ -130,18 +130,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             {{-- Admin panel banner stack (maintenance / safe mode / system warnings) --}}
             <div id="admin-banner-stack"
                  class="fixed top-0 left-0 right-0 z-[9999] flex flex-col"
-                 x-data
-                 x-init="
-                     const root = document.documentElement;
-                     const update = () => {
-                         const h = $el.offsetHeight || 0;
-                         root.style.setProperty('--admin-banner-offset', h + 'px');
-                     };
-                     update();
-                     const ro = new ResizeObserver(update);
-                     ro.observe($el);
-                     window.addEventListener('resize', update);
-                 ">
+                 x-data="adminBannerStack">
                 <x-ui-admin-demo-banner />
                 <x-ui-admin-maintenance-banner />
                 <x-security.safe-mode-banner />
@@ -205,46 +194,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                       :class="{
                           'lg:mr-80': rightSidebarActive && !rightSidebarCollapsed
                       }"
-                      x-init="
-                          (() => {
-                              let isAppearancePage = @if($transitionEnabled ?? false) true @else false @endif;
-                              
-                              // 初回表示後にトランジションを追加（全ページ共通）
-                              setTimeout(() => {
-                                  // transition-colorsを削除してからtransition-allを追加
-                                  $el.classList.remove('transition-colors');
-                                  
-                                  if (isAppearancePage) {
-                                      // 外観設定ページ: 外観モード切り替え用のトランジション（300ms）
-                                      $el.classList.add('transition-all', 'duration-300');
-                                      $el.style.transitionProperty = 'all';
-                                      $el.style.transitionDuration = '300ms';
-                                      $el.style.transitionTimingFunction = 'cubic-bezier(0.4, 0, 0.2, 1)';
-                                  } else {
-                                      // 他のページ: サイドバートグル用のトランジション（margin のみ）
-                                      $el.style.transitionProperty = 'margin-left, margin-right';
-                                      $el.style.transitionDuration = '300ms';
-                                      $el.style.transitionTimingFunction = 'cubic-bezier(0.4, 0, 0.2, 1)';
-                                  }
-                              }, 100);
-                              
-                              // transition-colorsが追加されたら即座に削除（外観モード切り替え時の対策）
-                              const observer = new MutationObserver((mutations) => {
-                                  mutations.forEach((mutation) => {
-                                      if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
-                                          if ($el.classList.contains('transition-colors') && $el.classList.contains('transition-all')) {
-                                              $el.classList.remove('transition-colors');
-                                          }
-                                      }
-                                  });
-                              });
-                              
-                              observer.observe($el, {
-                                  attributes: true,
-                                  attributeFilter: ['class']
-                              });
-                          })();
-                      "
+                      x-data="adminMainContent"
+                      data-transition-enabled="{{ ($transitionEnabled ?? false) ? '1' : '0' }}"
                       role="main">
 
                     <!-- Page Header -->

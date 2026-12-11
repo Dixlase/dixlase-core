@@ -20,6 +20,7 @@
 
 import '../scss/style.scss';
 import './layout';
+import './layout-observers';
 //import './layout-vanilla';
 import './login-flow';
 import './recent-auth';
