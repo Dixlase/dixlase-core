@@ -60,7 +60,7 @@ return array_merge(
     // enabled, mode, admin_mode, modes, report_uri, nonce_length
     require __DIR__.'/csp/base.php',
 
-    // trusted_domains, front_directives, admin_directives,
+    // default_sources, trusted_domains, front_directives, admin_directives,
     // domain_detection_keywords, multi_purpose_keywords
     require __DIR__.'/csp/domains.php',
 

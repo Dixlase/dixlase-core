@@ -34,42 +34,58 @@
  */
 
 return [
-    'trusted_domains' => [
-        // Google Fonts
-        'https://fonts.googleapis.com',
-        'https://fonts.gstatic.com',
+    /*
+    |--------------------------------------------------------------------------
+    | Default Sources
+    |--------------------------------------------------------------------------
+    |
+    | External hosts every site allows, each listed with the directives it
+    | belongs to. They are added as written, never sorted by the keywords
+    | below, so a host that serves fonts or frames never lands in
+    | script-src (#1200). Bunny Fonts and Font Awesome are part of the
+    | baseline in config/csp/directives.php.
+    |
+    | Integrations that need a host only while they are in use add it
+    | themselves: the CAPTCHA drivers (www.gstatic.com,
+    | challenges.cloudflare.com, ...) through CaptchaCspProvider, plugins
+    | through CspPolicyProvider. A site that loads something else, such as
+    | the Google Maps JavaScript API, adds its hosts as custom directives.
+    |
+    */
+    'default_sources' => [
+        // Google Fonts: the stylesheet, then the font files
+        'https://fonts.googleapis.com' => ['style-src'],
+        'https://fonts.gstatic.com' => ['font-src'],
 
-        // Bunny Fonts (Dixlase default)
-        'https://fonts.bunny.net',
-
-        // Font Awesome
-        'https://use.fontawesome.com',
-
-        // Google reCAPTCHA
-        'https://www.google.com',
-        'https://www.gstatic.com',
+        // Google Maps embed (https://www.google.com/maps/embed?...)
+        'https://www.google.com' => ['frame-src'],
 
         // YouTube embed
-        'https://www.youtube.com',
-        'https://www.youtube-nocookie.com',
-
-        // Google Maps
-        'https://maps.googleapis.com',
-        'https://maps.gstatic.com',
+        'https://www.youtube.com' => ['frame-src'],
+        'https://www.youtube-nocookie.com' => ['frame-src'],
 
         // Gravatar
-        'https://www.gravatar.com',
+        'https://www.gravatar.com' => ['img-src'],
+    ],
 
-        // Cloudflare Turnstile
-        'https://challenges.cloudflare.com',
-
+    /*
+    |--------------------------------------------------------------------------
+    | Trusted Domains
+    |--------------------------------------------------------------------------
+    |
+    | Extra hosts for this installation, sorted into directives by the
+    | keywords below, like the trusted domains entered on the CSP settings
+    | screen. Prefer default_sources or custom directives, which say exactly
+    | where a host goes.
+    |
+    */
+    'trusted_domains' => [
         // CDN (add as needed)
         // 'https://cdn.jsdelivr.net',
         // 'https://cdnjs.cloudflare.com',
 
         // Tailwind CSS Play CDN (for development)
         // 'https://cdn.tailwindcss.com',
-
     ],
 
     /*
