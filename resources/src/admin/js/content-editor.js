@@ -49,6 +49,7 @@ import Alpine from 'alpinejs';
 import { previewMixin } from './mixins/preview-mixin';
 import { splitPaneMixin } from './mixins/split-pane-mixin';
 import { mergeMixins } from './mixins/merge-mixin';
+import { clipboardCopy, copyText } from '../../common/js/alpine-data/index.js';
 
 const DEBOUNCE_DELAYS = {
     html: 150,
@@ -1104,6 +1105,125 @@ export function contentEditorSidebarSection() {
     };
 }
 
+/**
+ * The content's URL under the preview button (<x-content-editor.public-url>).
+ *
+ * It follows the slug field as it is typed, and an optional second field
+ * (a parent page, a category) whose value adds a path before the slug, so
+ * new content, a draft or a scheduled item can be checked and quoted
+ * before it is published.
+ *
+ * Data attributes:
+ *   data-template      the URL with data-placeholder in place of the path
+ *   data-placeholder   the stand-in inside data-template
+ *   data-slug-input    id of the slug field
+ *   data-slug          the slug the page was rendered with
+ *   data-saved-slug    the slug as saved ("" for new content)
+ *   data-visible       "1" when the saved content is on the site now
+ *   data-prefix-input  id of the field that picks the path prefix (optional)
+ *   data-prefixes      JSON map of that field's value => path before the slug
+ *   data-prefix        that field's value the page was rendered with
+ *   data-saved-prefix  that field's value as saved
+ *
+ * An empty slug has no URL: the server makes one when the content is saved.
+ * The URL can be opened only while it is the visible content's saved one;
+ * any other answers 404 until saved and published.
+ */
+export function contentPublicUrl() {
+    return {
+        // Declared here so they stay on this component; an undeclared
+        // property lands on the outermost x-data.
+        slug: '',
+        savedSlug: '',
+        prefix: '',
+        savedPrefix: '',
+        prefixes: {},
+        visible: false,
+        template: '',
+        placeholder: '',
+        copied: false,
+        _timer: null,
+        _slugInput: null,
+        _prefixInput: null,
+        _onSlug: null,
+        _onPrefix: null,
+
+        // Read once here: inside a getter, $el is whichever element is
+        // evaluating it, not this component's root.
+        init() {
+            const data = this.$el.dataset;
+            this.template = data.template || '';
+            this.placeholder = data.placeholder || '';
+            this.slug = (data.slug || '').trim();
+            this.savedSlug = data.savedSlug || '';
+            this.prefix = data.prefix || '';
+            this.savedPrefix = data.savedPrefix || '';
+            this.visible = data.visible === '1';
+            try {
+                this.prefixes = JSON.parse(data.prefixes || '{}') || {};
+            } catch {
+                this.prefixes = {};
+            }
+
+            this._slugInput = document.getElementById(data.slugInput || '');
+            this._onSlug = () => {
+                this.slug = (this._slugInput?.value ?? '').trim();
+            };
+            this._slugInput?.addEventListener('input', this._onSlug);
+
+            this._prefixInput = data.prefixInput ? document.getElementById(data.prefixInput) : null;
+            this._onPrefix = () => {
+                this.prefix = String(this._prefixInput?.value ?? '');
+            };
+            this._prefixInput?.addEventListener('input', this._onPrefix);
+            this._prefixInput?.addEventListener('change', this._onPrefix);
+        },
+
+        destroy() {
+            this._slugInput?.removeEventListener('input', this._onSlug);
+            this._prefixInput?.removeEventListener('input', this._onPrefix);
+            this._prefixInput?.removeEventListener('change', this._onPrefix);
+            clearTimeout(this._timer);
+        },
+
+        get hasUrl() {
+            return this.slug !== '';
+        },
+
+        get url() {
+            if (!this.hasUrl) {
+                return '';
+            }
+            const prefixPath = String(this.prefixes[this.prefix] ?? '').replace(/^\/+|\/+$/g, '');
+            const path = prefixPath === '' ? this.slug : `${prefixPath}/${this.slug}`;
+            const encoded = path.split('/').map((segment) => encodeURIComponent(segment)).join('/');
+            return this.template.replace(this.placeholder, encoded);
+        },
+
+        get isSaved() {
+            return this.slug === this.savedSlug && this.prefix === this.savedPrefix;
+        },
+
+        get canOpen() {
+            return this.visible && this.hasUrl && this.isSaved;
+        },
+
+        get changesOnSave() {
+            return this.visible && this.hasUrl && !this.isSaved;
+        },
+
+        async copy() {
+            if (await copyText(this.url)) {
+                this.copied = true;
+                clearTimeout(this._timer);
+                this._timer = setTimeout(() => {
+                    this.copied = false;
+                }, 2000);
+            }
+        },
+    };
+}
+
 Alpine.data('contentEditor', contentEditor);
 Alpine.data('contentEditorInsertImage', contentEditorInsertImage);
 Alpine.data('contentEditorInsertEmbed', contentEditorInsertEmbed);
@@ -1112,3 +1232,5 @@ Alpine.data('contentEditorInsertLink', contentEditorInsertLink);
 Alpine.data('contentEditorLinkForm', contentEditorLinkForm);
 Alpine.data('contentEditorStorageInfo', contentEditorStorageInfo);
 Alpine.data('contentEditorSidebarSection', contentEditorSidebarSection);
+Alpine.data('contentPublicUrl', contentPublicUrl);
+Alpine.data('clipboardCopy', clipboardCopy);
