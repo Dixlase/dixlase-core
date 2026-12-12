@@ -36,6 +36,7 @@
 namespace App\Http\Middleware;
 
 use App\Services\Csp\CspBuilder;
+use App\Services\Csp\CspEmbedServices;
 use App\Services\Csp\CspExtensionLoader;
 use App\Services\Csp\CspNonceGenerator;
 use Closure;
@@ -107,6 +108,9 @@ class ContentSecurityPolicy
         $context = $context ?? $this->detectContext($request);
         $this->builder->setContext($context);
 
+        // Start this request with no embed services recorded (#1206)
+        app(CspEmbedServices::class)->reset();
+
         // Get response
         $response = $next($request);
 
@@ -118,6 +122,12 @@ class ContentSecurityPolicy
             // Add nonce to scripts inserted by Laravel Boost (development environment only)
             if (! app()->environment('production')) {
                 $this->addNonceToBoostScripts($response);
+            }
+
+            // Embed code pasted as HTML tells which embed services the page uses (#1206)
+            $content = $response->getContent();
+            if (is_string($content)) {
+                app(CspEmbedServices::class)->detectIn($content);
             }
 
             $headerName = $this->builder->getHeaderName();

@@ -1,0 +1,107 @@
+<?php
+
+/**
+ * This file is part of Dixlase.
+ *
+ * Copyright (C) 2026 exc-D inc. and Dixlase contributors
+ * https://exc-d.com
+ *
+ * Dixlase is dual-licensed. You may use this file under either:
+ *
+ *   (a) the GNU Affero General Public License version 3 or later, as
+ *       published by the Free Software Foundation, together with the
+ *       Dixlase Plugin and Theme Exception (see
+ *       LICENSE-EXCEPTIONS for full exception terms); or
+ *
+ *   (b) a commercial license agreement obtained from exc-D inc.
+ *       (see LICENSE-COMMERCIAL, or contact info@dixlase.org).
+ *
+ * Unless you have entered into a commercial license agreement, this
+ * file is governed by the AGPL terms below.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/*
+|--------------------------------------------------------------------------
+| Embed Services
+|--------------------------------------------------------------------------
+|
+| External services a page can embed, each with a switch on the CSP
+| settings screen (#1206). A service's hosts are added only while its
+| switch is on, and, for a service with the "page" scope, only to the
+| responses of pages that embed it.
+|
+| A page embeds a service when the response HTML contains one of its
+| markers (embed code pasted as HTML), or when the code that renders it
+| says so with csp_embed_service('<key>').
+|
+| - setting:   the security setting that holds the switch
+| - default:   the switch when it has never been saved
+| - scope:     "page" (pages that embed it) or "site" (every page; used
+|              when a page cannot tell, as with fonts loaded from CSS)
+| - markers:   case-insensitive strings that mark the embed in the HTML
+| - directives: directive => hosts added when the service is in use
+|
+*/
+
+return [
+    'x' => [
+        'setting' => 'csp_embed_x',
+        'default' => false,
+        'scope' => 'page',
+        // <script src="https://platform.twitter.com/widgets.js">
+        'markers' => ['platform.twitter.com/widgets.js', 'platform.x.com/widgets.js'],
+        'directives' => [
+            'script-src' => ['https://platform.twitter.com', 'https://platform.x.com'],
+            'frame-src' => ['https://platform.twitter.com', 'https://platform.x.com'],
+        ],
+    ],
+
+    'google_maps_api' => [
+        'setting' => 'csp_embed_google_maps_api',
+        'default' => false,
+        'scope' => 'page',
+        // <script src="https://maps.googleapis.com/maps/api/js?..."> or the
+        // inline bootstrap loader, which names the same URL
+        'markers' => ['maps.googleapis.com/maps/api/js'],
+        'directives' => [
+            'script-src' => ['https://maps.googleapis.com'],
+            'img-src' => ['https://maps.gstatic.com', 'https://maps.googleapis.com'],
+            'connect-src' => ['https://maps.googleapis.com'],
+        ],
+    ],
+
+    'google_maps' => [
+        'setting' => 'csp_embed_google_maps',
+        'default' => true,
+        'scope' => 'page',
+        // <iframe src="https://www.google.com/maps/embed?pb=...">
+        'markers' => ['www.google.com/maps/embed'],
+        'directives' => [
+            'frame-src' => ['https://www.google.com'],
+        ],
+    ],
+
+    'google_fonts' => [
+        'setting' => 'csp_embed_google_fonts',
+        'default' => true,
+        'scope' => 'site',
+        'markers' => [],
+        'directives' => [
+            'style-src' => ['https://fonts.googleapis.com'],
+            'font-src' => ['https://fonts.gstatic.com'],
+        ],
+    ],
+];

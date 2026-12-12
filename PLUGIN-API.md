@@ -210,6 +210,7 @@ If any condition is not met, your plugin/theme is subject to the full AGPL-3.0 t
 | `App\Traits\CustomFilesLoaderTrait` | Custom file override loading |
 | `App\Traits\EmailVerificationTrait` | Trait that provides common logic for email verification |
 | `App\Traits\HasPermissions` | HasPermissions Trait |
+| `App\Traits\HasPublishWindow` | Whether a content record is on the site now |
 | `App\Traits\HasRevisions` | By using this trait in models that implement `App\Contracts\Revisionable`, |
 | `App\Traits\LoginIdentifierCheckTrait` | Common trait for login identifier verification |
 | `App\Traits\LoginNotificationTrait` | Common trait for login notifications |

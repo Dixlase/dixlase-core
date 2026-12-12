@@ -73,5 +73,8 @@ return array_merge(
 
         // Admin-panel directive overrides (frame-ancestors, frame-src)
         'admin' => require __DIR__.'/csp/admin.php',
+
+        // Embed services with a switch each, added per page (#1206)
+        'embed_services' => require __DIR__.'/csp/embeds.php',
     ],
 );
