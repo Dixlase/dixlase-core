@@ -2413,3 +2413,9 @@ parameters:
 			identifier: trait.unused
 			count: 1
 			path: app/Http/Requests/Concerns/ValidatesPublishWindow.php
+
+		-
+			message: '#^Trait App\\Http\\Requests\\Concerns\\ValidatesSeoMeta is used zero times and is not analysed\.$#'
+			identifier: trait.unused
+			count: 1
+			path: app/Http/Requests/Concerns/ValidatesSeoMeta.php
