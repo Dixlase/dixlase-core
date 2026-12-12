@@ -37,6 +37,7 @@ namespace App\Providers;
 
 use App\Services\Captcha\CaptchaCspProvider;
 use App\Services\Csp\CspBuilder;
+use App\Services\Csp\CspEmbedServices;
 use App\Services\Csp\CspNonceGenerator;
 use App\Services\Csp\CspPolicyRegistry;
 use Illuminate\Support\Facades\Blade;
@@ -55,6 +56,11 @@ class CspServiceProvider extends ServiceProvider
         // there, defeating the nonce).
         $this->app->scoped(CspNonceGenerator::class, function ($app) {
             return new CspNonceGenerator();
+        });
+
+        // The embed services a page uses are remembered per request (#1206)
+        $this->app->scoped(CspEmbedServices::class, function ($app) {
+            return new CspEmbedServices();
         });
 
         // Register CspPolicyRegistry as a singleton

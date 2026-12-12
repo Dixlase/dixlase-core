@@ -126,6 +126,34 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">{{ __('admin/settings/security/csp.exclude_dev_tools_help') }}</p>
                 </fieldset>
 
+                {{-- Embed services (#1206) --}}
+                <fieldset class="mb-4">
+                    <legend class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{{ __('admin/settings/security/csp.embed_services') }}</legend>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">{{ __('admin/settings/security/csp.embed_services_help') }}</p>
+
+                    <div class="space-y-4">
+                        @foreach($embedServices as $service => $definition)
+                        <div>
+                            <x-form-toggle
+                                :label="__('admin/settings/security/csp.embed_service_'.$service)"
+                                :id="$definition['setting']"
+                                :name="$definition['setting']"
+                                :checked="old($definition['setting'], $settings[$definition['setting']] ?? $definition['default'])"
+                            />
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                {{ __('admin/settings/security/csp.embed_service_'.$service.'_help') }}
+                            </p>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                <span class="font-medium">{{ __('admin/settings/security/csp.embed_scope_'.(($definition['scope'] ?? 'page') === 'site' ? 'site' : 'page')) }}</span>
+                                @foreach($definition['directives'] as $directive => $hosts)
+                                <span class="ml-2 font-mono">{{ $directive }}: {{ implode(' ', array_map(fn ($host) => parse_url($host, PHP_URL_HOST) ?? $host, (array) $hosts)) }}</span>
+                                @endforeach
+                            </p>
+                        </div>
+                        @endforeach
+                    </div>
+                </fieldset>
+
                 <!-- 信頼済みドメイン -->
                 <fieldset class="mb-4">
                     <legend class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">{{ __('admin/settings/security/csp.trusted_domains') }}</legend>

@@ -34,6 +34,7 @@
  */
 
 use App\Services\Csp\CspBuilder;
+use App\Services\Csp\CspEmbedServices;
 use App\Services\Csp\CspNonceGenerator;
 use App\Services\Csp\CspPolicyRegistry;
 
@@ -177,6 +178,20 @@ if (! function_exists('csp_add_frame_src')) {
     function csp_add_frame_src(array|string $values): void
     {
         csp_add_directive('frame-src', $values);
+    }
+}
+
+if (! function_exists('csp_embed_service')) {
+    /**
+     * Tell CSP that the page being rendered embeds a service from
+     * config/csp/embeds.php ('x', 'google_maps', ...). Its hosts are added
+     * to this response when the operator has switched the service on.
+     *
+     * @example csp_embed_service('google_maps');
+     */
+    function csp_embed_service(string $service): void
+    {
+        app(CspEmbedServices::class)->markUsed($service);
     }
 }
 

@@ -604,8 +604,23 @@ Dixlase.utils.setText(element, 'Safe text');
   - 標準モード: nonce付きインラインのみ許可
   - 厳格モード: インライン完全禁止
 - **違反をログに記録**: CSP違反をログファイルに記録します
+- **埋め込みのサービス**: 外部の埋め込みごとのスイッチ（下記）
 - **信頼済みドメイン**: 外部リソースの読み込みを許可するドメイン
 - **カスタムディレクティブ**: JSON形式で高度な設定を指定
+
+### 埋め込みのサービス
+
+埋め込みのサービスごとにスイッチがあります。スイッチがオンのあいだ、そのサービスのホストをヘッダーに足します。「埋め込んだページだけ」のサービスは、HTML にその埋め込みコードがあるページにだけ足し、ほかのページには足しません。
+
+| サービス | 既定 | 範囲 | 見つけ方 | 足すホスト |
+| --- | --- | --- | --- | --- |
+| X（Twitter）のポストの埋め込み | オフ | 埋め込んだページだけ | `platform.twitter.com/widgets.js` または `platform.x.com/widgets.js` | `script-src`、`frame-src`：`platform.twitter.com`、`platform.x.com` |
+| Google Maps JavaScript API | オフ | 読み込んだページだけ | `maps.googleapis.com/maps/api/js` | `script-src`、`connect-src`：`maps.googleapis.com`。`img-src`：`maps.gstatic.com`、`maps.googleapis.com` |
+| Google マップの埋め込み（iframe） | オン | 埋め込んだページだけ | `www.google.com/maps/embed` | `frame-src`：`www.google.com` |
+| Google Fonts | オン | すべてのページ | —（書体は CSS から読まれる） | `style-src`：`fonts.googleapis.com`。`font-src`：`fonts.gstatic.com` |
+
+- エディターの埋め込みボタン（`@[x](URL)`）で入れたポストはリンクカードで表示するので、スイッチは要りません。
+- 埋め込みを自分で描くコードは、HTML に頼らずに知らせることもできます：`csp_embed_service('google_maps');`。サービスは `config/csp/embeds.php` で定義しています。
 
 ### ログの確認
 

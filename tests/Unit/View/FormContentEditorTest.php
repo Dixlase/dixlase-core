@@ -111,6 +111,14 @@ class FormContentEditorTest extends TestCase
         $this->assertStringContainsString('x-show="showJsTabButton"', $html);
     }
 
+    public function test_the_title_field_is_passed_to_the_preview(): void
+    {
+        $this->assertSame('', $this->config(Blade::render('<x-form-content-editor />'))['titleField']);
+
+        $html = Blade::render('<x-form-content-editor :preview="true" previewFrameUrl="/frame" titleField="title" />');
+        $this->assertSame('title', $this->config($html)['titleField']);
+    }
+
     public function test_the_settings_survive_markup_in_the_content(): void
     {
         $content = '</textarea><script>alert(1)</script>"\'';
