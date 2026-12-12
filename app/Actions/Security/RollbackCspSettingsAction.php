@@ -54,6 +54,7 @@ class RollbackCspSettingsAction extends AbstractAction
         'csp_trusted_domains', 'csp_denied_domains', 'csp_custom_directives',
         'csp_custom_directives_mode', 'csp_blocklist_check_enabled',
         'csp_blocklist_action', 'csp_blocklist_enabled_categories',
+        'csp_embed_x', 'csp_embed_google_maps_api', 'csp_embed_google_maps', 'csp_embed_google_fonts',
     ];
 
     public function __construct(

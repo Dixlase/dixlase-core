@@ -41,11 +41,12 @@ use App\Enums\CspMode;
 use App\Helpers\AdminModeHelper;
 use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Http\Requests\Admin\Settings\Security\AdminSecurityCspUpdateRequest;
+use App\Services\Csp\CspEmbedServices;
 use Illuminate\Http\Request;
 
 class AdminSecurityCspController extends AdminLoggedInController
 {
-    protected const SETTING_KEYS = ['csp_enabled', 'csp_mode', 'csp_log_violations', 'csp_exclude_dev_tools', 'csp_trusted_domains', 'csp_denied_domains', 'csp_custom_directives', 'csp_custom_directives_mode', 'csp_blocklist_check_enabled', 'csp_blocklist_action', 'csp_blocklist_enabled_categories'];
+    protected const SETTING_KEYS = ['csp_enabled', 'csp_mode', 'csp_log_violations', 'csp_exclude_dev_tools', 'csp_trusted_domains', 'csp_denied_domains', 'csp_custom_directives', 'csp_custom_directives_mode', 'csp_blocklist_check_enabled', 'csp_blocklist_action', 'csp_blocklist_enabled_categories', 'csp_embed_x', 'csp_embed_google_maps_api', 'csp_embed_google_maps', 'csp_embed_google_fonts'];
 
     protected SecuritySettingRepositoryInterface $securitySettingRepository;
 
@@ -74,6 +75,12 @@ class AdminSecurityCspController extends AdminLoggedInController
             'csp_blocklist_enabled_categories' => $this->securitySettingRepository->get('csp_blocklist_enabled_categories', ''),
         ];
 
+        // Embed service switches (#1206)
+        $embedServices = app(CspEmbedServices::class)->services();
+        foreach ($embedServices as $definition) {
+            $settings[$definition['setting']] = filter_var($this->securitySettingRepository->get($definition['setting'], $definition['default']), FILTER_VALIDATE_BOOLEAN);
+        }
+
         // Parse custom directive JSON for form
         $directiveFields = $this->parseDirectivesForForm($settings['csp_custom_directives']);
 
@@ -93,6 +100,7 @@ class AdminSecurityCspController extends AdminLoggedInController
         $this->viewParams['modeData'] = AdminModeHelper::getViewModeData('settings.security.csp');
         // The hosts allowed by config: the default sources, then any extra
         // trusted domains of this installation (#1200)
+        $this->viewParams['embedServices'] = $embedServices;
         $this->viewParams['configTrustedDomains'] = array_merge(
             array_keys(config('csp.domains.default_sources', [])),
             config('csp.domains.trusted_domains', []),

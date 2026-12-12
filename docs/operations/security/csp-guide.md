@@ -604,8 +604,23 @@ CSP can be configured from "Global Settings > Security Settings" in the admin pa
   - Standard Mode: Only allows nonce-tagged inline
   - Strict Mode: Completely forbids inline
 - **Log Violations**: Records CSP violations to log files
+- **Embedded Services**: A switch per external embed (see below)
 - **Trusted Domains**: Domains allowed to load external resources from
 - **Custom Directives**: Specify advanced settings in JSON format
+
+### Embedded Services
+
+Each embed service has its own switch. While a switch is on, the service's hosts are added to the header; a service marked "pages that embed it" gets them only on pages whose HTML contains its embed code, so other pages stay closed to it.
+
+| Service | Default | Applies to | Found by | Hosts added |
+| --- | --- | --- | --- | --- |
+| X (Twitter) post embed | Off | Pages that embed it | `platform.twitter.com/widgets.js` or `platform.x.com/widgets.js` | `script-src`, `frame-src`: `platform.twitter.com`, `platform.x.com` |
+| Google Maps JavaScript API | Off | Pages that load it | `maps.googleapis.com/maps/api/js` | `script-src`, `connect-src`: `maps.googleapis.com`; `img-src`: `maps.gstatic.com`, `maps.googleapis.com` |
+| Google Maps embed (iframe) | On | Pages that embed it | `www.google.com/maps/embed` | `frame-src`: `www.google.com` |
+| Google Fonts | On | Every page | — (fonts are loaded from CSS) | `style-src`: `fonts.googleapis.com`; `font-src`: `fonts.gstatic.com` |
+
+- Posts added with the editor's embed button (`@[x](URL)`) are shown as link cards and need no switch.
+- Code that renders an embed itself can report it instead of relying on the HTML: `csp_embed_service('google_maps');`. The services are defined in `config/csp/embeds.php`.
 
 ### Viewing Logs
 

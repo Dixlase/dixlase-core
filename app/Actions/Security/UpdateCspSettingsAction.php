@@ -59,6 +59,7 @@ class UpdateCspSettingsAction extends AbstractAction
         'csp_trusted_domains', 'csp_denied_domains', 'csp_custom_directives',
         'csp_custom_directives_mode', 'csp_blocklist_check_enabled',
         'csp_blocklist_action', 'csp_blocklist_enabled_categories',
+        'csp_embed_x', 'csp_embed_google_maps_api', 'csp_embed_google_maps', 'csp_embed_google_fonts',
     ];
 
     public function __construct(
@@ -92,6 +93,7 @@ class UpdateCspSettingsAction extends AbstractAction
             'csp_custom_directives', 'csp_custom_directives_mode',
             'csp_blocklist_check_enabled', 'csp_blocklist_action',
             'csp_blocklist_enabled_categories',
+            'csp_embed_x', 'csp_embed_google_maps_api', 'csp_embed_google_maps', 'csp_embed_google_fonts',
         ];
         foreach ($rollbackKeys as $key) {
             $previousSettings[$key] = $this->repository->get($key);
@@ -107,6 +109,13 @@ class UpdateCspSettingsAction extends AbstractAction
         $this->repository->set('csp_log_violations', $data['csp_log_violations'] ?? true);
         $this->repository->set('csp_exclude_dev_tools', $data['csp_exclude_dev_tools'] ?? true);
         $this->repository->set('csp_trusted_domains', $data['csp_trusted_domains'] ?? '');
+
+        // Embed services (#1206): a switch left out of the form keeps its value
+        foreach (config('csp.embed_services', []) as $definition) {
+            if (array_key_exists($definition['setting'], $data)) {
+                $this->repository->set($definition['setting'], (bool) $data[$definition['setting']]);
+            }
+        }
         $this->repository->set('csp_denied_domains', $data['csp_denied_domains'] ?? '');
 
         // Custom directives mode
