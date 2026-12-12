@@ -95,4 +95,13 @@ return [
     // 別タブプレビュー
     'new_tab_preview' => 'Preview',
     'new_tab_preview_help' => 'Preview the current content in its own tab before saving. Previewing again updates the same tab.',
+
+    // Public URL under the preview button
+    'public_url_label' => 'Public URL',
+    'planned_url_label' => 'URL when published',
+    'public_url_open' => 'Open in a new tab',
+    'public_url_copy' => 'Copy the URL',
+    'public_url_copied' => 'Copied',
+    'public_url_from_title' => 'With no slug, one is made from the title when you save.',
+    'public_url_changes_on_save' => 'Saving changes the URL.',
 ];
