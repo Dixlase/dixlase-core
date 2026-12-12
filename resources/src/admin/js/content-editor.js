@@ -35,6 +35,9 @@
  *     tab alone for Markdown when config.markdownCss is set too
  *   - starter templates per language and editor type (config.templates,
  *     with the language read from the form field named config.langField)
+ *   - the title in the preview (config.titleField, the id of the title
+ *     input): sent as "updateTitle" while it is typed and whenever the
+ *     frame (re)loads
  *
  * Other parts of the page talk to it through window events:
  *   - content-editor-state            the editor's state, for sidebars
@@ -110,6 +113,7 @@ export function contentEditor() {
         templates: config.templates || {},
         langField: config.langField || '',
         lang: config.lang || '',
+        titleField: config.titleField || '',
         rightSidebar: !!config.rightSidebar,
         activeTab: 'content',
         // A page without a preview has nothing to show it; previewMixin
@@ -119,6 +123,8 @@ export function contentEditor() {
         _debounceTimer: null,
         _cssDebounceTimer: null,
         _abortController: null,
+        _titleInput: null,
+        _onTitleInput: null,
 
         // --- Computed ---
 
@@ -356,6 +362,7 @@ export function contentEditor() {
                     this.applyTemplate();
                 }
                 this.watchFields();
+                this.watchTitle();
                 this.initAutoResizeTextareas();
                 this.broadcastState();
             });
@@ -365,6 +372,7 @@ export function contentEditor() {
             window.removeEventListener('content-editor-set-storage', this._onSetStorage);
             window.removeEventListener('content-editor-request-state', this._onRequestState);
             window.removeEventListener('editor-content-updated', this._onGuiContent);
+            this._titleInput?.removeEventListener('input', this._onTitleInput);
         },
 
         broadcastState() {
@@ -396,6 +404,24 @@ export function contentEditor() {
             if (css) {
                 css.addEventListener('input', () => this.scheduleCssUpdate());
             }
+        },
+
+        // The title field lives outside the editor (the page's own
+        // layout places it), so it is found by id in the document.
+        watchTitle() {
+            if (!this.previewEnabled || !this.titleField) {
+                return;
+            }
+            this._titleInput = document.getElementById(this.titleField);
+            this._onTitleInput = () => this.sendTitleToPreview();
+            this._titleInput?.addEventListener('input', this._onTitleInput);
+        },
+
+        sendTitleToPreview() {
+            if (!this._titleInput) {
+                return;
+            }
+            this.postToIframe('updateTitle', { title: this._titleInput.value ?? '' });
         },
 
         // --- Templates ---
@@ -519,6 +545,7 @@ export function contentEditor() {
                 return;
             }
             this.renderAndSend();
+            this.sendTitleToPreview();
             if (this.showAssetTabs) {
                 const css = this.field('css')?.value || '';
                 if (css) {

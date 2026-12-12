@@ -105,6 +105,14 @@ return [
     'public_url_from_title' => 'スラッグが空のときは、保存したときにタイトルから作ります。',
     'public_url_changes_on_save' => '保存すると URL が変わります。',
 
+    // Publish settings section
+    'publish_section' => '公開設定',
+    'publish_status' => 'ステータス',
+    'publish_published_at' => '公開日時',
+    'publish_published_at_help' => 'サイトに出す日時です。予約公開では必須です。',
+    'publish_end_at' => '終了日時',
+    'publish_summary_scheduled' => '予約: :date',
+
     // Source language field
     'source_language_label' => '言語',
     'source_language_help' => 'これを書く言語です。ほかの言語は、保存後に翻訳として追加します。',

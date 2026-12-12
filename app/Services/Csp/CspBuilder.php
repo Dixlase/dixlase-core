@@ -111,6 +111,9 @@ class CspBuilder
         // 2. Add the default external hosts, each to its own directives
         $directives = $this->addDefaultSources($directives);
 
+        // 2.2. Add the embed services that are switched on and in use (#1206)
+        $directives = $this->addEmbedServiceSources($directives);
+
         // 2.5. Add trusted domains
         $trustedDomains = $this->getTrustedDomains();
         $directives = $this->addTrustedDomains($directives, $trustedDomains);
@@ -203,6 +206,21 @@ class CspBuilder
     {
         foreach (config('csp.default_sources', []) as $host => $targets) {
             foreach ((array) $targets as $directive) {
+                $this->addDomainToDirective($directives, $directive, $host);
+            }
+        }
+
+        return $directives;
+    }
+
+    /**
+     * Add the hosts of the embed services that are switched on, either
+     * site-wide or because the page embeds them (#1206)
+     */
+    protected function addEmbedServiceSources(array $directives): array
+    {
+        foreach (app(CspEmbedServices::class)->directives() as $directive => $hosts) {
+            foreach ($hosts as $host) {
                 $this->addDomainToDirective($directives, $directive, $host);
             }
         }

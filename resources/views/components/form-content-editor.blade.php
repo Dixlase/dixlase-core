@@ -53,6 +53,9 @@ Optional parts:
   - templates + langField: starter content per language and editor type,
     applied when either changes (the language comes from the form field
     named langField).
+  - titleField: the id of the page's title input. The live preview gets
+    the title as it is typed ("updateTitle"); the frame view shows it with
+    <x-content-editor.preview-frame-listener>.
   - fileStorageBasePath: file storage under one directory
     (content.md / content.html, style.css, script.js), shown by
     <x-content-editor.storage-info>.
@@ -104,6 +107,7 @@ Optional parts:
     'templates' => [],
     'langField' => '',
     'lang' => '',
+    'titleField' => '',
     'fileStorageBasePath' => '',
     'rightSidebar' => false,
     'insertImage' => true,
@@ -130,6 +134,7 @@ Optional parts:
          'templates' => $templates ?: new \stdClass(),
          'langField' => $langField,
          'lang' => $lang,
+         'titleField' => $titleField,
          'rightSidebar' => (bool) $rightSidebar,
      ], JSON_INVALID_UTF8_SUBSTITUTE) }}"
      data-preview-show="{{ __('components/content-editor.preview_show') }}"

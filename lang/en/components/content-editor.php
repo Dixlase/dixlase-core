@@ -105,6 +105,14 @@ return [
     'public_url_from_title' => 'With no slug, one is made from the title when you save.',
     'public_url_changes_on_save' => 'Saving changes the URL.',
 
+    // Publish settings section
+    'publish_section' => 'Publish settings',
+    'publish_status' => 'Status',
+    'publish_published_at' => 'Publish at',
+    'publish_published_at_help' => 'When it goes on the site. A scheduled item needs one.',
+    'publish_end_at' => 'End at',
+    'publish_summary_scheduled' => 'Scheduled: :date',
+
     // Source language field
     'source_language_label' => 'Language',
     'source_language_help' => 'The language this is written in. Other languages are added as translations after saving.',

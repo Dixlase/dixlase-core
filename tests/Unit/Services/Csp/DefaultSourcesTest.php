@@ -60,13 +60,12 @@ class DefaultSourcesTest extends TestCase
         }
     }
 
-    public function test_the_fonts_and_the_map_embed_stay_allowed(): void
+    public function test_google_fonts_stay_allowed_on_every_page_by_default(): void
     {
         $policy = $this->frontPolicy();
 
         $this->assertContains('https://fonts.googleapis.com', $policy['style-src']);
         $this->assertContains('https://fonts.gstatic.com', $policy['font-src']);
-        $this->assertContains('https://www.google.com', $policy['frame-src']);
     }
 
     public function test_hosts_no_default_feature_needs_are_gone(): void
