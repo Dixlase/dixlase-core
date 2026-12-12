@@ -1224,6 +1224,44 @@ export function contentPublicUrl() {
     };
 }
 
+/**
+ * The source-language select of <x-content-editor.source-language> on a
+ * saved record: asks for a confirmation when the chosen language is
+ * neither the current one nor one the record has a translation in.
+ *
+ * Data attributes: data-name (the select's name), data-current (the
+ * saved language), data-translated (comma-separated translated locales).
+ */
+export function contentSourceLanguage() {
+    return {
+        needsConfirmation: false,
+        // Declared so they stay on this component rather than the
+        // outermost x-data.
+        _name: 'lang',
+        _current: '',
+        _translated: [],
+
+        init() {
+            const data = this.$el.dataset;
+            this._name = data.name || 'lang';
+            this._current = data.current || '';
+            this._translated = (data.translated || '').split(',').filter(Boolean);
+            const select = this.$el.querySelector('select[name="' + this._name + '"]');
+            this.update(select ? select.value : this._current);
+        },
+
+        pick(event) {
+            if (event.target && event.target.name === this._name) {
+                this.update(event.target.value);
+            }
+        },
+
+        update(lang) {
+            this.needsConfirmation = lang !== this._current && !this._translated.includes(lang);
+        },
+    };
+}
+
 Alpine.data('contentEditor', contentEditor);
 Alpine.data('contentEditorInsertImage', contentEditorInsertImage);
 Alpine.data('contentEditorInsertEmbed', contentEditorInsertEmbed);
@@ -1232,5 +1270,6 @@ Alpine.data('contentEditorInsertLink', contentEditorInsertLink);
 Alpine.data('contentEditorLinkForm', contentEditorLinkForm);
 Alpine.data('contentEditorStorageInfo', contentEditorStorageInfo);
 Alpine.data('contentEditorSidebarSection', contentEditorSidebarSection);
+Alpine.data('contentSourceLanguage', contentSourceLanguage);
 Alpine.data('contentPublicUrl', contentPublicUrl);
 Alpine.data('clipboardCopy', clipboardCopy);

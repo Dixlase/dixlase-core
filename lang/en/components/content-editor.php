@@ -104,4 +104,11 @@ return [
     'public_url_copied' => 'Copied',
     'public_url_from_title' => 'With no slug, one is made from the title when you save.',
     'public_url_changes_on_save' => 'Saving changes the URL.',
+
+    // Source language field
+    'source_language_label' => 'Language',
+    'source_language_help' => 'The language this is written in. Other languages are added as translations after saving.',
+    'source_language_change_help' => 'The language this is written in. Changing it keeps the text; a translation in the chosen language moves to the current one.',
+    'source_language_confirm' => 'Change it anyway: :old will have no text of its own and will show this text',
+    'source_language_unconfirmed' => 'There is no translation in the chosen language, so :old would be left with no text of its own. Confirm the change to save it.',
 ];
