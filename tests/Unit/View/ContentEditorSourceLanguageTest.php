@@ -22,6 +22,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 class SourceLanguageProbe extends Model
@@ -99,9 +100,13 @@ class ContentEditorSourceLanguageTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // The form components read the shared error bag, which only the
+        // web middleware shares on a real request.
+        view()->share('errors', new ViewErrorBag());
         app()->setLocale('en');
 
-        $this->resolver = new InMemoryTranslationResolver;
+        $this->resolver = new InMemoryTranslationResolver();
         app()->instance(TranslationResolver::class, $this->resolver);
     }
 
@@ -154,7 +159,7 @@ class ContentEditorSourceLanguageTest extends TestCase
         $this->multilingual();
         $this->resolver->values['title']['en'] = 'Hello';
 
-        $html = $this->render(['model' => new SourceLanguageProbe, 'sourceLocale' => 'ja', 'value' => 'ja']);
+        $html = $this->render(['model' => new SourceLanguageProbe(), 'sourceLocale' => 'ja', 'value' => 'ja']);
 
         $this->assertStringContainsString('x-data="contentSourceLanguage"', $html);
         $this->assertStringContainsString('data-current="ja"', $html);
@@ -178,7 +183,7 @@ class ContentEditorSourceLanguageTest extends TestCase
     {
         $this->resolver->values['title']['en'] = 'Hello';
 
-        app(SourceLanguageChange::class)->move(new SourceLanguageProbe, ['title'], 'ja', 'en');
+        app(SourceLanguageChange::class)->move(new SourceLanguageProbe(), ['title'], 'ja', 'en');
 
         $this->assertSame(['ja' => 'Hello'], $this->resolver->values['title']);
     }
@@ -186,7 +191,7 @@ class ContentEditorSourceLanguageTest extends TestCase
     private function validate(array $input): \Illuminate\Validation\Validator
     {
         $request = SourceLanguageProbeRequest::create('/', 'POST', $input);
-        $request->probe = new SourceLanguageProbe;
+        $request->probe = new SourceLanguageProbe();
 
         $validator = Validator::make($input, ['lang' => ['required', 'string']]);
         $request->check($validator);

@@ -2401,3 +2401,9 @@ parameters:
 			identifier: larastan.noEnvCallsOutsideOfConfig
 			count: 1
 			path: routes/console.php
+
+		-
+			message: '#^Trait App\\Http\\Requests\\Concerns\\ValidatesSourceLanguageChange is used zero times and is not analysed\.$#'
+			identifier: trait.unused
+			count: 1
+			path: app/Http/Requests/Concerns/ValidatesSourceLanguageChange.php
