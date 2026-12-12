@@ -112,4 +112,11 @@ return [
     'publish_published_at_help' => 'サイトに出す日時です。予約公開では必須です。',
     'publish_end_at' => '終了日時',
     'publish_summary_scheduled' => '予約: :date',
+
+    // Source language field
+    'source_language_label' => '言語',
+    'source_language_help' => 'これを書く言語です。ほかの言語は、保存後に翻訳として追加します。',
+    'source_language_change_help' => 'これを書いている言語です。変えても本文はそのままで、選んだ言語の翻訳があれば今の言語へ移ります。',
+    'source_language_confirm' => 'それでも変える（:oldには独自の文章がなくなり、この本文が表示されます）',
+    'source_language_unconfirmed' => '選んだ言語の翻訳がないため、:oldに独自の文章がなくなります。保存するには変更を確認してください。',
 ];
