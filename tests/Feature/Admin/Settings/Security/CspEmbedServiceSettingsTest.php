@@ -28,6 +28,7 @@ use App\Enums\CspMode;
 use App\Enums\MemberRole;
 use App\Enums\MemberStatus;
 use App\Helpers\AdminModeHelper;
+use App\Http\Middleware\CheckInstallationReady;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Models\Member;
 use App\Models\SecuritySetting;
@@ -51,11 +52,10 @@ class CspEmbedServiceSettingsTest extends TestCase
     {
         parent::setUp();
 
-        $this->withoutMiddleware(EnsureEmailIsVerified::class);
+        $this->withoutMiddleware([CheckInstallationReady::class, EnsureEmailIsVerified::class]);
 
         putenv('INSTALLED=true');
         $_ENV['INSTALLED'] = 'true';
-        $_SERVER['INSTALLED'] = 'true';
 
         SiteSetting::setValue('site_name', 'Test Site');
         SiteSetting::setValue('admin_mode', (string) AdminMode::Advanced->value);
@@ -76,7 +76,6 @@ class CspEmbedServiceSettingsTest extends TestCase
     {
         putenv('INSTALLED=false');
         $_ENV['INSTALLED'] = 'false';
-        $_SERVER['INSTALLED'] = 'false';
 
         parent::tearDown();
     }
