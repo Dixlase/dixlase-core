@@ -111,7 +111,7 @@ class ContentSeoMetaTest extends TestCase
 
     public function test_save_read_and_delete(): void
     {
-        $provider = new FakeSeoMetaProvider;
+        $provider = new FakeSeoMetaProvider();
         app()->instance(SeoMetaProviderInterface::class, $provider);
         $seo = ContentSeoMeta::for('my-plugin');
 
