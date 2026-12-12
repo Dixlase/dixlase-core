@@ -43,6 +43,42 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.3.2] — 2026-12-13
+
+Version 0.3.2 is named by the maintainer; it collects every change since 0.3.1 (#1207, #1208,
+#1210, #1215, #1216, #1217, #1218, #1219). It contains no breaking change to the Plugin API, and
+the extension API (`dixlase_api`) stays at 0.1.
+
+### Added
+- `<x-content-editor.public-url>` (`@api`): the public-URL block for content editors, with a copy
+  button, an open link while the URL answers, and a path before the slug (such as a parent page)
+  that follows its own field (#1210)
+- The content editor sends the title to the live preview, and `<x-content-editor.preview-frame-listener />`
+  (`@api`) is the frame side of the preview protocol, placed once in a preview frame view (#1215)
+- `<x-content-editor.publish-settings>` (`@api`), the `App\Traits\HasPublishWindow` trait and the
+  `App\Http\Requests\Concerns\ValidatesPublishWindow` concern: one publish section, visibility test
+  and date handling for every content editor (#1216)
+- `App\Services\Seo\ContentSeoMeta` and `App\Http\Requests\Concerns\ValidatesSeoMeta` (`@api`): one
+  helper over `SeoMetaProviderInterface` for editors with SEO fields (#1217)
+- `<x-content-editor.source-language>`, `App\Services\I18n\SourceLanguageChange` and
+  `App\Http\Requests\Concerns\ValidatesSourceLanguageChange` (`@api`): the source-language field and
+  the confirmation before changing it to an untranslated language (#1218)
+- The CSP settings screen has a switch per embed service (X post embed, Google Maps JavaScript API,
+  Google Maps iframe embed, Google Fonts). A page-scoped service adds its hosts only to pages that
+  embed it (#1219)
+
+### Changed
+- The default trusted hosts are added only to the directives they serve (`default_sources` in
+  `config/csp/domains.php`), so fonts hosts no longer appear in `script-src` and a Google Maps
+  iframe works without a manual entry. `www.gstatic.com`, `challenges.cloudflare.com`,
+  `maps.googleapis.com` and `maps.gstatic.com` are no longer defaults; the CAPTCHA drivers still
+  add their own hosts when enabled (#1208)
+- **Upgrade note:** a site that loads the Google Maps JavaScript API or X's post embed turns on
+  that service on the CSP settings screen; both are off by default (#1208, #1219)
+- The plugin source aggregate for Tailwind leaves each plugin's admin views out, so utilities used
+  only on plugin admin screens no longer reach the front CSS. Paths a plugin declares in
+  `tailwind_content` are still scanned (#1207)
+
 ## [0.3.1] — 2026-12-11
 
 Version 0.3.1 is named by the maintainer; it collects every change since 0.3.0 (#1195, #1198,
