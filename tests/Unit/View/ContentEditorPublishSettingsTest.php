@@ -18,6 +18,7 @@ use App\Enums\ContentStatus;
 use App\Models\SiteSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\ViewErrorBag;
 use Tests\TestCase;
 
 /**
@@ -31,6 +32,10 @@ class ContentEditorPublishSettingsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        // The form components read the shared error bag, which only the
+        // web middleware shares on a real request.
+        view()->share('errors', new ViewErrorBag());
 
         // ConfigHelper reads display_timezone from the database only when
         // INSTALLED is true; phpunit.xml sets it false in all three channels.

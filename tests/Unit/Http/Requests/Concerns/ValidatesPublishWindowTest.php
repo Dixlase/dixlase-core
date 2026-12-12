@@ -93,7 +93,7 @@ class ValidatesPublishWindowTest extends TestCase
 
     public function test_a_scheduled_item_needs_a_date_and_the_end_follows_it(): void
     {
-        $rules = (new PublishWindowProbeRequest)->rulesFor('closed_at');
+        $rules = (new PublishWindowProbeRequest())->rulesFor('closed_at');
 
         $this->assertTrue(Validator::make(['status' => 'scheduled', 'published_at' => null], $rules)->fails());
         $this->assertTrue(Validator::make(['status' => 'draft', 'published_at' => null], $rules)->passes());
