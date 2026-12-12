@@ -21,7 +21,7 @@
  */
 
 import { getAuditConfig, runPluginScan } from './audit';
-import { buildUnifiedScanResultHtml, buildHealthBadgeHtml, buildSimpleScanResultHtml } from './scan-result-builder';
+import { buildUnifiedScanResultHtml, buildHealthBadgeHtml, buildSimpleScanResultHtml, escapeHtml } from './scan-result-builder';
 
 /**
  * モーダルを開く
@@ -206,7 +206,10 @@ document.addEventListener('DOMContentLoaded', function () {
         // Stage 2 見出し（プラグイン名 + アクション前の確認）
         const scanResultSubheading = (ts.stage2ScanResultHeading || ':action')
             .replace(':action', actionLabel);
-        const scanResultHeading = `${currentAction.pluginName}<br><span class="text-sm font-normal text-gray-500 dark:text-gray-400">${scanResultSubheading}</span>`;
+        // The name comes from the extension's own manifest and this heading is
+        // assigned to innerHTML below, so the name is escaped while the markup
+        // around it stays markup (#1222).
+        const scanResultHeading = `${escapeHtml(currentAction.pluginName)}<br><span class="text-sm font-normal text-gray-500 dark:text-gray-400">${scanResultSubheading}</span>`;
 
         if (scanData && scanData.enableAction === 'blocked') {
             // ブロック: インストール/有効化不可
@@ -267,7 +270,7 @@ document.addEventListener('DOMContentLoaded', function () {
                 setModalIconType('pluginActionStage2Modal', 'info');
                 contentHtml = `
                     <p class="text-sm text-gray-700 dark:text-gray-300 text-center">
-                        <strong>${currentAction.pluginName}</strong>
+                        <strong>${escapeHtml(currentAction.pluginName)}</strong>
                     </p>
                 `;
             }
