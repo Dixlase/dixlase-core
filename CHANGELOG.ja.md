@@ -42,6 +42,43 @@ Plugin API の安定性は [`PLUGIN-API.md`](./PLUGIN-API.md#stability-pledge) �
 
 ---
 
+## [0.3.2] — 2026-12-13
+
+0.3.2 はメンテナが指定した版で、0.3.1 以降の変更をすべてまとめました (#1207、#1208、#1210、
+#1215、#1216、#1217、#1218、#1219)。Plugin API の破壊的な変更はなく、拡張機能 API
+（`dixlase_api`）は 0.1 のままです。
+
+### 追加
+- `<x-content-editor.public-url>`（`@api`）を追加しました。コンテンツの編集画面で使う公開先 URL の
+  部品で、コピーボタン、URL が開けるときだけ出るリンク、親ページのようにスラッグの前に付くパスへの
+  追従を備えています (#1210)
+- コンテンツエディタがタイトルをライブプレビューに送るようになりました。プレビュー枠の受信側として
+  `<x-content-editor.preview-frame-listener />`（`@api`）を用意しました。枠のビューに 1 回置いて
+  使います (#1215)
+- `<x-content-editor.publish-settings>`（`@api`）、`App\Traits\HasPublishWindow` トレイト、
+  `App\Http\Requests\Concerns\ValidatesPublishWindow` を追加しました。公開設定のセクション、表示の
+  判定、日時の扱いを、どの編集画面でも共通に使えます (#1216)
+- `App\Services\Seo\ContentSeoMeta` と `App\Http\Requests\Concerns\ValidatesSeoMeta`（`@api`）を
+  追加しました。SEO の欄を持つ編集画面向けの、`SeoMetaProviderInterface` の補助です (#1217)
+- `<x-content-editor.source-language>`、`App\Services\I18n\SourceLanguageChange`、
+  `App\Http\Requests\Concerns\ValidatesSourceLanguageChange`（`@api`）を追加しました。元の言語の
+  欄と、翻訳のない言語へ変えるときの確認を共通にします (#1218)
+- CSP の設定画面に、埋め込みサービスごとのスイッチを追加しました（X のポストの埋め込み、Google Maps
+  JavaScript API、Google マップの iframe 埋め込み、Google Fonts）。ページ単位のサービスは、埋め込んだ
+  ページにだけホストを足します (#1219)
+
+### 変更
+- 既定の信頼済みホストを、それぞれが使うディレクティブにだけ入れるようにしました
+  （`config/csp/domains.php` の `default_sources`）。フォントのホストが `script-src` に入らなくなり、
+  Google マップの iframe は手で足さなくても表示されます。`www.gstatic.com`、
+  `challenges.cloudflare.com`、`maps.googleapis.com`、`maps.gstatic.com` は既定から外しました。
+  CAPTCHA のドライバーは、有効なときに自分のホストを引き続き足します (#1208)
+- **アップグレード時の注意:** Google Maps JavaScript API や X のポストの埋め込みを使っているサイトは、
+  CSP の設定画面でそのサービスをオンにしてください。どちらも既定ではオフです (#1208、#1219)
+- Tailwind 向けのプラグインソースの集約から、各プラグインの管理画面のビューを外しました。プラグインの
+  管理画面でしか使わないユーティリティが、フロントの CSS に入らなくなります。プラグインが
+  `tailwind_content` で宣言したパスは引き続き走査します (#1207)
+
 ## [0.3.1] — 2026-12-11
 
 0.3.1 はメンテナが指定した版で、0.3.0 以降の変更をすべてまとめました (#1195、#1198、#1199、
