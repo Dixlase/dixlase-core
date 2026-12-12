@@ -55,7 +55,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             {{-- Scale display (only when zoomed out) --}}
             <span x-show="previewScale < 1" x-cloak
                   class="text-[10px] text-gray-400 dark:text-gray-500"
-                  x-text="previewScaleLabel"></span>
+                  x-text="previewScaleText()"></span>
         </div>
 
         <div class="flex items-center gap-3">
@@ -131,7 +131,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             <div id="{{ $innerId }}"
                  data-appearance-mode="{{ $appearanceMode }}"
                  data-preview-theme="{{ $appearanceMode === '1' ? 'light' : 'dark' }}"
-                 x-init="$el.dataset.previewTheme = resolvePreviewTheme($el.dataset.appearanceMode)"
+                 x-init="initPreviewTheme($el)"
                  @appearance-changed.window="applyPreviewAppearance($el, $event.detail.mode)"
                  :style="'visibility: ' + (_previewReady ? 'visible' : 'hidden') + '; width: ' + previewDeviceWidth + 'px; transform: scale(' + previewScale + '); transform-origin: top left; margin: 0;'"
                  style="visibility: hidden;"
@@ -174,6 +174,20 @@ window.previewContainerMixin = function(outerId = 'preview-outer', innerId = 'pr
             if (mode === '1') return 'light';
             if (mode === '2') return 'dark';
             return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+        },
+
+        // Set the mock's theme from its appearance mode on load. A method,
+        // because the strict Alpine build refuses an assignment to a DOM
+        // object in a directive (#1220).
+        initPreviewTheme(el) {
+            el.dataset.previewTheme = this.resolvePreviewTheme(el.dataset.appearanceMode);
+        },
+
+        // The scale as a percentage label. A method rather than a getter:
+        // callers spread this mixin (`...previewContainerMixin()`), which
+        // would freeze a getter's value at the spread (#1220).
+        previewScaleText() {
+            return Math.round(this.previewScale * 100) + '%';
         },
 
         // Follow an appearance-mode change made elsewhere on the page.
