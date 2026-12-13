@@ -179,6 +179,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             :translationPrefix="$verificationTranslationPrefix ?? null"
             :isMailServerTested="$isMailServerTested"
             :isEdit="isset($member) && $member->exists"
+            :resetLockReason="$verificationResetLockReason ?? null"
             :errors="$errors"
         />
         

@@ -101,6 +101,16 @@ class AdminMemberSecurityController extends AdminLoggedInController
     {
         $this->assertCanManage($member);
 
+        // Sending clears the verification and ends every session, so the
+        // edit form's self / initial-admin rule applies here as well. The
+        // reason is answered in this endpoint's own shape, which the page's
+        // script shows as is.
+        $lockReason = MemberHierarchyGuard::verificationResetLockReason(AdminHelper::getMember(), $member);
+
+        if ($lockReason !== null) {
+            return response()->json(['success' => false, 'message' => $lockReason], 422);
+        }
+
         return $this->sendVerificationEmailToModel(
             $member,
             'admin/members/edit.messages.verification_email_sent',

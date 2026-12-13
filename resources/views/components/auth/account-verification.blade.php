@@ -39,6 +39,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     'sendRoute' => null,
     'isMailServerTested' => true,
     'isEdit' => false,
+    'resetLockReason' => null, // why the send button is refused for this account (own account, initial admin); null = allowed
     'errors' => null,
     'translationPrefix' => null, // コントローラーから渡される翻訳プレフィックス
 ])
@@ -90,7 +91,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         
         {{-- Send verification email button (only when editing) --}}
         <div class="my-4">
-            @if($isMailServerTested)
+            @if($isMailServerTested && $resetLockReason === null)
                 <x-form-button
                     type="button"
                     variant="secondary"
@@ -115,6 +116,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 />
             @endif
         </div>
+        @if($isMailServerTested && $resetLockReason !== null)
+            <p class="description-text">{{ $resetLockReason }}</p>
+        @endif
         @if(!$isMailServerTested)
             <p class="text-sm text-yellow-600 dark:text-yellow-400 mt-2">
                 <i class="fas fa-exclamation-triangle mr-1"></i>
