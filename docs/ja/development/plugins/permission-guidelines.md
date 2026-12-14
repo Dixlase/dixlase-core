@@ -462,12 +462,10 @@ Dixlaseのプラグイン・テーマ権限基盤は、拡張機能の**健全�
   },
 
   "csp": {
-    "requires_inline_js": false,
-    "requires_inline_css": false,
-    "external_scripts": [],
-    "external_styles": [
-      "https://fonts.googleapis.com"
-    ]
+    "external_domains": {
+      "styles": ["https://fonts.googleapis.com"],
+      "fonts": ["https://fonts.gstatic.com"]
+    }
   }
 }
 ```
@@ -508,14 +506,47 @@ Dixlaseのプラグイン・テーマ権限基盤は、拡張機能の**健全�
 | `publisher_id` | パブリッシャーID |
 | `website` | パブリッシャーWebサイト |
 
-#### csp（上のキーは読まれない）
+#### csp
 
-| フィールド | 説明 |
-|------------|------|
-| `requires_inline_js` | インラインJS必須かどうか |
-| `requires_inline_css` | インラインCSS必須かどうか |
-| `external_scripts` | 外部スクリプトURL |
-| `external_styles` | 外部スタイルURL |
+`csp` には、拡張機能が使う外部の読み込み元を宣言する。コアが読むのは
+`csp.external_domains` で、キーが読み込み元の種類、値がその種類に対応するサイトの
+Content Security Policy のディレクティブに足す値のリストになる
+(`App\Services\Csp\CspExtensionLoader`)。`theme.json` でも同じ。
+
+| `external_domains` のキー | CSP のディレクティブ |
+|---------------------------|----------------------|
+| `scripts` | `script-src` |
+| `styles` | `style-src` |
+| `fonts` | `font-src` |
+| `images` | `img-src` |
+| `connect` | `connect-src` |
+| `media` | `media-src` |
+| `frames` | `frame-src` |
+| `workers` | `worker-src` |
+
+- これ以外のキーと、リストでない値は無視する。
+- `cdn.example.com` のようなホストだけの値は `https://cdn.example.com` として読む。
+  それ以外の値は書いたまま渡す。
+- どの値も、このあとの[受け付ける CSP の値](#受け付ける-csp-の値)の確認を通る。
+- 互換のため、同じ種類のキーを `csp` の直下に書いても読む(`"csp": {"fonts": [...]}`)。
+  新しいマニフェストでは `external_domains` を使うこと。両方あるときは値を合わせる。
+- `external_scripts`・`external_styles`・`connect_src`・`requires_inline_js`・
+  `requires_inline_css` は**読まない**。このページの以前の版が載せていたキーで、
+  使ったままのマニフェストはポリシーに何も足さない。値は `external_domains` の下に
+  移すこと(`external_scripts` → `scripts`、`external_styles` → `styles`、
+  `connect_src` → `connect`)。インラインの JS や CSS が要るかどうかは宣言しない。
+  コアの CSP スキャンが拡張機能の Blade テンプレートから判定する。
+
+同梱の OnePage テーマの `theme.json` の例:
+
+```json
+"csp": {
+  "external_domains": {
+    "fonts": ["https://fonts.bunny.net"],
+    "styles": ["https://fonts.bunny.net"]
+  }
+}
+```
 
 #### 受け付ける CSP の値
 
