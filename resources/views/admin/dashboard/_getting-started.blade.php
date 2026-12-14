@@ -71,6 +71,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         </a>
 
         {{-- Find plugins --}}
+        @if($gettingStarted['steps']['plugins'] ?? true)
         <a href="{{ route('admin.settings.plugins.add') }}" @click="visit('plugins')"
            class="flex items-start gap-3 p-4 rounded-lg border transition"
            :class="isVisited('plugins')
@@ -84,8 +85,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 <p class="text-xs text-gray-600 dark:text-gray-400 mt-0.5">{{ __('admin/dashboard/getting-started.plugins_description') }}</p>
             </div>
         </a>
+        @endif
 
         {{-- Customize theme --}}
+        @if($gettingStarted['steps']['theme'] ?? true)
         <a href="{{ Route::has('admin.settings.themes.settings') ? route('admin.settings.themes.settings') : route('admin.settings.themes.index') }}"
            @click="visit('theme')"
            class="flex items-start gap-3 p-4 rounded-lg border transition"
@@ -100,8 +103,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 <p class="text-xs text-gray-600 dark:text-gray-400 mt-0.5">{{ __('admin/dashboard/getting-started.theme_description') }}</p>
             </div>
         </a>
+        @endif
 
         {{-- Edit front page --}}
+        @if($gettingStarted['steps']['front'] ?? true)
         <a href="{{ route('admin.front.index') }}" @click="visit('front')"
            class="flex items-start gap-3 p-4 rounded-lg border transition"
            :class="isVisited('front')
@@ -115,5 +120,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 <p class="text-xs text-gray-600 dark:text-gray-400 mt-0.5">{{ __('admin/dashboard/getting-started.front_description') }}</p>
             </div>
         </a>
+        @endif
     </div>
 </div>

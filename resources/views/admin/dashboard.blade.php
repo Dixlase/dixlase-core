@@ -42,7 +42,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         </h1>
 
         {{-- Available-updates notice (core / plugins / themes); renders only when an update is available --}}
-        @include('admin.dashboard._updates-notice', ['updates' => $extensionOverview['updates'] ?? []])
+        @include('admin.dashboard._updates-notice', ['updates' => $extensionOverview['updates'] ?? [], 'canOpenUpdates' => $canOpenUpdates ?? false])
 
         {{-- Getting started card --}}
         @if(isset($gettingStarted))
@@ -54,7 +54,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
         {{-- Extension and member overview; the member overview is null for a role that cannot open the member list --}}
         <div class="grid grid-cols-1 {{ $memberOverview !== null ? 'lg:grid-cols-2' : '' }} gap-6">
-            @include('admin.dashboard._extension-overview', ['extensionOverview' => $extensionOverview])
+            @include('admin.dashboard._extension-overview', ['extensionOverview' => $extensionOverview, 'canOpenPlugins' => $canOpenPlugins ?? false])
             @if($memberOverview !== null)
                 @include('admin.dashboard._member-overview', ['memberOverview' => $memberOverview])
             @endif
