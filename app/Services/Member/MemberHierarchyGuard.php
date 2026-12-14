@@ -72,6 +72,49 @@ class MemberHierarchyGuard
     }
 
     /**
+     * Refuse clearing the verification of your own account or of the initial admin.
+     *
+     * Clearing verification sends the account to the verification notice on
+     * its next request, and the mail that lifts it may never arrive on a site
+     * whose mail is not working. For these two accounts that is a lockout.
+     * An account that is still unverified loses nothing, so resending to it
+     * stays allowed.
+     *
+     * @throws ValidationException
+     */
+    public static function assertCanResetVerification(Member $actor, Member $target): void
+    {
+        $reason = self::verificationResetLockReason($actor, $target);
+
+        if ($reason !== null) {
+            throw ValidationException::withMessages(['email_verified' => $reason]);
+        }
+    }
+
+    /**
+     * The message explaining why the target's verification cannot be cleared, or null when it can.
+     */
+    public static function verificationResetLockReason(Member $actor, Member $target): ?string
+    {
+        // hasVerifiedEmail() rather than the column: Member declares no
+        // property for it, so reading it directly is an error the static
+        // analysis has had to baseline elsewhere.
+        if (! $target->hasVerifiedEmail()) {
+            return null;
+        }
+
+        if ($target->id === self::INITIAL_ADMIN_ID) {
+            return __('admin/members/validation.initial_admin_verification_locked');
+        }
+
+        if ($target->id === $actor->id) {
+            return __('admin/members/validation.own_verification_locked');
+        }
+
+        return null;
+    }
+
+    /**
      * Refuse when the requested role is above the actor's own.
      *
      * @throws ValidationException
@@ -109,29 +152,13 @@ class MemberHierarchyGuard
             && $data['status'] !== null && $data['status'] !== ''
             && (int) $data['status'] !== self::statusValue($target);
 
-        // Clearing verification sends the account to the verification
-        // notice on its next request, and the mail that lifts it may never
-        // arrive on a site whose mail is not working. For your own account
-        // and for the initial administrator that is a lockout, so it is
-        // refused here next to the role and status rules. Marking either
-        // one verified stays allowed: it takes nothing away.
-        // hasVerifiedEmail() rather than the column: Member declares no
-        // property for it, so reading it directly is an error the static
-        // analysis has had to baseline elsewhere.
+        // The form's "unverified" choice is one of the two ways to clear a
+        // verification; the send-verification button is the other.
         $verificationCleared = array_key_exists('email_verified', $data)
-            && (string) $data['email_verified'] !== '1'
-            && $target->hasVerifiedEmail();
+            && (string) $data['email_verified'] !== '1';
 
-        if ($target->id === self::INITIAL_ADMIN_ID && $verificationCleared) {
-            throw ValidationException::withMessages([
-                'email_verified' => __('admin/members/validation.initial_admin_verification_locked'),
-            ]);
-        }
-
-        if ($target->id === $actor->id && $verificationCleared) {
-            throw ValidationException::withMessages([
-                'email_verified' => __('admin/members/validation.own_verification_locked'),
-            ]);
+        if ($verificationCleared) {
+            self::assertCanResetVerification($actor, $target);
         }
 
         if ($target->id === self::INITIAL_ADMIN_ID && ($roleChanged || $statusChanged)) {

@@ -211,6 +211,13 @@ class AdminMemberFormController extends AdminLoggedInController
         }
         $this->viewParams['twoFaEnableBlockReasons'] = $blockReasons;
 
+        // The send-verification button clears the verification, so it is
+        // disabled where the guard would refuse it, with the guard's reason.
+        $this->viewParams['verificationResetLockReason'] = MemberHierarchyGuard::verificationResetLockReason(
+            AdminHelper::getMember(),
+            $member
+        );
+
         // Active sessions (#674). Only for a member the viewer may manage:
         // the list shows where someone is signed in from.
         $sessions = app(MemberSessionService::class);
