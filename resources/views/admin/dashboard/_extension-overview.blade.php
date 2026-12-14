@@ -100,10 +100,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         @endif
     </div>
 
-    {{-- Plugin Management Link --}}
+    {{-- Plugin Management Link, for a role that can open it --}}
+    @if($canOpenPlugins ?? true)
     <div class="mt-4 pt-4 border-t border-gray-200 dark:border-gray-700">
         <a href="{{ route('admin.settings.plugins.index') }}" class="text-sm text-indigo-600 dark:text-indigo-400 hover:underline">
             {{ __('admin/dashboard.manage_plugins') }} <i class="fas fa-arrow-right ml-1"></i>
         </a>
     </div>
+    @endif
 </section>

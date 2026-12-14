@@ -35,7 +35,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 Standalone dashboard notice shown only when a core, plugin, or theme update is
 available. Counts come from DashboardPresenter::extensionOverview()['updates']
 (passed in as $updates); the whole card links to the integrated update
-management page. Renders nothing when everything is up to date.
+management page. Renders nothing when everything is up to date. The link is
+left out for a role that cannot open that page ($canOpenUpdates).
 --}}
 @if(($updates['total'] ?? 0) > 0)
     <section class="overflow-hidden shadow-sm sm:rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 p-5">
@@ -60,11 +61,13 @@ management page. Renders nothing when everything is up to date.
                     </p>
                 </div>
             </div>
+            @if($canOpenUpdates ?? true)
             <a href="{{ route('admin.settings.systems.updates.index') }}"
                class="inline-flex flex-shrink-0 items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:focus:ring-offset-gray-900">
                 {{ __('admin/dashboard.updates_manage_link') }}
                 <i class="fas fa-arrow-right"></i>
             </a>
+            @endif
         </div>
     </section>
 @endif
