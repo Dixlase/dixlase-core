@@ -22,16 +22,29 @@
  */
 
 /**
- * Escape a string for interpolation into HTML.
+ * Escape a value for interpolation into HTML.
  *
- * This file builds HTML strings that the callers assign to innerHTML, and
- * some of the values come from an extension's own manifest, so they are not
- * markup and must not be able to become markup.
+ * This file builds HTML strings that its callers assign to innerHTML, so it
+ * follows one rule, and the rule is meant to be readable at each call site:
  *
- * @param {string} value
+ * - A label out of `config` is interpolated as it is. Those strings come from
+ *   this repository's lang files, and some of them carry markup on purpose
+ *   (a `<br>`, a `<span>` around a warning).
+ * - Everything that arrives in `scanData` / `audit` is escaped, including the
+ *   strings the server composed out of it. That data describes an extension --
+ *   a path the CSP scanner reports, a key id, a permission name, a count --
+ *   and it is text. This file is where it would otherwise become markup.
+ * - Where a label is looked up by a key that came from the scan data, only
+ *   the fallback is escaped: `labels[status] || escapeHtml(status)`.
+ *
+ * What is left interpolated raw is therefore this module's own constants (the
+ * style maps) and the HTML the section builders return. ScanResultEscapingTest
+ * checks every interpolation in this file against that list (#1222).
+ *
+ * @param {*} value
  * @returns {string}
  */
-function escapeHtml(value) {
+export function escapeHtml(value) {
     return String(value)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -134,8 +147,8 @@ export function buildUnifiedScanResultHtml(scanData, config) {
     // 統計情報（最下部）
     html += `
         <div class="text-xs text-gray-500 dark:text-gray-400 mt-3">
-            ${config.statsLabel || ''}: ${audit.total_checked || 0} /
-            ${config.matchesLabel || ''}: ${audit.matches_count || 0} /
+            ${config.statsLabel || ''}: ${escapeHtml(audit.total_checked || 0)} /
+            ${config.matchesLabel || ''}: ${escapeHtml(audit.matches_count || 0)} /
             ${config.mismatchesLabel || ''}: ${(audit.mismatches || []).length}
         </div>
     `;
@@ -162,13 +175,13 @@ function buildBarometerHtml(items) {
         } else if (status === 'ng') {
             statusClass = 'barometer__segment--ng';
         } else {
-            statusClass = `barometer__segment--${tier}`;
+            statusClass = `barometer__segment--${escapeHtml(tier)}`;
         }
 
         const positionClass = isFirst ? 'barometer__segment--first' : (isLast ? 'barometer__segment--last' : '');
 
         html += `<div class="barometer__segment ${statusClass} ${positionClass}">`;
-        html += `<span class="barometer__label">${item.label || ''}</span>`;
+        html += `<span class="barometer__label">${escapeHtml(item.label || '')}</span>`;
         html += '</div>';
     });
     html += '</div>';
@@ -185,7 +198,7 @@ function buildSignatureSection(audit, labels, config) {
     // sidecar's claimed signer name, which nothing vouches for (#1098).
     const signingKey = audit.signature_key || '';
     const style = SIGNATURE_STYLES[status] || SIGNATURE_STYLES['unsigned'];
-    const statusLabel = labels[status] || status;
+    const statusLabel = labels[status] || escapeHtml(status);
 
     let html = `<div class="p-3 ${style.bg}">`;
 
@@ -206,8 +219,7 @@ function buildSignatureSection(audit, labels, config) {
     `;
 
     if (signingKey) {
-        // A key id is read from the extension's own manifest, and this string
-        // goes into innerHTML, so it is escaped here rather than trusted.
+        // Scan data, so escaped -- see the rule on escapeHtml() above.
         html += `<p class="text-xs mt-1 ${style.text}">${labels.signingKey || ''}: ${escapeHtml(signingKey)}</p>`;
     }
 
@@ -257,7 +269,7 @@ function buildPermissionsSection(audit, auditMessages, config) {
                 <ul class="text-sm text-red-700 dark:text-red-300 space-y-1 ml-5 list-disc">
                     ${audit.mismatches.slice(0, 10).map(m => `
                         <li>
-                            <code class="bg-red-100 dark:bg-red-800 px-1 rounded">${m.permission}</code>
+                            <code class="bg-red-100 dark:bg-red-800 px-1 rounded">${escapeHtml(m.permission)}</code>
                             - ${m.type === 'undeclared_usage' ? (auditMessages.undeclaredUsage || '') : (auditMessages.unusedDeclaration || '')}
                         </li>
                     `).join('')}
@@ -278,10 +290,10 @@ function buildPermissionsSection(audit, auditMessages, config) {
                 </p>
                 <ul class="text-sm space-y-1 ml-5 list-disc">
                     ${attentionReasons.map(r => `
-                        <li class="${r.color || 'text-yellow-700 dark:text-yellow-300'}">
-                            <i class="${r.icon || 'fas fa-info-circle'} mr-1"></i>
-                            ${r.text || ''}
-                            ${r.score ? `<span class="inline-flex items-center ml-1 px-1.5 py-0.5 rounded text-xs font-medium bg-yellow-200 dark:bg-yellow-800 text-yellow-800 dark:text-yellow-200">+${r.score}</span>` : ''}
+                        <li class="${escapeHtml(r.color || 'text-yellow-700 dark:text-yellow-300')}">
+                            <i class="${escapeHtml(r.icon || 'fas fa-info-circle')} mr-1"></i>
+                            ${escapeHtml(r.text || '')}
+                            ${r.score ? `<span class="inline-flex items-center ml-1 px-1.5 py-0.5 rounded text-xs font-medium bg-yellow-200 dark:bg-yellow-800 text-yellow-800 dark:text-yellow-200">+${escapeHtml(r.score)}</span>` : ''}
                         </li>
                     `).join('')}
                 </ul>
@@ -336,10 +348,10 @@ function buildCspSection(audit, labels) {
         // サマリー表示
         const summary = audit.csp_summary || {};
         const summaryItems = [];
-        if (summary.inline_scripts > 0) summaryItems.push(`${labels.inlineScripts || 'Inline Scripts'}: ${summary.inline_scripts}`);
-        if (summary.inline_styles > 0) summaryItems.push(`${labels.inlineStyles || 'Inline Styles'}: ${summary.inline_styles}`);
-        if (summary.event_handlers > 0) summaryItems.push(`${labels.eventHandlers || 'Event Handlers'}: ${summary.event_handlers}`);
-        if (summary.javascript_urls > 0) summaryItems.push(`${labels.javascriptUrls || 'JavaScript URLs'}: ${summary.javascript_urls}`);
+        if (summary.inline_scripts > 0) summaryItems.push(`${labels.inlineScripts || 'Inline Scripts'}: ${escapeHtml(summary.inline_scripts)}`);
+        if (summary.inline_styles > 0) summaryItems.push(`${labels.inlineStyles || 'Inline Styles'}: ${escapeHtml(summary.inline_styles)}`);
+        if (summary.event_handlers > 0) summaryItems.push(`${labels.eventHandlers || 'Event Handlers'}: ${escapeHtml(summary.event_handlers)}`);
+        if (summary.javascript_urls > 0) summaryItems.push(`${labels.javascriptUrls || 'JavaScript URLs'}: ${escapeHtml(summary.javascript_urls)}`);
 
         if (summaryItems.length > 0) {
             html += `<p class="text-xs mt-1 ${style.text}"><i class="fas fa-info-circle mr-1"></i>${summaryItems.join(' / ')}</p>`;
@@ -356,9 +368,9 @@ function buildCspSection(audit, labels) {
             const typeLabels = labels.violationTypes || {};
             html += '<ul class="text-xs mt-2 space-y-1 ml-5 list-disc">';
             violations.slice(0, 10).forEach(v => {
-                const typeLabel = typeLabels[v.type] || v.type;
+                const typeLabel = typeLabels[v.type] || escapeHtml(v.type);
                 const sevStyle = severityStyles[v.severity] || style.text;
-                html += `<li class="${sevStyle}"><code class="bg-amber-100 dark:bg-amber-800 px-1 rounded">${v.file}:${v.line}</code> - ${typeLabel}</li>`;
+                html += `<li class="${sevStyle}"><code class="bg-amber-100 dark:bg-amber-800 px-1 rounded">${escapeHtml(v.file)}:${escapeHtml(v.line)}</code> - ${typeLabel}</li>`;
             });
             html += '</ul>';
             if (violations.length > 10) {
@@ -393,9 +405,9 @@ function buildCategoriesSection(categories, config) {
     `;
 
     for (const [category, permissions] of Object.entries(categories)) {
-        const catLabel = categoryLabels[category] || category;
+        const catLabel = categoryLabels[category] || escapeHtml(category);
         const permBadges = (permissions || []).map(perm => {
-            const permLabel = permissionLabels[perm] || perm;
+            const permLabel = permissionLabels[perm] || escapeHtml(perm);
             return `<span class="inline-block bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1 rounded text-xs">${permLabel}</span>`;
         }).join('');
 
@@ -421,11 +433,11 @@ export function buildHealthBadgeHtml(scanData, audit, config) {
     const signatureLabels = config.signatureLabels || {};
 
     const style = HEALTH_STATUS_STYLES[healthStatus] || HEALTH_STATUS_STYLES['not_verified'];
-    const statusLabel = healthStatusLabels[healthStatus] || healthStatus;
+    const statusLabel = healthStatusLabels[healthStatus] || escapeHtml(healthStatus);
 
     // スコア表示テキスト
     const scoreText = healthScore !== null && healthScore !== undefined
-        ? (config.healthScoreDisplay || '').replace(':score', healthScore)
+        ? (config.healthScoreDisplay || '').replace(':score', escapeHtml(healthScore))
         : '';
 
     // 減点項目の表示（APIから返されたhealthIssuesを使用）
@@ -435,7 +447,7 @@ export function buildHealthBadgeHtml(scanData, audit, config) {
 
     if (healthIssues.length > 0) {
         deductionHtml = healthIssues.map(issue => {
-            const label = issueTypeLabels[issue.type] || issue.description || issue.type;
+            const label = issueTypeLabels[issue.type] || escapeHtml(issue.description || issue.type);
             const points = Math.abs(issue.deduction || 0);
             return `<p class="text-xs mt-1 ${style.text}"><i class="fas fa-minus-circle mr-1"></i>${label} <span class="font-medium">(-${points})</span></p>`;
         }).join('');
