@@ -36,6 +36,7 @@
 namespace App\Services\Extension;
 
 use App\DTO\Plugin\HealthScoreResult;
+use App\Enums\ExtensionActivationBlockReason;
 use App\Enums\ExtensionSecurityLevel;
 use App\Enums\ExtensionSecurityPreset;
 use App\Enums\PluginEnableAction;
@@ -73,16 +74,7 @@ class ExtensionEnableActionResolver
         string $extensionType = 'plugin',
         ?ExtensionSecurityLevel $maxAllowedLevel = null,
     ): PluginEnableAction {
-        $maxAllowedLevel ??= $this->resolveMaxAllowedLevel($extensionType);
-
-        // A signature-requiring preset (e.g. Strict) blocks any extension that
-        // does not carry a signature, regardless of its health score.
-        if ($this->resolveRequiresSignature() && ! $this->signatureSatisfied($result)) {
-            return PluginEnableAction::Blocked;
-        }
-
-        // Block status that the active security settings do not allow.
-        if (! $result->status->canActivate($maxAllowedLevel)) {
+        if ($this->blockReason($result, $extensionType, $maxAllowedLevel) !== null) {
             return PluginEnableAction::Blocked;
         }
 
@@ -96,6 +88,37 @@ class ExtensionEnableActionResolver
             $result->score >= 70 => PluginEnableAction::WarningRequired,
             default => PluginEnableAction::AcknowledgementRequired,
         };
+    }
+
+    /**
+     * The rule that blocks activation of an extension, or null when none does.
+     *
+     * resolve() returns Blocked exactly when this returns a reason, so a
+     * caller that refuses activation can say which rule refused it. A
+     * critical issue on its own does not block: it only raises the action to
+     * AcknowledgementRequired.
+     *
+     * @param  'plugin'|'theme'  $extensionType
+     */
+    public function blockReason(
+        HealthScoreResult $result,
+        string $extensionType = 'plugin',
+        ?ExtensionSecurityLevel $maxAllowedLevel = null,
+    ): ?ExtensionActivationBlockReason {
+        // A signature-requiring preset (e.g. Strict) blocks any extension that
+        // does not carry a signature, regardless of its health score.
+        if ($this->resolveRequiresSignature() && ! $this->signatureSatisfied($result)) {
+            return ExtensionActivationBlockReason::SignatureRequired;
+        }
+
+        $maxAllowedLevel ??= $this->resolveMaxAllowedLevel($extensionType);
+
+        // Block status that the active security settings do not allow.
+        if (! $result->status->canActivate($maxAllowedLevel)) {
+            return ExtensionActivationBlockReason::HealthLevelExceeded;
+        }
+
+        return null;
     }
 
     /**

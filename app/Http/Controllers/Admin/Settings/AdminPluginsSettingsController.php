@@ -36,6 +36,8 @@
 namespace App\Http\Controllers\Admin\Settings;
 
 use App\Console\Traits\TakesExtensionBackup;
+use App\DTO\Plugin\HealthScoreResult;
+use App\Enums\ExtensionActivationBlockReason;
 use App\Enums\PluginEnableAction;
 use App\Facades\Audit;
 use App\Helpers\AdminHelper;
@@ -55,6 +57,7 @@ use App\Services\Csp\CspExtensionLoader;
 use App\Services\Extension\ExtensionAssetBuildReport;
 use App\Services\Extension\ExtensionDisplayName;
 use App\Services\Extension\ExtensionDownloadFreshness;
+use App\Services\Extension\ExtensionEnableActionResolver;
 use App\Services\Extension\ExtensionRefusalReport;
 use App\Services\Extension\ExtensionRescanService;
 use App\Services\Extension\ExtensionScanPolicy;
@@ -966,9 +969,9 @@ class AdminPluginsSettingsController extends AdminLoggedInController
             $healthResult = $healthScorer->calculate($plugin->slug);
             $enableAction = $healthScorer->determineEnableAction($healthResult);
 
-            // Reject activation if blocked
+            // Reject activation if blocked, naming the rule that blocked it
             if ($enableAction === PluginEnableAction::Blocked) {
-                return back()->with('error', __('admin/settings/plugins/index.enable_action.blocked_message'));
+                return back()->with('error', $this->blockedEnableMessage($healthResult));
             }
 
             // Activate using command. --force: the warning / acknowledgement
@@ -996,6 +999,27 @@ class AdminPluginsSettingsController extends AdminLoggedInController
 
             return back()->with('error', str_replace('{name}', $translatedName, __('admin/settings/plugins/index.enabled.failed')).": {$e->getMessage()}");
         }
+    }
+
+    /**
+     * The refusal message for a plugin whose activation resolved to Blocked.
+     *
+     * The resolver blocks for one of two rules (a required signature is
+     * missing, or the health status is above the allowed level); the message
+     * names whichever applied. A critical issue on its own never blocks, so
+     * the message does not claim one.
+     */
+    private function blockedEnableMessage(HealthScoreResult $healthResult): string
+    {
+        $reason = app(ExtensionEnableActionResolver::class)->blockReason($healthResult, 'plugin');
+
+        return match ($reason) {
+            ExtensionActivationBlockReason::SignatureRequired => __('admin/settings/plugins/index.enable_action.blocked_reason.signature_required'),
+            ExtensionActivationBlockReason::HealthLevelExceeded => __('admin/settings/plugins/index.enable_action.blocked_reason.health_level_exceeded', [
+                'status' => $healthResult->status->label(),
+            ]),
+            null => __('admin/settings/plugins/index.enable_action.blocked_message'),
+        };
     }
 
     public function disable($id, Request $request)
