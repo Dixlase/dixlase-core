@@ -46,6 +46,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     'buttonText' => null, // ボタンのテキスト（指定しない場合はデフォルト）
     'confirmUploadNavigation' => false, // アップロード画面遷移時に確認モーダルを表示するか
     'allowedTypes' => null, // 許可するMIMEタイプ（null=デフォルト画像のみ）
+    'initialType' => null, // Type the selector opens filtered to: 'image', 'video' or 'document' (null = every type)
 ])
 
 @php
@@ -129,6 +130,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         :previewId="$previewId"
         :multiple="false"
         :confirmUploadNavigation="$confirmUploadNavigation"
+        :initialType="$initialType"
         :allowedTypes="$allowedTypes ?? ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml']"
     />
 @endpush

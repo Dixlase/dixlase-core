@@ -28,6 +28,7 @@ Bladeテンプレートでコンポーネントをインクルードします：
 | `previewId` | string | 'media_preview' | プレビュー表示エリアのID |
 | `multiple` | boolean | false | 複数選択を許可するか |
 | `allowedTypes` | array | ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] | 許可するファイルタイプ |
+| `initialType` | string\|null | null | 選択画面を開いたときに絞っておく種類。`image`、`video`、`document`（PDF、Word、テキスト）。開いたあとに種類を変えられるので、選ばれたメディアはフォームの保存時に検証する。null ならすべての種類が出る。`x-media.picker` でも同じ名前で渡せる |
 
 ### 3. HTMLフォームの例
 

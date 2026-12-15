@@ -28,6 +28,7 @@ Include the component in your Blade template:
 | `previewId` | string | 'media_preview' | ID of the preview display area |
 | `multiple` | boolean | false | Whether to allow multiple selection |
 | `allowedTypes` | array | ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] | Allowed file types |
+| `initialType` | string\|null | null | Type the selector opens filtered to: `image`, `video` or `document` (PDF, Word and plain text). The type can still be changed in the open selector, so validate the chosen medium when the form is saved. With null, every type is shown. `x-media.picker` takes the same parameter |
 
 ### 3. HTML Form Example
 
