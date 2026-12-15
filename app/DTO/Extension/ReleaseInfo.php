@@ -58,13 +58,34 @@ final readonly class ReleaseInfo implements JsonSerializable
     ) {}
 
     /**
-     * Create from GitHub API release response
+     * Is this tag a version: X.Y.Z, optionally prefixed with "v", with an
+     * optional pre-release and build suffix?
+     *
+     * A release's tag becomes the version that is compared, stored and put
+     * into URLs and the download's file name, so anything else ("latest", a
+     * typo, a name with a slash) is not a release at all (#1243).
+     */
+    public static function isVersionTag(mixed $tag): bool
+    {
+        return is_string($tag)
+            && preg_match('/^[vV]?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/D', $tag) === 1;
+    }
+
+    /**
+     * Create from GitHub API release response.
+     *
+     * Returns null when the release's tag is not a version, so the caller
+     * treats it as no release.
      *
      * @param  array<string, mixed>  $response
      */
-    public static function fromGitHub(array $response, string $slug, string $extensionType = 'plugin'): self
+    public static function fromGitHub(array $response, string $slug, string $extensionType = 'plugin'): ?self
     {
-        $version = ltrim($response['tag_name'] ?? '', 'v');
+        if (! self::isVersionTag($response['tag_name'] ?? null)) {
+            return null;
+        }
+
+        $version = ltrim($response['tag_name'], 'vV');
         $zipAsset = collect($response['assets'] ?? [])->first(
             fn (array $asset) => str_ends_with($asset['name'], '.zip')
         );
