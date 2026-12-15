@@ -727,8 +727,10 @@ Route::prefix($adminUrl)->name('admin.')
                     ->middleware('check.menu.edit:settings.systems.api')
                     ->middleware('recent_auth')->name('api.regenerate-key');
 
-                // Integrated update management (Core / plugin / theme)
-                Route::prefix('updates')->name('updates.')->group(function () {
+                // Integrated update management (Core / plugin / theme).
+                // Super admin only, whatever the menu permission says:
+                // applying an update replaces code on the server (#1242).
+                Route::prefix('updates')->name('updates.')->middleware('role:super_admin')->group(function () {
                     Route::get('/', [Systems\AdminSystemUpdatesController::class, 'index'])
                         ->middleware('check.menu.access:settings.systems.updates')
                         ->name('index');
