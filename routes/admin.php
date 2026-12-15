@@ -847,8 +847,12 @@ Route::prefix($adminUrl)->name('admin.')
                     ->name('info');
             });
 
-            // Logout
-            Route::match(['get', 'post'], '/logout', [AdminLoginController::class, 'destroy'])->name('logout');
+            // Logout. Exempt from the lockdown: ending a session only takes
+            // access away, so a member outside the allowlist must still be
+            // able to do it (#1238).
+            Route::match(['get', 'post'], '/logout', [AdminLoginController::class, 'destroy'])
+                ->withoutMiddleware(\App\Http\Middleware\CheckLockdown::class.':admin')
+                ->name('logout');
 
             // Note: plugin admin panel routes are loaded in PluginServiceProvider::loadPluginRoutes()
             // Not loaded here to allow plugins full control over route names
