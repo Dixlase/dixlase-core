@@ -35,6 +35,7 @@
 
 namespace App\Services\Install;
 
+use App\DTO\Extension\ReleaseInfo;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -244,8 +245,8 @@ class InstallThemeDownloader
 
         if ($response->successful()) {
             $tag = $response->json('tag_name');
-            if (is_string($tag) && $tag !== '') {
-                return "https://github.com/{$repo}/archive/refs/tags/{$tag}.zip";
+            if (ReleaseInfo::isVersionTag($tag)) {
+                return "https://github.com/{$repo}/archive/refs/tags/".rawurlencode($tag).'.zip';
             }
         }
 
