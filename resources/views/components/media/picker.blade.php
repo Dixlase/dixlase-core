@@ -92,7 +92,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         </div>
                     </div>
                 @else
-                    <img src="{{ asset('storage/media/' . $media->path) }}"
+                    <img src="{{ $media->publicUrl() }}"
                          alt="{{ $media->name }}"
                          class="w-64 {{ $aspectClasses }} rounded border border-gray-300 dark:border-gray-600">
                 @endif

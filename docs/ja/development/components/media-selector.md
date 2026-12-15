@@ -178,7 +178,7 @@ public function store(Request $request)
 
 ```blade
 @if($page->featuredImage)
-    <img src="{{ asset('storage/media/' . $page->featuredImage->path) }}" 
+    <img src="{{ $page->featuredImage->publicUrl() }}" 
          alt="{{ $page->featuredImage->alt_text ?? $page->featuredImage->name }}"
          title="{{ $page->featuredImage->caption }}">
     
@@ -191,6 +191,20 @@ public function store(Request $request)
     @endif
 @endif
 ```
+
+拡張機能では、ID から `MediaDTO` として読む。モデルの列に依存しないようにするため。
+
+```php
+use App\Contracts\Repositories\MediaRepositoryInterface;
+
+$media = app(MediaRepositoryInterface::class)->findDto($id);
+
+$media?->url;   // 公開 URL（絶対 URL）
+$media?->alt;   // 代替テキスト。なければ null
+```
+
+`MediaDTO`（`App\DTO\Media\MediaDTO`）が持つのは `id`、`name`、`url`、`alt`、`caption`、`mime`、
+`width`、`height`、`fileSize`。メディアがないとき、削除されているときは、`findDto()` は null を返す。
 
 ## スタイリング
 
@@ -231,7 +245,7 @@ public function store(Request $request)
 <div id="featured_image_preview">
     @if($page->featuredImage)
         <div class="relative inline-block">
-            <img src="{{ asset('storage/media/' . $page->featuredImage->path) }}" 
+            <img src="{{ $page->featuredImage->publicUrl() }}" 
                  alt="{{ $page->featuredImage->name }}" 
                  class="w-32 h-32 object-cover rounded">
             <button type="button" 
