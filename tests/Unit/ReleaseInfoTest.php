@@ -103,6 +103,30 @@ class ReleaseInfoTest extends TestCase
         $this->assertEquals('3.1.4', $info->version);
     }
 
+    /**
+     * A release's tag becomes the version, so a tag that is not one is no
+     * release at all (#1243).
+     */
+    public function test_from_git_hub_refuses_a_tag_that_is_not_a_version(): void
+    {
+        foreach (['latest', 'release-2026', 'v1.2', '1.2.3/x', 'v1.2.3 ', '', null] as $tag) {
+            $this->assertNull(
+                ReleaseInfo::fromGitHub(['tag_name' => $tag, 'assets' => []], 'test'),
+                'Tag '.var_export($tag, true).' must not become a release.'
+            );
+        }
+    }
+
+    public function test_is_version_tag_accepts_semver_with_optional_prefix(): void
+    {
+        foreach (['1.2.3', 'v0.2.21', 'V1.0.0', '1.0.0-beta.1', '1.0.0+build.5', '1.0.0-rc.1+sha.abc'] as $tag) {
+            $this->assertTrue(ReleaseInfo::isVersionTag($tag), "{$tag} is a version.");
+        }
+        foreach (['1.2', 'v1.2.3.4', '1.2.3-', "1.2.3\n", '../1.2.3', 'x1.2.3', 123] as $tag) {
+            $this->assertFalse(ReleaseInfo::isVersionTag($tag), var_export($tag, true).' is not a version.');
+        }
+    }
+
     public function test_to_array(): void
     {
         $info = new ReleaseInfo(

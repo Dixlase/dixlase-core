@@ -727,8 +727,10 @@ Route::prefix($adminUrl)->name('admin.')
                     ->middleware('check.menu.edit:settings.systems.api')
                     ->middleware('recent_auth')->name('api.regenerate-key');
 
-                // Integrated update management (Core / plugin / theme)
-                Route::prefix('updates')->name('updates.')->group(function () {
+                // Integrated update management (Core / plugin / theme).
+                // Super admin only, whatever the menu permission says:
+                // applying an update replaces code on the server (#1242).
+                Route::prefix('updates')->name('updates.')->middleware('role:super_admin')->group(function () {
                     Route::get('/', [Systems\AdminSystemUpdatesController::class, 'index'])
                         ->middleware('check.menu.access:settings.systems.updates')
                         ->name('index');
@@ -847,8 +849,12 @@ Route::prefix($adminUrl)->name('admin.')
                     ->name('info');
             });
 
-            // Logout
-            Route::match(['get', 'post'], '/logout', [AdminLoginController::class, 'destroy'])->name('logout');
+            // Logout. Exempt from the lockdown: ending a session only takes
+            // access away, so a member outside the allowlist must still be
+            // able to do it (#1238).
+            Route::match(['get', 'post'], '/logout', [AdminLoginController::class, 'destroy'])
+                ->withoutMiddleware(\App\Http\Middleware\CheckLockdown::class.':admin')
+                ->name('logout');
 
             // Note: plugin admin panel routes are loaded in PluginServiceProvider::loadPluginRoutes()
             // Not loaded here to allow plugins full control over route names
