@@ -37,6 +37,7 @@
 
 namespace App\Contracts\Repositories;
 
+use App\DTO\Media\MediaDTO;
 use App\Models\Media;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
@@ -50,6 +51,12 @@ interface MediaRepositoryInterface
      * Get media by ID
      */
     public function find(int $id): ?Media;
+
+    /**
+     * Get media by ID as a DTO: its URL, alternative text and dimensions,
+     * without depending on the model's columns
+     */
+    public function findDto(int $id): ?MediaDTO;
 
     /**
      * Get media by ID with relations

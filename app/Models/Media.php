@@ -107,6 +107,28 @@ class Media extends Model
         );
     }
 
+    /**
+     * Path of the file on the media disk
+     *
+     * The `path` column holds either the file name alone or the path
+     * including the media directory.
+     */
+    public function storedPath(): string
+    {
+        $mediaPath = (string) config('admin.files.mediaPath', 'media');
+        $path = (string) $this->getAttribute('path');
+
+        return str_starts_with($path, $mediaPath.'/') ? $path : $mediaPath.'/'.$path;
+    }
+
+    /**
+     * Absolute public URL of the file
+     */
+    public function publicUrl(): string
+    {
+        return asset('storage/'.$this->storedPath());
+    }
+
     public function member()
     {
         return $this->belongsTo(Member::class, 'uploaded_by');
