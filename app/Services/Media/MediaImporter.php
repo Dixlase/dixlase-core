@@ -123,7 +123,7 @@ class MediaImporter
      */
     public static function urlOf(Media $media): string
     {
-        return asset('storage/'.self::storedPath($media));
+        return $media->publicUrl();
     }
 
     /**
@@ -160,7 +160,7 @@ class MediaImporter
         $disk = Storage::disk(config('admin.files.storageDisk'));
 
         foreach (Media::where('file_size', $size)->orderBy('id')->cursor() as $media) {
-            $stored = self::storedPath($media);
+            $stored = $media->storedPath();
             if (! $disk->exists($stored)) {
                 continue;
             }
@@ -171,18 +171,5 @@ class MediaImporter
         }
 
         return null;
-    }
-
-    /**
-     * Path of the stored file on the media disk; the column holds either the
-     * file name alone or the path including the media directory
-     */
-    private static function storedPath(Media $media): string
-    {
-        $mediaPath = (string) config('admin.files.mediaPath', 'media');
-
-        $path = (string) $media->getAttribute('path');
-
-        return str_starts_with($path, $mediaPath.'/') ? $path : $mediaPath.'/'.$path;
     }
 }

@@ -39,6 +39,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     'previewId' => 'media_preview',
     'multiple' => false,
     'allowedTypes' => ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml'],
+    // The type the filter starts on: 'image', 'video' or 'document'. The
+    // member can still change it. Anything else starts on every type.
+    'initialType' => null,
     // Ignored: the selector uploads in place now; kept for existing callers
     'confirmUploadNavigation' => false,
 ])
@@ -56,6 +59,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 <div id="{{ $id }}" 
      class="fixed inset-0 z-50 hidden overflow-y-auto bg-gray-900/50 dark:bg-gray-900/70"
      data-api-url="{{ route('admin.media.api') }}"
+     data-initial-type="{{ in_array($initialType, ['image', 'video', 'document'], true) ? $initialType : '' }}"
      data-tags-url="{{ route('admin.media.tags.list') }}"
      data-all-tags-label="{{ __('components/media-selector.all_tags') }}"
      data-error-message="{{ __('common.error_loading_media') }}"

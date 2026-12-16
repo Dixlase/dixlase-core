@@ -254,6 +254,33 @@ class LockdownFeatureTest extends TestCase
         $response->assertStatus(503);
     }
 
+    /**
+     * Signing out only takes access away, so the lockdown must not keep a
+     * member outside the allowlist signed in (#1238).
+     */
+    public function test_non_allowed_member_can_sign_out_during_lockdown(): void
+    {
+        foreach ([LockdownStatus::TYPE_ADMIN, LockdownStatus::TYPE_FULL] as $type) {
+            $allowedMember = Member::factory()->create(['role' => MemberRole::ADMIN]);
+            $blockedMember = Member::factory()->create(['role' => MemberRole::ADMIN]);
+
+            LockdownService::activate(
+                type: $type,
+                reason: 'Security incident',
+                allowedMembers: [$allowedMember->id]
+            );
+
+            $response = $this->actingAs($blockedMember, 'member')->post(route('admin.logout'));
+
+            $this->assertNotSame(503, $response->getStatusCode(), "Logout must not be blocked by the {$type} lockdown.");
+            $response->assertRedirect();
+            $this->assertGuest('member');
+
+            LockdownService::deactivateAll();
+            LockdownService::clearCache();
+        }
+    }
+
     // ========================================
     // タイプ別ロックダウンテスト
     // ========================================
