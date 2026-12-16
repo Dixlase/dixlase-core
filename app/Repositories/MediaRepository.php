@@ -50,21 +50,6 @@ use Illuminate\Database\Eloquent\Collection;
 class MediaRepository implements MediaRepositoryInterface
 {
     /**
-     * MIME types the "document" type filter stands for.
-     *
-     * The other filter values (image, video, audio) are MIME prefixes, but
-     * no document MIME type starts with "document". These are the types of
-     * the extensions MediaSecurityService files under "document"
-     * (pdf, doc, docx, txt).
-     */
-    private const DOCUMENT_MIME_TYPES = [
-        'application/pdf',
-        'application/msword',
-        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        'text/plain',
-    ];
-
-    /**
      * {@inheritDoc}
      */
     public function find(int $id): ?Media
@@ -338,7 +323,7 @@ class MediaRepository implements MediaRepositoryInterface
     private function applyTypeFilter(Builder $query, string $type): void
     {
         if ($type === 'document') {
-            $query->whereIn('type', self::DOCUMENT_MIME_TYPES);
+            $query->whereIn('type', Media::DOCUMENT_MIME_TYPES);
 
             return;
         }

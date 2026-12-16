@@ -86,6 +86,20 @@ final readonly class MediaDTO implements JsonSerializable
     }
 
     /**
+     * `image`, `video` or `document`, as the media selector's type filter
+     * names them; null for any other file
+     */
+    public function kind(): ?string
+    {
+        return match (true) {
+            str_starts_with($this->mime, 'image/') => 'image',
+            str_starts_with($this->mime, 'video/') => 'video',
+            in_array($this->mime, Media::DOCUMENT_MIME_TYPES, true) => 'document',
+            default => null,
+        };
+    }
+
+    /**
      * @return array{id: int, name: string, url: string, alt: string|null, caption: string|null, mime: string, width: int|null, height: int|null, file_size: int|null}
      */
     public function toArray(): array

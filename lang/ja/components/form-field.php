@@ -43,6 +43,22 @@ return [
         'date' => '日付',
         'datetime' => '日時',
         'url' => 'URL',
+        'image' => '画像',
+        'video' => '動画',
+        'document' => '文書',
+    ],
+    'media' => [
+        'choose' => [
+            'image' => '画像を選ぶ',
+            'video' => '動画を選ぶ',
+            'document' => '文書を選ぶ',
+        ],
+        'not_found' => 'このメディアはもうありません。選び直してください。',
+        'wrong_kind' => [
+            'image' => '画像を選んでください。',
+            'video' => '動画を選んでください。',
+            'document' => '文書（PDF、Word、テキスト）を選んでください。',
+        ],
     ],
     'select_placeholder' => '選んでください',
 ];
