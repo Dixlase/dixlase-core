@@ -545,7 +545,7 @@ class AdminPluginsSettingsController extends AdminLoggedInController
 
             $pluginPath = base_path('plugins/'.$uninstalledPlugin['directory']);
             $uninstalledPlugin['csp_diagnostic'] = $cspDiagnosticService->diagnosePlugin($pluginPath);
-            $uninstalledPlugin['csp_compatibility'] = $cspLoader->getCspCompatibility('plugin', $uninstalledPlugin['slug']);
+            $uninstalledPlugin['csp_compatibility'] = $cspLoader->getCspCompatibility('plugin', $uninstalledPlugin['slug'], $uninstalledPlugin['directory'] ?? null);
 
             $card = ExtensionCardPresenter::forPlugin($uninstalledPlugin);
             $rawData = $uninstalledPlugin;
@@ -566,7 +566,7 @@ class AdminPluginsSettingsController extends AdminLoggedInController
 
             $pluginPath = base_path('plugins/'.$plugin->directory);
             $plugin->csp_diagnostic = $cspDiagnosticService->diagnosePlugin($pluginPath);
-            $plugin->csp_compatibility = $cspLoader->getCspCompatibility('plugin', $plugin->slug);
+            $plugin->csp_compatibility = $cspLoader->getCspCompatibility('plugin', $plugin->slug, $plugin->directory);
 
             $card = ExtensionCardPresenter::forPlugin($plugin);
             $rawData = $this->loadPluginJson($plugin->directory);
