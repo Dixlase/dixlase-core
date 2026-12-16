@@ -462,12 +462,10 @@ The real `csp` manifest block uses a different shape (see the [CSP Guide](../../
   },
 
   "csp": {
-    "requires_inline_js": false,
-    "requires_inline_css": false,
-    "external_scripts": [],
-    "external_styles": [
-      "https://fonts.googleapis.com"
-    ]
+    "external_domains": {
+      "styles": ["https://fonts.googleapis.com"],
+      "fonts": ["https://fonts.gstatic.com"]
+    }
   }
 }
 ```
@@ -508,14 +506,49 @@ The real `csp` manifest block uses a different shape (see the [CSP Guide](../../
 | `publisher_id` | Publisher ID |
 | `website` | Publisher website |
 
-#### csp (keys shown above, not read)
+#### csp
 
-| Field | Description |
-|-------|-------------|
-| `requires_inline_js` | Whether inline JS is required |
-| `requires_inline_css` | Whether inline CSS is required |
-| `external_scripts` | External script URLs |
-| `external_styles` | External stylesheet URLs |
+The `csp` section declares the external sources the extension needs. Core reads
+`csp.external_domains`: each key is a source type, and its value is a list of sources
+added to the matching directive of the site's Content Security Policy
+(`App\Services\Csp\CspExtensionLoader`). The same applies to `theme.json`.
+
+| Key in `external_domains` | CSP directive |
+|---------------------------|---------------|
+| `scripts` | `script-src` |
+| `styles` | `style-src` |
+| `fonts` | `font-src` |
+| `images` | `img-src` |
+| `connect` | `connect-src` |
+| `media` | `media-src` |
+| `frames` | `frame-src` |
+| `workers` | `worker-src` |
+
+- Any other key, and any value that is not a list, is ignored.
+- A bare host such as `cdn.example.com` is read as `https://cdn.example.com`. Other
+  values are passed on as written.
+- Every value then goes through the checks in
+  [Accepted CSP source values](#accepted-csp-source-values) below.
+- For compatibility, the same type keys are also read directly under `csp`
+  (`"csp": {"fonts": [...]}`). Prefer `external_domains` in new manifests; when both
+  forms are present, their values are combined.
+- `external_scripts`, `external_styles`, `connect_src`, `requires_inline_js` and
+  `requires_inline_css` are **not read**. Older versions of this page showed them; a
+  manifest that still uses them adds nothing to the policy. Move their values under
+  `external_domains` (`external_scripts` → `scripts`, `external_styles` → `styles`,
+  `connect_src` → `connect`). Whether an extension needs inline JS or CSS is not
+  declared: core's CSP scan detects it from the extension's Blade templates.
+
+Example from the bundled OnePage theme's `theme.json`:
+
+```json
+"csp": {
+  "external_domains": {
+    "fonts": ["https://fonts.bunny.net"],
+    "styles": ["https://fonts.bunny.net"]
+  }
+}
+```
 
 #### Accepted CSP source values
 
