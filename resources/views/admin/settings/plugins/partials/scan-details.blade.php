@@ -50,7 +50,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             <span class="text-sm font-medium text-gray-900 dark:text-white ml-1">{{ $card['operationStatus']['label'] }}</span>
         </div>
         <p class="text-xs text-gray-600 dark:text-gray-400 mt-2">
-            {{ __('admin/settings/plugins/index.operation_status_description.'.$opStatus) }}
+            {{ __('admin/settings/plugins/index.operation_status_description.'.($card['operationStatus']['key'] ?? $opStatus)) }}
         </p>
     </div>
 

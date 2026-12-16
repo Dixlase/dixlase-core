@@ -177,6 +177,7 @@ return [
     'operation_status' => [
         'ok' => 'Fully Operational',
         'caution' => 'Caution',
+        'csp_caution' => 'Caution: CSP Mode',
         'blocked' => 'Blocked',
         'unknown' => 'Unknown',
     ],
@@ -186,7 +187,8 @@ return [
     'operation_status_description' => [
         'ok' => 'This theme runs without restrictions under the current security settings.',
         'caution' => 'This theme runs, but has issues worth reviewing (unverified permissions, missing signature, and so on).',
-        'blocked' => 'This theme cannot run under the current security settings. Lower the security preset or CSP mode, or resolve the reported issues.',
+        'csp_caution' => 'This theme may not work correctly under the current CSP mode. It can still be activated; if it misbehaves, lower the CSP mode.',
+        'blocked' => 'This theme cannot be activated under the current extension security settings: a verified signature is required, or its health status is above the allowed level. Change the extension security settings, or resolve the reported issues.',
         'unknown' => 'Operation status has not been determined yet. Run a scan to evaluate it.',
     ],
 
