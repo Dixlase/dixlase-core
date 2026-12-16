@@ -63,9 +63,7 @@ class FrontController extends Controller
     {
         try {
             // Get active theme
-            $activeThemeId = DB::table('theme_settings')
-                ->where('key', 'enabled_theme_id')
-                ->value('value');
+            $activeThemeId = app(\App\Services\Theme\EnabledThemeLookup::class)->currentId();
 
             if (! $activeThemeId) {
                 $this->viewParams['themeSettings'] = (object) [];

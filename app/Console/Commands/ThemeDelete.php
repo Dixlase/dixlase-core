@@ -126,7 +126,7 @@ class ThemeDelete extends Command
             }
 
             // If theme is active (just in case)
-            if ($theme->isEnabled()) {
+            if ($theme->isEnabledOnAnySite()) {
                 $this->error(__('admin/command/theme-delete.still_enabled', ['themeName' => $theme->name]));
                 $this->warn(__('admin/command/theme-delete.disable_first'));
 

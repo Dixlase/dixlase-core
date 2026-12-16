@@ -37,10 +37,10 @@ namespace App\Console\Commands;
 
 use App\Models\Plugin;
 use App\Models\Theme;
+use App\Services\Theme\EnabledThemeLookup;
 use App\Support\RelativeSymlink;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 
 class MakeLinkAssets extends Command
@@ -68,14 +68,10 @@ class MakeLinkAssets extends Command
             }
         }
 
-        // Assets of enabled themes
-        $themeSetting = DB::table('theme_settings')
-            ->where('key', 'enabled_theme_id')
-            ->first();
-        $activeThemeId = $themeSetting ? (int) $themeSetting->value : null;
-        $theme = $activeThemeId ? Theme::find($activeThemeId) : null;
+        // Assets of the themes enabled on any site
+        $themes = Theme::whereIn('id', app(EnabledThemeLookup::class)->idsOnAnySite())->get();
 
-        if ($theme) {
+        foreach ($themes as $theme) {
             try {
                 Artisan::call('dls:theme:symlink', [
                     'action' => 'create',
@@ -85,7 +81,9 @@ class MakeLinkAssets extends Command
             } catch (\Exception $e) {
                 $this->error("Failed to create link for theme {$theme->name}: {$e->getMessage()}");
             }
-        } else {
+        }
+
+        if ($themes->isEmpty()) {
             $this->error('Enabled theme not found.');
         }
 

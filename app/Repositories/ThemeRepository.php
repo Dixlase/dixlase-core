@@ -37,7 +37,7 @@ namespace App\Repositories;
 
 use App\Contracts\Repositories\ThemeRepositoryInterface;
 use App\Models\Theme;
-use Illuminate\Support\Facades\DB;
+use App\Services\Theme\EnabledThemeLookup;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -59,11 +59,7 @@ class ThemeRepository implements ThemeRepositoryInterface
             return 1;
         }
 
-        $themeSetting = DB::table('theme_settings')
-            ->where('key', 'enabled_theme_id')
-            ->first();
-
-        return $themeSetting ? (int) $themeSetting->value : 1;
+        return app(EnabledThemeLookup::class)->currentId() ?? 1;
     }
 
     /**

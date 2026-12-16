@@ -109,9 +109,7 @@ class CspExtensionLoader
     {
         try {
             // Get the currently active theme
-            $activeThemeId = \DB::table('theme_settings')
-                ->where('key', 'enabled_theme_id')
-                ->value('value');
+            $activeThemeId = app(\App\Services\Theme\EnabledThemeLookup::class)->currentId();
 
             if ($activeThemeId) {
                 $theme = Theme::find($activeThemeId);

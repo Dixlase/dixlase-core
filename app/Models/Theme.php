@@ -39,6 +39,7 @@ namespace App\Models;
 
 use App\Models\Traits\ReadsExtensionManifest;
 use App\Models\Traits\ResolvesExtensionDirectory;
+use App\Services\Theme\EnabledThemeLookup;
 use App\Support\ExtensionDirectories;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -169,16 +170,21 @@ class Theme extends Model
     }
 
     /**
-     * Check if the theme is activated
+     * Check if the theme is activated on the current site
+     *
+     * To decide whether the theme may be removed, use isEnabledOnAnySite().
      */
     public function isEnabled(): bool
     {
-        $themeSetting = \DB::table('theme_settings')
-            ->where('key', 'enabled_theme_id')
-            ->first();
-        $enabledThemeId = $themeSetting ? (int) $themeSetting->value : null;
+        return (int) $this->id === app(EnabledThemeLookup::class)->currentId();
+    }
 
-        return $enabledThemeId && $this->id == $enabledThemeId;
+    /**
+     * Check if any site uses the theme
+     */
+    public function isEnabledOnAnySite(): bool
+    {
+        return in_array((int) $this->id, app(EnabledThemeLookup::class)->idsOnAnySite(), true);
     }
 
     /**

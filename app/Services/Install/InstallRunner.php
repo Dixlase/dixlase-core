@@ -335,14 +335,12 @@ class InstallRunner
 
         // Create symbolic link for active theme
         Log::channel('install')->info(__('http/controllers/install/install_confirm_controller.theme_symlink_creation_started'));
-        $themeSetting = DB::table('theme_settings')
-            ->where('key', 'enabled_theme_id')
-            ->first();
+        $activeThemeId = app(\App\Services\Theme\EnabledThemeLookup::class)->currentId();
 
         $activeTheme = null;
-        if ($themeSetting && $themeSetting->value) {
+        if ($activeThemeId !== null) {
             $activeTheme = DB::table('themes')
-                ->where('id', $themeSetting->value)
+                ->where('id', $activeThemeId)
                 ->select('directory')
                 ->first();
         }
