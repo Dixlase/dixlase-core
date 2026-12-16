@@ -128,6 +128,13 @@ class AppServiceProvider extends ServiceProvider
         // TwoFactorAuthenticatable trait, only the HTTP surface is dropped.
         Fortify::ignoreRoutes();
 
+        // One registry per application: extensions fill it in boot(), the
+        // theme's <x-front-region> reads it while a front page renders.
+        $this->app->singleton(
+            \App\Contracts\Front\FrontRegionRegistry::class,
+            \App\Services\Front\FrontRegions::class,
+        );
+
         // Register plugin permission service as singleton
         $this->app->singleton(PluginPermissionService::class, function ($app) {
             return new PluginPermissionService();
