@@ -56,6 +56,7 @@ use App\Services\Extension\ExtensionRescanService;
 use App\Services\Extension\ExtensionScanPolicy;
 use App\Services\Extension\ExtensionSourceSidecar;
 use App\Services\Extension\ExtensionSourceSnapshot;
+use App\Services\Theme\EnabledThemeLookup;
 use App\Services\Theme\ThemeHealthScorer;
 use App\Services\Theme\ThemePermissionService;
 use App\Support\ComposerLocalManifest;
@@ -82,10 +83,7 @@ class AdminThemesSettingsController extends AdminLoggedInController
         $themes = Theme::all();
 
         // Get currently active theme
-        $themeSetting = DB::table('theme_settings')
-            ->where('key', 'enabled_theme_id')
-            ->first();
-        $activeThemeId = $themeSetting ? (int) $themeSetting->value : null;
+        $activeThemeId = app(EnabledThemeLookup::class)->currentId();
 
         // Permission service and health scorer (for file change detection)
         $permissionService = app(ThemePermissionService::class);
@@ -233,8 +231,7 @@ class AdminThemesSettingsController extends AdminLoggedInController
             $theme->csp_diagnostic = null;
 
             // Active theme highlight on the card
-            $themeSetting = DB::table('theme_settings')->where('key', 'enabled_theme_id')->first();
-            $activeThemeId = $themeSetting ? (int) $themeSetting->value : null;
+            $activeThemeId = app(EnabledThemeLookup::class)->currentId();
 
             $card = ExtensionCardPresenter::forTheme($theme, $activeThemeId);
             $rawData = $this->loadThemeJsonForShow($theme->directory);
@@ -730,13 +727,9 @@ class AdminThemesSettingsController extends AdminLoggedInController
             return back()->with('error', __('http/controllers/admin/settings/admin_themes_settings_controller.default_theme_cannot_uninstall'));
         }
 
-        // Active theme cannot be uninstalled
-        $themeSetting = DB::table('theme_settings')
-            ->where('key', 'enabled_theme_id')
-            ->first();
-        $activeThemeId = $themeSetting ? (int) $themeSetting->value : null;
-
-        if ($activeThemeId && $theme->id == $activeThemeId) {
+        // A theme that any site uses cannot be uninstalled. The command below
+        // runs with --force, which skips its own check.
+        if ($theme->isEnabledOnAnySite()) {
             return back()->with('error', __('http/controllers/admin/settings/admin_themes_settings_controller.active_theme_cannot_uninstall'));
         }
 

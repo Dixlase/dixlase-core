@@ -87,7 +87,7 @@ class ThemeUninstall extends Command
         }
 
         // Check if theme is enabled (unless --force is specified)
-        if ($theme->isEnabled() && ! $this->option('force')) {
+        if ($theme->isEnabledOnAnySite() && ! $this->option('force')) {
             $this->error(__('admin/command/theme-uninstall.cannot_uninstall_enabled', ['themeName' => $theme->name]));
             $this->warn(__('admin/command/theme-uninstall.disable_first'));
 

@@ -38,6 +38,7 @@ namespace App\Providers;
 use App\Contracts\Admin\AdminNavigationManagerInterface;
 use App\Models\Theme;
 use App\Services\Extension\ExtensionCompatibilityChecker;
+use App\Services\Theme\EnabledThemeLookup;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -72,17 +73,15 @@ class ThemeServiceProvider extends ServiceProvider
             }
 
             // Get the active theme from theme_settings
-            $themeSetting = \DB::table('theme_settings')
-                ->where('key', 'enabled_theme_id')
-                ->first();
+            $activeThemeId = $this->app->make(EnabledThemeLookup::class)->currentId();
 
-            if (! $themeSetting || ! $themeSetting->value) {
+            if ($activeThemeId === null) {
                 Log::warning('No active theme configured in theme_settings');
 
                 return;
             }
 
-            $activeTheme = Theme::find($themeSetting->value);
+            $activeTheme = Theme::find($activeThemeId);
 
             if ($activeTheme) {
                 $themePath = base_path("themes/{$activeTheme->directory}");
@@ -261,15 +260,13 @@ class ThemeServiceProvider extends ServiceProvider
         }
 
         // Get the active theme
-        $themeSetting = \DB::table('theme_settings')
-            ->where('key', 'enabled_theme_id')
-            ->first();
+        $activeThemeId = $this->app->make(EnabledThemeLookup::class)->currentId();
 
-        if (! $themeSetting || ! $themeSetting->value) {
+        if ($activeThemeId === null) {
             return;
         }
 
-        $activeTheme = Theme::find($themeSetting->value);
+        $activeTheme = Theme::find($activeThemeId);
         if (! $activeTheme) {
             return;
         }

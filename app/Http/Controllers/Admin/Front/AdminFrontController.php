@@ -359,9 +359,7 @@ class AdminFrontController extends AdminLoggedInController
     protected function loadThemeSettingsForPreview(): object
     {
         try {
-            $activeThemeId = \Illuminate\Support\Facades\DB::table('theme_settings')
-                ->where('key', 'enabled_theme_id')
-                ->value('value');
+            $activeThemeId = app(\App\Services\Theme\EnabledThemeLookup::class)->currentId();
 
             if (! $activeThemeId) {
                 return (object) [];

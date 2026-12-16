@@ -66,15 +66,9 @@ class ThemeHelper
             }
 
             // Get the active theme ID from the theme_settings table
-            $themeSetting = \DB::table('theme_settings')
-                ->where('key', 'enabled_theme_id')
-                ->first();
+            $activeThemeId = app(\App\Services\Theme\EnabledThemeLookup::class)->currentId();
 
-            if (! $themeSetting || ! $themeSetting->value) {
-                return null;
-            }
-
-            return Theme::find((int) $themeSetting->value);
+            return $activeThemeId === null ? null : Theme::find($activeThemeId);
         } catch (\Exception $e) {
             Log::error('ThemeHelper: Failed to get active theme', [
                 'error' => $e->getMessage(),

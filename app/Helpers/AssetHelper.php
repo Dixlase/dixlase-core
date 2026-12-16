@@ -203,26 +203,15 @@ if (! function_exists('get_active_theme_directory')) {
      */
     function get_active_theme_directory(): string
     {
-        static $themeDirectory = null;
+        // Not kept in a static: the answer depends on the current site.
+        try {
+            $activeThemeId = app(\App\Services\Theme\EnabledThemeLookup::class)->currentId();
+            $activeTheme = $activeThemeId === null ? null : \App\Models\Theme::find($activeThemeId);
 
-        if ($themeDirectory === null) {
-            try {
-                $themeSetting = DB::table('theme_settings')
-                    ->where('key', 'enabled_theme_id')
-                    ->first();
-
-                if ($themeSetting && $themeSetting->value) {
-                    $activeTheme = \App\Models\Theme::find((int) $themeSetting->value);
-                    $themeDirectory = $activeTheme ? $activeTheme->directory : 'DixlaseOnePage';
-                } else {
-                    $themeDirectory = 'DixlaseOnePage';
-                }
-            } catch (\Exception $e) {
-                $themeDirectory = 'DixlaseOnePage';
-            }
+            return $activeTheme ? $activeTheme->directory : 'DixlaseOnePage';
+        } catch (\Exception $e) {
+            return 'DixlaseOnePage';
         }
-
-        return $themeDirectory;
     }
 }
 
