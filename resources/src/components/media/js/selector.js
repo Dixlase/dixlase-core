@@ -126,7 +126,8 @@ window.openMediaSelector = function (modalId, inputId, previewId, multiple = fal
         aspectRatio: aspectRatio,
         currentPage: 1,
         search: '',
-        type: '',
+        // The type the caller asked to start on (the initialType prop)
+        type: modal.dataset.initialType || '',
         tag: '',
         requestId: 0,
         searchTimer: null
@@ -146,9 +147,9 @@ window.openMediaSelector = function (modalId, inputId, previewId, multiple = fal
 };
 
 /**
- * Wire the search box and the type filter, and clear what the last
- * opening left in them. Typing waits for a pause before it asks the
- * server; either change starts again from page 1.
+ * Wire the search box and the type filter, and put them back to where an
+ * opening starts: no search, and the type the state holds. Typing waits for
+ * a pause before it asks the server; either change starts again from page 1.
  */
 function bindSelectorFilters(modalId) {
     const search = document.getElementById(`${modalId}-search`);
@@ -168,7 +169,7 @@ function bindSelectorFilters(modalId) {
     }
 
     if (typeFilter) {
-        typeFilter.value = '';
+        typeFilter.value = window.mediaSelectorData[modalId].type;
         typeFilter.onchange = function () {
             const state = window.mediaSelectorData[modalId];
             if (!state) return;

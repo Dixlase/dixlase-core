@@ -48,6 +48,7 @@ use App\Services\Core\CoreIntegrityVerifier;
 use App\Services\Core\PublicAssetRelinker;
 use App\Services\Csp\CspComplianceScanner;
 use App\Services\Site\SettingResolver;
+use App\Services\Tailwind\PluginSourceAggregator;
 use App\Services\Theme\ThemePermissionService;
 use App\Services\ThemeMigrator;
 use App\Support\Install\EnvFile;
@@ -250,11 +251,6 @@ class InstallRunner
             Log::channel('install')->info(__('http/controllers/install/install_confirm_controller.migration_completed_data_preserved'));
         }
 
-        // Generate the Tailwind plugin-source aggregator so themes' tailwind.css
-        // @import targets exist before the asset build pipeline runs.
-        // Safe to call when no plugins are installed yet — emits an empty stub.
-        Artisan::call('dls:tailwind:regenerate-plugin-sources');
-
         // Re-establish DB connection (to correctly apply table prefix)
         DB::purge();
         DB::reconnect();
@@ -365,19 +361,7 @@ class InstallRunner
             Log::channel('install')->warning(__('http/controllers/install/install_confirm_controller.no_active_theme_symlink_not_created'));
         }
 
-        // Generate the Tailwind plugin-source aggregator. The default
-        // theme imports the resulting file during its Vite build, so
-        // it must exist (possibly empty) after the very first install
-        // to keep `npm run build` working before any plugin is
-        // enabled.
-        try {
-            $aggregatorResult = app(\App\Services\Tailwind\PluginSourceAggregator::class)->regenerate();
-            Log::channel('install')->info('Tailwind plugin-source aggregator generated', $aggregatorResult);
-        } catch (\Throwable $e) {
-            Log::channel('install')->error('Failed to generate Tailwind plugin-source aggregator', [
-                'error' => $e->getMessage(),
-            ]);
-        }
+        $this->generateTailwindPluginSources();
 
         // Generate file integrity baseline
         Log::channel('install')->info(__('http/controllers/install/install_confirm_controller.file_integrity_baseline_started'));
@@ -431,6 +415,30 @@ class InstallRunner
             Log::channel('install')->warning(__('http/controllers/install/install_confirm_controller.composer_autoload_sync_failed', [
                 'command' => ComposerLocalHelper::RECOVERY_COMMAND,
             ]));
+        }
+    }
+
+    /**
+     * Generate the Tailwind plugin-source aggregator.
+     *
+     * The default theme imports the resulting file during its Vite build,
+     * so it should exist (possibly empty) after the very first install to
+     * keep `npm run build` working before any plugin is enabled.
+     *
+     * Nothing in the installation itself reads it, so a source tree the web
+     * server cannot write to must not abort the run: at that point the
+     * tables exist but the settings and the administrator may not (#1246).
+     */
+    protected function generateTailwindPluginSources(): void
+    {
+        try {
+            $result = app(PluginSourceAggregator::class)->regenerate();
+            Log::channel('install')->info('Tailwind plugin-source aggregator generated', $result);
+        } catch (\Throwable $e) {
+            Log::channel('install')->warning('Could not generate the Tailwind plugin-source file; the installation continues. Make the directory writable and run `php artisan dls:tailwind:regenerate-plugin-sources` before building assets.', [
+                'directory' => dirname(base_path(PluginSourceAggregator::OUTPUT_PATH)),
+                'error' => $e->getMessage(),
+            ]);
         }
     }
 

@@ -45,6 +45,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Route;
 
 class AdminDashboardController extends AdminLoggedInController
 {
@@ -90,9 +91,22 @@ class AdminDashboardController extends AdminLoggedInController
         // Prepare data for getting started card
         if (! $user->getting_started_dismissed) {
             $visited = $user->getting_started_visited ?? [];
+            // A step is offered only when this member can open its screen,
+            // checked against the menu key the route is gated on (#1233).
+            // The card is complete once every offered step is visited.
+            $themeSettingsKey = Route::has('admin.settings.themes.settings')
+                ? 'settings.themes.settings'
+                : 'settings.themes.index';
+            $steps = [
+                'two_fa' => true,
+                'plugins' => AdminHelper::canAccessMenu('settings.plugins'),
+                'theme' => AdminHelper::canAccessMenu($themeSettingsKey),
+                'front' => AdminHelper::canAccessMenu('front'),
+            ];
             $this->viewParams['gettingStarted'] = [
                 'visited' => $visited,
-                'allCompleted' => count(array_intersect(['two_fa', 'plugins', 'theme', 'front'], $visited)) >= 4,
+                'steps' => $steps,
+                'allCompleted' => array_diff(array_keys(array_filter($steps)), $visited) === [],
             ];
         }
 
@@ -123,6 +137,11 @@ class AdminDashboardController extends AdminLoggedInController
             ? DashboardPresenter::recentActivity()
             : null;
         $this->viewParams['isAdvancedMode'] = $isAdvancedMode;
+        // The update notice and the extension overview link to screens of
+        // their own; a role that cannot open one is not offered the link
+        // (#1233).
+        $this->viewParams['canOpenUpdates'] = AdminHelper::canAccessMenu('settings.systems.updates');
+        $this->viewParams['canOpenPlugins'] = AdminHelper::canAccessMenu('settings.plugins');
 
         return view('admin::dashboard', $this->viewParams);
     }

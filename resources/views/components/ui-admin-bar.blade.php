@@ -199,7 +199,13 @@ still wins.
                     }
                     $envTooltip = __('components/ui-admin-bar.env_tooltip', ['env' => $envLabel]);
                     $debugEnabled = (bool) config('app.debug');
+                    // The badge links to the environment settings only for a
+                    // role that can open them; otherwise it is a plain label
+                    // (#1233).
+                    $envRole = $signedInMember?->getMemberRole();
                     $envHref = Route::has('admin.settings.security.environment')
+                        && $envRole !== null
+                        && \App\Services\PermissionRegistry::canAccess('settings.security.environment', $envRole)
                         ? route('admin.settings.security.environment')
                         : null;
                 @endphp

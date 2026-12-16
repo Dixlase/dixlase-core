@@ -377,7 +377,7 @@ class ExtensionSourceManager
                 'https://github.com/%s/%s/releases/tag/%s',
                 $this->resolveSourceOwner($sourceId),
                 $this->resolveCoreRepo($sourceId),
-                $tagName
+                rawurlencode((string) $tagName)
             )
             : null;
 

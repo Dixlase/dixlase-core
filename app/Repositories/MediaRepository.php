@@ -36,6 +36,7 @@
 namespace App\Repositories;
 
 use App\Contracts\Repositories\MediaRepositoryInterface;
+use App\DTO\Media\MediaDTO;
 use App\Models\Media;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -69,6 +70,16 @@ class MediaRepository implements MediaRepositoryInterface
     public function find(int $id): ?Media
     {
         return Media::find($id);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function findDto(int $id): ?MediaDTO
+    {
+        $media = $this->find($id);
+
+        return $media === null ? null : MediaDTO::fromModel($media);
     }
 
     /**

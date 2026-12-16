@@ -238,6 +238,9 @@ class MemberSecurityAuditTest extends TestCase
     public function test_sending_yourself_a_verification_email_is_recorded(): void
     {
         $this->markMailServerTested();
+        // Only an unverified account may send itself one (#1230): clearing a
+        // verification you still hold would lock you out.
+        $this->staff->forceFill(['email_verified_at' => null])->save();
 
         $this->actingAs($this->staff, 'member')
             ->postJson(route('admin.members.send-verification-email', $this->staff))
