@@ -188,6 +188,36 @@ class GitHubSourceProviderTest extends TestCase
         $this->assertStringContainsString('test-plugin-1.5.0.zip', $release->downloadUrl);
     }
 
+    /**
+     * A Release whose tag is not a version is skipped; the tag-only path and
+     * the default branch are what remain (#1243).
+     */
+    public function test_a_release_whose_tag_is_not_a_version_is_skipped(): void
+    {
+        Http::fake([
+            'api.github.com/repos/TestOrg/plugin-dixlase-odd/releases/latest' => Http::response([
+                'tag_name' => 'latest',
+                'assets' => [],
+            ]),
+            'api.github.com/repos/TestOrg/plugin-dixlase-odd/tags*' => Http::response([]),
+            'api.github.com/repos/TestOrg/plugin-dixlase-odd' => Http::response([], 404),
+        ]);
+
+        $this->assertNull($this->provider->getLatestRelease('dixlase-odd'));
+    }
+
+    /**
+     * The download's file name never carries anything a version cannot hold.
+     */
+    public function test_the_archive_file_name_keeps_only_version_characters(): void
+    {
+        $method = new \ReflectionMethod($this->provider, 'archiveFileName');
+
+        $this->assertSame('core-1.2.3-beta.1.zip', $method->invoke($this->provider, 'core', '1.2.3-beta.1'));
+        $this->assertSame('demo-.._x.zip', $method->invoke($this->provider, 'demo', '../x'));
+        $this->assertStringNotContainsString('/', $method->invoke($this->provider, 'demo', 'a/b\\c'));
+    }
+
     public function test_get_latest_release_returns_null_on_404(): void
     {
         Http::fake([

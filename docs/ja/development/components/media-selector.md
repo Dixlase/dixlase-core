@@ -28,6 +28,7 @@ Bladeテンプレートでコンポーネントをインクルードします：
 | `previewId` | string | 'media_preview' | プレビュー表示エリアのID |
 | `multiple` | boolean | false | 複数選択を許可するか |
 | `allowedTypes` | array | ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] | 許可するファイルタイプ |
+| `initialType` | string\|null | null | 選択画面を開いたときに絞っておく種類。`image`、`video`、`document`（PDF、Word、テキスト）。開いたあとに種類を変えられるので、選ばれたメディアはフォームの保存時に検証する。null ならすべての種類が出る。`x-media.picker` でも同じ名前で渡せる |
 
 ### 3. HTMLフォームの例
 
@@ -177,7 +178,7 @@ public function store(Request $request)
 
 ```blade
 @if($page->featuredImage)
-    <img src="{{ asset('storage/media/' . $page->featuredImage->path) }}" 
+    <img src="{{ $page->featuredImage->publicUrl() }}" 
          alt="{{ $page->featuredImage->alt_text ?? $page->featuredImage->name }}"
          title="{{ $page->featuredImage->caption }}">
     
@@ -190,6 +191,20 @@ public function store(Request $request)
     @endif
 @endif
 ```
+
+拡張機能では、ID から `MediaDTO` として読む。モデルの列に依存しないようにするため。
+
+```php
+use App\Contracts\Repositories\MediaRepositoryInterface;
+
+$media = app(MediaRepositoryInterface::class)->findDto($id);
+
+$media?->url;   // 公開 URL（絶対 URL）
+$media?->alt;   // 代替テキスト。なければ null
+```
+
+`MediaDTO`（`App\DTO\Media\MediaDTO`）が持つのは `id`、`name`、`url`、`alt`、`caption`、`mime`、
+`width`、`height`、`fileSize`。メディアがないとき、削除されているときは、`findDto()` は null を返す。
 
 ## スタイリング
 
@@ -230,7 +245,7 @@ public function store(Request $request)
 <div id="featured_image_preview">
     @if($page->featuredImage)
         <div class="relative inline-block">
-            <img src="{{ asset('storage/media/' . $page->featuredImage->path) }}" 
+            <img src="{{ $page->featuredImage->publicUrl() }}" 
                  alt="{{ $page->featuredImage->name }}" 
                  class="w-32 h-32 object-cover rounded">
             <button type="button" 

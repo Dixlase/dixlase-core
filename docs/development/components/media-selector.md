@@ -28,6 +28,7 @@ Include the component in your Blade template:
 | `previewId` | string | 'media_preview' | ID of the preview display area |
 | `multiple` | boolean | false | Whether to allow multiple selection |
 | `allowedTypes` | array | ['image/jpeg', 'image/png', 'image/gif', 'image/webp'] | Allowed file types |
+| `initialType` | string\|null | null | Type the selector opens filtered to: `image`, `video` or `document` (PDF, Word and plain text). The type can still be changed in the open selector, so validate the chosen medium when the form is saved. With null, every type is shown. `x-media.picker` takes the same parameter |
 
 ### 3. HTML Form Example
 
@@ -177,7 +178,7 @@ To display information about the selected media:
 
 ```blade
 @if($page->featuredImage)
-    <img src="{{ asset('storage/media/' . $page->featuredImage->path) }}"
+    <img src="{{ $page->featuredImage->publicUrl() }}"
          alt="{{ $page->featuredImage->alt_text ?? $page->featuredImage->name }}"
          title="{{ $page->featuredImage->caption }}">
 
@@ -190,6 +191,21 @@ To display information about the selected media:
     @endif
 @endif
 ```
+
+In an extension, read a media item by its ID as a `MediaDTO` instead, so the code does not
+depend on the model's columns:
+
+```php
+use App\Contracts\Repositories\MediaRepositoryInterface;
+
+$media = app(MediaRepositoryInterface::class)->findDto($id);
+
+$media?->url;   // absolute public URL
+$media?->alt;   // alternative text, or null
+```
+
+`MediaDTO` (`App\DTO\Media\MediaDTO`) has `id`, `name`, `url`, `alt`, `caption`, `mime`, `width`,
+`height` and `fileSize`. `findDto()` returns null when the item does not exist or was deleted.
 
 ## Styling
 
@@ -230,7 +246,7 @@ The modal is styled with Tailwind CSS and supports dark mode. To add custom styl
 <div id="featured_image_preview">
     @if($page->featuredImage)
         <div class="relative inline-block">
-            <img src="{{ asset('storage/media/' . $page->featuredImage->path) }}"
+            <img src="{{ $page->featuredImage->publicUrl() }}"
                  alt="{{ $page->featuredImage->name }}"
                  class="w-32 h-32 object-cover rounded">
             <button type="button"

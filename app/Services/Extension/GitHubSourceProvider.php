@@ -315,12 +315,16 @@ class GitHubSourceProvider implements ExtensionSourceInterface
                 $this->knownReleases["{$repo}@{$data['tag_name']}"] = $data;
             }
 
-            return ReleaseInfo::fromGitHub($data, $slug, $extensionType);
+            $release = is_array($data) ? ReleaseInfo::fromGitHub($data, $slug, $extensionType) : null;
+            if ($release !== null) {
+                return $release;
+            }
+        } else {
+            $this->throwIfRateLimited($response);
         }
 
-        $this->throwIfRateLimited($response);
-
-        // No GitHub Release. A tag is the next best thing and is still a
+        // No GitHub Release, or one whose tag is not a version (#1243).
+        // A tag is the next best thing and is still a
         // fixed set of bytes, which is what every unpublished Dixlase
         // extension ships as (tag only, no Release).
         $fromTag = $this->getTagReleaseInfo($slug, $extensionType);
@@ -346,7 +350,9 @@ class GitHubSourceProvider implements ExtensionSourceInterface
             return null;
         }
 
-        return ReleaseInfo::fromGitHub($response->json(), 'core', 'core');
+        $data = $response->json();
+
+        return is_array($data) ? ReleaseInfo::fromGitHub($data, 'core', 'core') : null;
     }
 
     public function downloadRelease(string $slug, string $version, string $extensionType = 'plugin'): string
@@ -379,7 +385,7 @@ class GitHubSourceProvider implements ExtensionSourceInterface
         $downloadPath = config('extension-sources.download_path');
         File::ensureDirectoryExists($downloadPath);
 
-        $filename = "{$slug}-{$version}.zip";
+        $filename = $this->archiveFileName($slug, $version);
         $filePath = "{$downloadPath}/{$filename}";
 
         $response = $this->downloadClient($downloadUrl)->withOptions(['sink' => $filePath])->get($downloadUrl);
@@ -410,7 +416,7 @@ class GitHubSourceProvider implements ExtensionSourceInterface
         $downloadPath = config('extension-sources.download_path');
         File::ensureDirectoryExists($downloadPath);
 
-        $filename = "core-{$version}.zip";
+        $filename = $this->archiveFileName('core', $version);
         $filePath = "{$downloadPath}/{$filename}";
 
         $response = $this->downloadClient($downloadUrl)->withOptions(['sink' => $filePath])->get($downloadUrl);
@@ -490,7 +496,7 @@ class GitHubSourceProvider implements ExtensionSourceInterface
         // and bare tag forms so we accept either naming.
         foreach (["v{$version}", $version] as $tag) {
             $response = $this->client()
-                ->get("{$this->baseUrl}/repos/{$this->owner}/{$this->coreRepo}/releases/tags/{$tag}");
+                ->get("{$this->baseUrl}/repos/{$this->owner}/{$this->coreRepo}/releases/tags/".rawurlencode($tag));
 
             if (! $response->successful()) {
                 $this->throwIfRateLimited($response);
@@ -638,6 +644,17 @@ class GitHubSourceProvider implements ExtensionSourceInterface
     }
 
     /**
+     * The file name a downloaded archive is stored under.
+     *
+     * The version comes from a release or from the caller, so it is reduced
+     * to characters a version can hold before it becomes part of a path.
+     */
+    protected function archiveFileName(string $prefix, string $version): string
+    {
+        return $prefix.'-'.preg_replace('/[^0-9A-Za-z.+-]/', '_', $version).'.zip';
+    }
+
+    /**
      * Is this a tag naming a version?
      *
      * A tag that is a name rather than a version ("stable", "latest")
@@ -646,7 +663,7 @@ class GitHubSourceProvider implements ExtensionSourceInterface
      */
     protected function looksLikeVersionTag(mixed $name): bool
     {
-        return is_string($name) && preg_match('/^v?\d+\.\d+\.\d+/', $name) === 1;
+        return ReleaseInfo::isVersionTag($name);
     }
 
     /**
@@ -1305,7 +1322,7 @@ class GitHubSourceProvider implements ExtensionSourceInterface
 
             if ($data === null) {
                 $response = $this->client()
-                    ->get("{$this->baseUrl}/repos/{$this->owner}/{$repo}/releases/tags/{$tag}");
+                    ->get("{$this->baseUrl}/repos/{$this->owner}/{$repo}/releases/tags/".rawurlencode($tag));
 
                 if (! $response->successful()) {
                     $this->throwIfRateLimited($response);

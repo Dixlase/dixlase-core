@@ -446,23 +446,13 @@ class AdminMediaController extends AdminLoggedInController
         // eager-loaded uploader relation and the stored path, neither of which
         // any consumer of this endpoint reads. Keep the list minimal and add a
         // field only when a consumer actually needs it.
-        $mediaPath = config('admin.files.mediaPath', 'media');
-        $media->getCollection()->transform(function ($item) use ($mediaPath) {
-            // Consider cases where path field contains only filename or full path
-            if (strpos($item->path, $mediaPath.'/') === 0) {
-                // When full path is stored (media/filename.jpg)
-                $url = asset('storage/'.$item->path);
-            } else {
-                // When only filename is stored (filename.jpg)
-                $url = asset('storage/'.$mediaPath.'/'.$item->path);
-            }
-
+        $media->getCollection()->transform(function ($item) {
             return [
                 'id' => $item->id,
                 'name' => $item->name,
                 'alt_text' => $item->alt_text,
                 'type' => $item->type,
-                'url' => $url,
+                'url' => $item->publicUrl(),
                 'width' => $item->width,
                 'height' => $item->height,
                 'file_size' => $item->file_size,

@@ -239,7 +239,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 @foreach($media as $file)
                     @include('admin.media.partials.card', [
                         'file' => $file,
-                        'mediaPath' => config('admin.files.mediaPath')
                     ])
                 @endforeach
             </div>
