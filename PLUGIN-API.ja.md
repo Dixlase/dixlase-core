@@ -3,7 +3,7 @@
 > **注記 — 暫定版。** 本書は Dixlase プラグイン API 境界定義の暫定版であり、プラグイン・テーマ例外条項（`LICENSE-EXCEPTIONS` を参照）が初期リリース時点で参照可能な API 境界を持てるよう公開するものです。境界定義は今後のリリースで精緻化される可能性があり、特定のリリースに適用されるのは、そのリリースと共に配布された版です。
 
 **バージョン:** dev
-**最終更新日:** 2026-11-23
+**最終更新日:** 2026-12-16
 **目的:** AGPL ライセンス例外条項のための公開プラグイン API 境界の定義（`LICENSE-EXCEPTIONS` を参照）
 
 このドキュメントは「プラグイン API」を構成するすべてのコンポーネントを定義します。
@@ -119,6 +119,7 @@ Dixlase と**このドキュメントに記載されたインターフェース�
 | `App\Contracts\FileIntegrity\FileIntegrityServiceInterface` | File integrity check service contract |
 | `App\Contracts\Front\FrontPageBodyProviderInterface` | Front Page Body Provider Contract |
 | `App\Contracts\Front\FrontPageProviderInterface` | Front Page Provider Contract |
+| `App\Contracts\Front\FrontRegionRegistry` | Lets extensions put views into named regions of the active theme's front layout. |
 | `App\Contracts\I18n\EnabledLocales` | Tells which locales this site publishes content in, and which one is the default. |
 | `App\Contracts\I18n\LocaleUrlRouting` | Tells whether front URLs on this site carry a leading locale segment. |
 | `App\Contracts\I18n\LocalizedUrlProvider` | Exposes alternate-language URLs for the current request. |
@@ -210,6 +211,7 @@ Dixlase と**このドキュメントに記載されたインターフェース�
 | `App\Traits\CustomFilesLoaderTrait` | Custom file override loading |
 | `App\Traits\EmailVerificationTrait` | Trait that provides common logic for email verification |
 | `App\Traits\HasPermissions` | HasPermissions Trait |
+| `App\Traits\HasPublishWindow` | Whether a content record is on the site now |
 | `App\Traits\HasRevisions` | By using this trait in models that implement `App\Contracts\Revisionable`, |
 | `App\Traits\LoginIdentifierCheckTrait` | Common trait for login identifier verification |
 | `App\Traits\LoginNotificationTrait` | Common trait for login notifications |
@@ -424,7 +426,12 @@ Dixlase と**このドキュメントに記載されたインターフェース�
 
 ### 6.4 フロントエンドコンポーネント
 
-`x-front.button`, `x-front.card`, `x-front.breadcrumb`, `x-front.navigation`
+`x-front.button`, `x-front.card`, `x-front.breadcrumb`, `x-front.navigation`,
+`x-front-region`
+
+`x-front-region` は、テーマのフロントのレイアウトにある名前付きの領域を描画します（`name`、省略可能な
+`placement`）。拡張機能が `App\Contracts\Front\FrontRegionRegistry` を通して登録したビューを優先度の
+順に出し、登録がなければ何も出しません。
 
 ### 6.5 コンテンツエディタコンポーネント
 
