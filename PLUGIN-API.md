@@ -3,7 +3,7 @@
 > **Notice — Interim Version.** This document is an interim version of the Dixlase Plugin API boundary definition, published so that the Plugin and Theme Exception (see `LICENSE-EXCEPTIONS`) has a referenceable API boundary from the initial release. The boundary definition may be refined in future releases; the version that applies to a given release is the one distributed with that release.
 
 **Version:** dev
-**Last Updated:** 2026-11-23
+**Last Updated:** 2026-12-16
 **Purpose:** Define the public Plugin API boundary for the AGPL license exception clause (see LICENSE-EXCEPTIONS)
 
 This document defines all components that form the "Plugin API" -- the public interfaces,
@@ -119,6 +119,7 @@ If any condition is not met, your plugin/theme is subject to the full AGPL-3.0 t
 | `App\Contracts\FileIntegrity\FileIntegrityServiceInterface` | File integrity check service contract |
 | `App\Contracts\Front\FrontPageBodyProviderInterface` | Front Page Body Provider Contract |
 | `App\Contracts\Front\FrontPageProviderInterface` | Front Page Provider Contract |
+| `App\Contracts\Front\FrontRegionRegistry` | Lets extensions put views into named regions of the active theme's front layout. |
 | `App\Contracts\I18n\EnabledLocales` | Tells which locales this site publishes content in, and which one is the default. |
 | `App\Contracts\I18n\LocaleUrlRouting` | Tells whether front URLs on this site carry a leading locale segment. |
 | `App\Contracts\I18n\LocalizedUrlProvider` | Exposes alternate-language URLs for the current request. |
@@ -429,7 +430,12 @@ If any condition is not met, your plugin/theme is subject to the full AGPL-3.0 t
 
 ### 6.4 Front-end Components
 
-`x-front.button`, `x-front.card`, `x-front.breadcrumb`, `x-front.navigation`
+`x-front.button`, `x-front.card`, `x-front.breadcrumb`, `x-front.navigation`,
+`x-front-region`
+
+`x-front-region` renders a named region of the theme's front layout (`name`, optional `placement`):
+every view extensions registered for it through `App\Contracts\Front\FrontRegionRegistry`, in
+priority order, and nothing when no extension answers.
 
 ### 6.5 Content Editor Components
 
