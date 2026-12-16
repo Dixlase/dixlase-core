@@ -178,7 +178,7 @@ To display information about the selected media:
 
 ```blade
 @if($page->featuredImage)
-    <img src="{{ asset('storage/media/' . $page->featuredImage->path) }}"
+    <img src="{{ $page->featuredImage->publicUrl() }}"
          alt="{{ $page->featuredImage->alt_text ?? $page->featuredImage->name }}"
          title="{{ $page->featuredImage->caption }}">
 
@@ -191,6 +191,21 @@ To display information about the selected media:
     @endif
 @endif
 ```
+
+In an extension, read a media item by its ID as a `MediaDTO` instead, so the code does not
+depend on the model's columns:
+
+```php
+use App\Contracts\Repositories\MediaRepositoryInterface;
+
+$media = app(MediaRepositoryInterface::class)->findDto($id);
+
+$media?->url;   // absolute public URL
+$media?->alt;   // alternative text, or null
+```
+
+`MediaDTO` (`App\DTO\Media\MediaDTO`) has `id`, `name`, `url`, `alt`, `caption`, `mime`, `width`,
+`height` and `fileSize`. `findDto()` returns null when the item does not exist or was deleted.
 
 ## Styling
 
@@ -231,7 +246,7 @@ The modal is styled with Tailwind CSS and supports dark mode. To add custom styl
 <div id="featured_image_preview">
     @if($page->featuredImage)
         <div class="relative inline-block">
-            <img src="{{ asset('storage/media/' . $page->featuredImage->path) }}"
+            <img src="{{ $page->featuredImage->publicUrl() }}"
                  alt="{{ $page->featuredImage->name }}"
                  class="w-32 h-32 object-cover rounded">
             <button type="button"

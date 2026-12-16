@@ -33,7 +33,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 @props([
     'file',
-    'mediaPath' => ''
 ])
 
 @php
@@ -55,7 +54,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     <div class="media-card__preview">
         <a href="{{ route('admin.media.preview', $file->id) }}" target="_blank" aria-label="{{ __('admin/media/index.preview') }} {{ $file->name }}">
             @if(in_array($file->type, ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml']))
-                <img src="{{ asset('storage/' . $mediaPath . '/' . $file->path) }}" 
+                <img src="{{ $file->publicUrl() }}" 
                      alt="{{ $file->name }}" 
                      class="media-card__image">
             @else
@@ -91,7 +90,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     class="action-btn action-btn--copy"
                     title="{{ __('common.copy') }} URL" 
                     aria-label="{{ __('common.copy') }} URL: {{ $file->name }}"
-                    data-media-url="{{ asset('storage/' . $mediaPath . '/' . $file->path) }}"
+                    data-media-url="{{ $file->publicUrl() }}"
                     @click="copyMediaUrlFrom($el)">
                 <i class="fas fa-copy" aria-hidden="true"></i>
             </button>
