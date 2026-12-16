@@ -41,12 +41,15 @@ use App\Contracts\PluginIntegration\FieldTypeInterface;
 use App\DTO\Fields\FieldDefinition;
 use App\Fields\Types\DateFieldType;
 use App\Fields\Types\DateTimeFieldType;
+use App\Fields\Types\DocumentFieldType;
+use App\Fields\Types\ImageFieldType;
 use App\Fields\Types\NumberFieldType;
 use App\Fields\Types\SelectFieldType;
 use App\Fields\Types\TextareaFieldType;
 use App\Fields\Types\TextFieldType;
 use App\Fields\Types\ToggleFieldType;
 use App\Fields\Types\UrlFieldType;
+use App\Fields\Types\VideoFieldType;
 use App\Services\Plugin\PluginServiceResolver;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -79,6 +82,9 @@ class FieldTypeRegistry
         DateFieldType::class,
         DateTimeFieldType::class,
         UrlFieldType::class,
+        ImageFieldType::class,
+        VideoFieldType::class,
+        DocumentFieldType::class,
     ];
 
     /** @var array<string, FieldTypeInterface>|null */

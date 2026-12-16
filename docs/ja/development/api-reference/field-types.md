@@ -52,8 +52,33 @@ $fields = array_map(FieldDefinition::fromArray(...), json_decode($json, true));
 | `date` | `min`、`max`（`Y-m-d`） | `Y-m-d` |
 | `datetime` | — | UTC の ISO 8601。入力はサイトの表示タイムゾーンの時刻 |
 | `url` | `max_length`、`placeholder` | 文字列。`http` と `https` だけ |
+| `image`、`video`、`document` | — | 保存：メディアの ID。API：下のメディアへの参照 |
 
 空の入力は null で保存し、API にも null で渡します。
+
+### メディアの種類
+
+`image`、`video`、`document`（PDF、Word、テキスト）は、メディアライブラリの項目を 1 つ持ちます。
+入力欄はメディアの選択欄で、その種類に絞って開きます。開いた画面では絞り込みを変えられるため、
+種類は検証ルールでも調べます。別の種類のメディアと、そのサイトにない ID は断られます。
+
+API の値は `MediaDTO::toArray()` で、[resources.md](resources.md) にあるメディアへの参照です。
+
+```json
+{
+  "id": 12,
+  "name": "hero.jpg",
+  "url": "https://example.com/storage/media/hero.jpg",
+  "alt": "夕暮れの港",
+  "caption": null,
+  "mime": "image/jpeg",
+  "width": 1600,
+  "height": 900,
+  "file_size": 248113
+}
+```
+
+ライブラリから削除されたメディアは null になり、フォームでは空の選択欄になります。
 
 ## 3. レジストリを使う
 
@@ -111,5 +136,4 @@ $this->app->tag([MapFieldType::class], PluginServiceResolver::CAPABILITY_TAG);
 
 ## 6. まだないもの
 
-メディアとリッチテキストの種類は、メディアの参照（#1102）とブロックの文書の形式（#1104）と
-一緒に入ります。
+リッチテキストの種類は、ブロックの文書の形式（#1104）と一緒に入ります。

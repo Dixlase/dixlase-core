@@ -51,6 +51,20 @@ class Media extends Model
 {
     use BelongsToSite, HasFactory, SoftDeletes;
 
+    /**
+     * MIME types that count as a document
+     *
+     * The other kinds (image, video) are MIME prefixes, but no document MIME
+     * type starts with "document". These are the types of the extensions
+     * MediaSecurityService files under "document" (pdf, doc, docx, txt).
+     */
+    public const DOCUMENT_MIME_TYPES = [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'text/plain',
+    ];
+
     protected $table = 'media';
 
     protected $fillable = [

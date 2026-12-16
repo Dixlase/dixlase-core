@@ -58,7 +58,8 @@ use App\DTO\Fields\FieldDefinition;
  * null, or an array of those. Every method receives the FieldDefinition, so a
  * type reads its own options (`max_length`, `choices`, ...) from it.
  *
- * Core ships text, textarea, number, toggle, select, date, datetime and url.
+ * Core ships text, textarea, number, toggle, select, date, datetime, url,
+ * image, video and document.
  * An extension adds its own by tagging the class:
  *
  * ```php

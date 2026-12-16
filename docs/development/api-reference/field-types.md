@@ -52,8 +52,35 @@ $fields = array_map(FieldDefinition::fromArray(...), json_decode($json, true));
 | `date` | `min`, `max` (`Y-m-d`) | `Y-m-d` |
 | `datetime` | — | ISO 8601 in UTC; the editor types a wall clock in the site's display timezone |
 | `url` | `max_length`, `placeholder` | string, `http` or `https` only |
+| `image`, `video`, `document` | — | Stored: the media item's ID. API: the media reference below |
 
 An empty input is stored as null, and null is handed to the API as null.
+
+### Media types
+
+`image`, `video` and `document` (PDF, Word and plain text) hold one item of the media library.
+The input is the media picker, opened filtered to the type. The filter can be changed in the
+open selector, so the rules check the kind as well: an item of another kind, or an ID that does
+not exist on the site, is refused.
+
+The API value is `MediaDTO::toArray()`, the media reference described in
+[resources.md](resources.md):
+
+```json
+{
+  "id": 12,
+  "name": "hero.jpg",
+  "url": "https://example.com/storage/media/hero.jpg",
+  "alt": "A harbour at dusk",
+  "caption": null,
+  "mime": "image/jpeg",
+  "width": 1600,
+  "height": 900,
+  "file_size": 248113
+}
+```
+
+An item that was deleted from the library gives null, and the form shows an empty picker.
 
 ## 3. Using the registry
 
@@ -112,5 +139,4 @@ and stored by the same types.
 
 ## 6. Not yet available
 
-Media and rich-text field types come with the media reference (#1102) and the block
-document format (#1104).
+A rich-text field type comes with the block document format (#1104).

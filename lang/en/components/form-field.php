@@ -43,6 +43,22 @@ return [
         'date' => 'Date',
         'datetime' => 'Date and time',
         'url' => 'URL',
+        'image' => 'Image',
+        'video' => 'Video',
+        'document' => 'Document',
+    ],
+    'media' => [
+        'choose' => [
+            'image' => 'Choose an image',
+            'video' => 'Choose a video',
+            'document' => 'Choose a document',
+        ],
+        'not_found' => 'This media item no longer exists. Choose another.',
+        'wrong_kind' => [
+            'image' => 'Choose an image.',
+            'video' => 'Choose a video.',
+            'document' => 'Choose a document (PDF, Word or text).',
+        ],
     ],
     'select_placeholder' => 'Choose…',
 ];

@@ -43,6 +43,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     'required' => false,
     'error' => null,
     'aspectRatio' => 'original', // 'original', 'ogp' (1.91:1), 'square' (1:1), '16:9', '4:3', 'hero' (21:9)
+    'buttonId' => null, // id of the button that opens the selector, for a label outside the picker
+    'describedBy' => null, // id of a help text outside the picker
     'buttonText' => null, // ボタンのテキスト（指定しない場合はデフォルト）
     'confirmUploadNavigation' => false, // アップロード画面遷移時に確認モーダルを表示するか
     'allowedTypes' => null, // 許可するMIMEタイプ（null=デフォルト画像のみ）
@@ -108,9 +110,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     
     <!-- 選択ボタン -->
     <button type="button" 
+            @if($buttonId) id="{{ $buttonId }}" @endif
+            @if($describedBy) aria-describedby="{{ $describedBy }}" @endif
             @click="$openMediaSelector('{{ $selectorId }}', '{{ $inputId }}', '{{ $previewId }}', false, '{{ $aspectRatio }}')"
             class="px-4 py-2 mb-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-500">
-        <i class="fas fa-image mr-2"></i>{{ $buttonText ?? __('common.select_media') }}
+        <i class="fas {{ match($initialType) { 'video' => 'fa-video', 'document' => 'fa-file', default => 'fa-image' } }} mr-2"></i>{{ $buttonText ?? __('common.select_media') }}
     </button>
     
     @if($help)
