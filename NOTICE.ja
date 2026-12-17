@@ -40,6 +40,9 @@
                           (AGPL §7 に基づく追加許可)
     LICENSE-COMMERCIAL    商用ライセンス条項(別途契約)
     NOTICE                プロジェクト著作権とデュアルライセンス概要
+    THIRD-PARTY-LICENSES.md
+                          Dixlase 自身のビルド成果物で再配布している
+                          第三者素材のライセンス
     PLUGIN-API.md         例外条項が参照する Plugin API 境界(暫定版)
     COPYRIGHT-POLICY.md   著作権・ライセンスの方針(契約ではない)
     CLA.md                コントリビューターライセンス契約(策定中)
