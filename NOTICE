@@ -39,9 +39,6 @@ File map:
     LICENSE-COMMERCIAL    Commercial license terms (separate agreement)
     NOTICE                This file — project copyright and dual-license
                           summary
-    THIRD-PARTY-LICENSES.md
-                          Licenses of third-party material redistributed
-                          in Dixlase's own build output
     PLUGIN-API.md         Plugin API boundary referenced by the exception
                           (interim version)
     COPYRIGHT-POLICY.md   Copyright and licensing stance (not a contract)
