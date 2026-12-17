@@ -6,7 +6,7 @@ https://exc-d.com
 
 Dixlase is dual-licensed. You may use this file under either:
 
-  (a) the GNU Affero General Public License version 3 or later, as
+  (a) the GNU Affero General Public License version 3, as
       published by the Free Software Foundation, together with the
       Dixlase Plugin and Theme Exception (see
       LICENSE-EXCEPTIONS for full exception terms); or
