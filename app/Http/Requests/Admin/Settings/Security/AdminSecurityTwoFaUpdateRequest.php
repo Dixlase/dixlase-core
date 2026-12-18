@@ -34,6 +34,7 @@
 
 namespace App\Http\Requests\Admin\Settings\Security;
 
+use App\Services\TwoFa\TwoFaRecoveryCodeService;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AdminSecurityTwoFaUpdateRequest extends FormRequest
@@ -64,8 +65,9 @@ class AdminSecurityTwoFaUpdateRequest extends FormRequest
             'two_fa_attempt_window' => ['nullable', 'integer', 'min:5', 'max:60'],
             'two_fa_lockout_duration' => ['nullable', 'integer', 'min:5', 'max:1440'],
             'two_fa_lockout_notification_enabled' => ['nullable', 'boolean'],
-            'two_fa_recovery_codes_count' => ['nullable', 'integer', 'min:5', 'max:20'],
-            'two_fa_recovery_code_regenerate_interval' => ['nullable', 'integer', 'min:1', 'max:365'],
+            'two_fa_recovery_codes_count' => ['nullable', 'integer', 'min:'.TwoFaRecoveryCodeService::MIN_COUNT, 'max:'.TwoFaRecoveryCodeService::MAX_COUNT],
+            // Hours: TwoFaRecoveryCodeService adds it with addHours()
+            'two_fa_recovery_code_regenerate_interval' => ['nullable', 'integer', 'min:1', 'max:168'],
         ];
     }
 

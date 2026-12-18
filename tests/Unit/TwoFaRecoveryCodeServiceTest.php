@@ -23,6 +23,7 @@ namespace Tests\Unit;
 
 use App\Models\Member;
 use App\Models\MemberTwoFaRecoveryCode;
+use App\Models\SecuritySetting;
 use App\Services\TwoFa\TwoFaRecoveryCodeService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -51,8 +52,24 @@ class TwoFaRecoveryCodeServiceTest extends TestCase
 
         $this->assertIsArray($codes);
         $this->assertNotEmpty($codes);
-        $this->assertGreaterThanOrEqual(1, count($codes));
-        $this->assertLessThanOrEqual(5, count($codes));
+        $this->assertGreaterThanOrEqual(TwoFaRecoveryCodeService::MIN_COUNT, count($codes));
+        $this->assertLessThanOrEqual(TwoFaRecoveryCodeService::MAX_COUNT, count($codes));
+    }
+
+    /**
+     * The number of codes follows the site setting, kept within the range
+     * the settings screen offers (issue #1262)
+     */
+    public function test_generate_issues_the_number_of_codes_the_site_sets(): void
+    {
+        foreach ([5 => 5, 8 => 8, 10 => 10, 20 => 10, 1 => 5] as $setting => $expected) {
+            SecuritySetting::setValue('two_fa_recovery_codes_count', (string) $setting);
+
+            $member = Member::factory()->create();
+
+            $this->assertCount($expected, $this->service->generate($member), "setting {$setting}");
+            $this->assertSame($expected, $this->service->getRemainingCount($member), "setting {$setting}");
+        }
     }
 
     /**

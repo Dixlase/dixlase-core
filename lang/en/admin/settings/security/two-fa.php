@@ -56,7 +56,7 @@ return [
     'two_fa_expire_minutes_help' => 'Authentication code expiration time in minutes. Can be set between 1-60 minutes.',
 
     'two_fa_resend_interval_seconds' => 'Resend Interval',
-    'two_fa_resend_interval_seconds_help' => 'Time in seconds before authentication code can be resent. Can be set between 30-300 seconds.',
+    'two_fa_resend_interval_seconds_help' => 'Time in seconds before authentication code can be resent. Can be set between 60-300 seconds.',
 
     'two_fa_max_attempts' => 'Maximum Attempts',
     'two_fa_max_attempts_help' => 'Maximum number of authentication code input attempts. Can be set between 3-10 attempts.',
@@ -71,8 +71,8 @@ return [
     'two_fa_lockout_notification_enabled_help' => 'When enabled, sends email notification to administrators when lockout occurs.',
 
     'two_fa_recovery_codes_count' => 'Recovery Codes Count',
-    'two_fa_recovery_codes_count_help' => 'Number of recovery codes to generate. Can be set between 5-20 codes.',
+    'two_fa_recovery_codes_count_help' => 'Number of recovery codes to generate. Can be set between 5-10 codes.',
 
     'two_fa_recovery_code_regenerate_interval' => 'Recovery Code Regeneration Interval',
-    'two_fa_recovery_code_regenerate_interval_help' => 'Number of days before recovery codes can be regenerated. Can be set between 30-365 days.',
+    'two_fa_recovery_code_regenerate_interval_help' => 'Number of hours before recovery codes can be regenerated. Can be set between 1-168 hours.',
 ];

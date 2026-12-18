@@ -46,6 +46,15 @@ use Illuminate\Support\Facades\Log;
 
 class TwoFaRecoveryCodeService
 {
+    /** Fewest recovery codes a site can be set to issue */
+    public const MIN_COUNT = 5;
+
+    /** Most recovery codes a site can be set to issue */
+    public const MAX_COUNT = 10;
+
+    /** Recovery codes issued when the site has not set a number */
+    public const DEFAULT_COUNT = 5;
+
     protected string $settingModelClass;
 
     public function __construct(string $settingModelClass = \App\Models\SecuritySetting::class)
@@ -60,9 +69,9 @@ class TwoFaRecoveryCodeService
      */
     public function generate(TwoFaInterface $user): array
     {
-        // Get number to generate from settings (1-5 codes, default 5)
-        $count = (int) $this->settingModelClass::getValue('two_fa_recovery_codes_count', 5);
-        $count = max(1, min(5, $count)); // Limit to range of 1-5
+        // The number set for the site, kept within the range the settings screen offers
+        $count = (int) $this->settingModelClass::getValue('two_fa_recovery_codes_count', self::DEFAULT_COUNT);
+        $count = max(self::MIN_COUNT, min(self::MAX_COUNT, $count));
 
         // Invalidate all existing recovery codes
         $replaced = $user->twoFaRecoveryCodes()->where('disabled', false)->count();
