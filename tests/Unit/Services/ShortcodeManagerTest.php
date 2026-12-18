@@ -64,6 +64,55 @@ class ShortcodeManagerTest extends TestCase
         $result = $this->manager->parse('[test_sc]');
         $this->assertIsString($result);
     }
+
+    public function test_a_registered_shortcode_is_run_in_text(): void
+    {
+        $this->manager->add('test_sc', ShortcodeManagerTestShortcode::class);
+
+        $this->assertSame('<p>Before <div>Test Output</div> after</p>', $this->manager->parse('<p>Before [test_sc] after</p>'));
+    }
+
+    public function test_shortcodes_inside_code_examples_are_shown_as_written(): void
+    {
+        $this->manager->add('test_sc', ShortcodeManagerTestShortcode::class);
+
+        foreach ([
+            '<p>Use <code>[test_sc]</code> here</p>',
+            '<p>Use <code class="inline">[test_sc limit="3"]</code> here</p>',
+            "<pre><code class=\"language-text\">[test_sc]\n[test_sc]</code></pre>",
+            '<PRE>[test_sc]</PRE>',
+            '<textarea name="body">[test_sc]</textarea>',
+            '<script>const example = "[test_sc]";</script>',
+            '<style>/* [test_sc] */</style>',
+        ] as $html) {
+            $this->assertSame($html, $this->manager->parse($html), $html);
+        }
+    }
+
+    public function test_shortcodes_around_a_code_example_are_still_run(): void
+    {
+        $this->manager->add('test_sc', ShortcodeManagerTestShortcode::class);
+
+        $this->assertSame(
+            '<div>Test Output</div><p><code>[test_sc]</code></p><div>Test Output</div>',
+            $this->manager->parse('[test_sc]<p><code>[test_sc]</code></p>[test_sc]'),
+        );
+    }
+
+    public function test_a_doubled_bracket_escapes_the_shortcode(): void
+    {
+        $this->manager->add('test_sc', ShortcodeManagerTestShortcode::class);
+
+        $this->assertSame('<p>Write [test_sc] or [test_sc limit="3"]</p>', $this->manager->parse('<p>Write [[test_sc]] or [[test_sc limit="3"]]</p>'));
+        $this->assertSame('<p>[test_sc]x[/test_sc]</p>', $this->manager->parse('<p>[[test_sc]x[/test_sc]]</p>'));
+    }
+
+    public function test_an_unregistered_tag_is_left_alone_and_one_extra_bracket_is_not_an_escape(): void
+    {
+        $this->manager->add('test_sc', ShortcodeManagerTestShortcode::class);
+
+        $this->assertSame('<p>[other] [<div>Test Output</div></p>', $this->manager->parse('<p>[other] [[test_sc]</p>'));
+    }
 }
 
 class ShortcodeManagerTestShortcode
