@@ -458,6 +458,32 @@ jobs:
           fi
           echo "public/assets/themes/ ships no files, as it must."
 
+      - name: Verify the bundled webfonts ship their license texts
+        # The archive carries public/assets/build/, so it redistributes the
+        # webfonts a build emits there. SIL Open Font License 1.1 (Figtree,
+        # and Font Awesome's fonts) and CC BY 4.0 (Font Awesome's icons) both
+        # ask for the notice to accompany the files, and the one place each
+        # notice lives -- the npm package -- is removed by "Clean dev-only
+        # artifacts" above. vite.config.js copies them into
+        # public/assets/build/licenses/ for that reason; this is the pin that
+        # a release never ships the fonts without them (#1266).
+        run: |
+          set -e
+          ROOT="dixlase-${{ steps.stage.outputs.slug }}"
+          FONTS=$(unzip -l "${{ steps.zip.outputs.name }}" \
+            | awk -v p="$ROOT/public/assets/build/woff2/" '$4 ~ "^" p {print $4}')
+          if [ -z "$FONTS" ]; then
+            echo "::error::Release ZIP carries no webfonts under public/assets/build/woff2/. The build emits them there, so either the build did not run or an exclude pattern now strips them -- check .github/release-dist-exclude.txt." >&2
+            exit 1
+          fi
+          for licence in licenses/figtree-OFL-1.1.txt licenses/font-awesome-free-LICENSE.txt; do
+            if ! unzip -l "${{ steps.zip.outputs.name }}" | grep -qF "$ROOT/public/assets/build/$licence"; then
+              echo "::error::Release ZIP carries the bundled webfonts but is missing public/assets/build/$licence. The fonts would be redistributed without the notice their license requires. See BUNDLED_FONT_LICENSES in vite.config.js and THIRD-PARTY-LICENSES.md (#1266)." >&2
+              exit 1
+            fi
+          done
+          echo "Bundled webfonts ship with their license texts ($(printf '%s\n' $FONTS | wc -l | tr -d ' ') font file(s))."
+
       - name: Attach to GitHub release
         if: github.event_name == 'release'
         uses: softprops/action-gh-release@v3
