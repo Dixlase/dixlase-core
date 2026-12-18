@@ -43,6 +43,40 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.3.4] — 2026-12-18
+
+Version 0.3.4 is named by the maintainer; it collects every change since 0.3.3 (#1265, #1267, #1268,
+#1269, #1271). The extension API (`dixlase_api`) stays at 0.1.
+
+### Security
+
+- `security:two-fa-recovery reset-codes` now replaces the member's stored recovery codes. It used to
+  report a reset and print new codes while the old codes stayed valid. The command uses the same
+  recovery-code and status services as the profile screen, so the number and format of the codes, the
+  counts in `status` and `list`, and the handling of the site-wide two-factor setting match the screens.
+  If you used `reset-codes` to revoke codes on an earlier version, have the member regenerate them from
+  their profile screen (#1268)
+
+### Changed
+
+- Dixlase Core is licensed under the GNU Affero General Public License version 3, without "or later".
+  The source headers, the manifests and the license documents say so; the license text itself is
+  unchanged (#1265)
+
+### Added
+
+- `<x-content-editor.type-icon>`, a small `@api` component that shows on a list screen which editor a
+  record is written in. Its icon, colour and label come from `ContentEditorType` (#1271)
+
+### Fixed
+
+- The release ships the license texts of the bundled webfonts (Figtree, Font Awesome) under
+  `public/assets/build/licenses/`, and `THIRD-PARTY-LICENSES.md` lists what is redistributed. The build
+  fails when a package's license file is missing (#1267)
+- The deploy workflow runs `composer install` again when the installed packages do not match
+  `composer.lock`, so a deploy whose Composer step was interrupted is completed by the next one instead of
+  leaving the old packages in place (#1269)
+
 ## [0.3.3] — 2026-12-18
 
 Version 0.3.3 is named by the maintainer; it collects every change since 0.3.2 (#1221, #1223,
