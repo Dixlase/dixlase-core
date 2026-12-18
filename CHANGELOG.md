@@ -43,6 +43,26 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.3.5] — 2026-12-19
+
+Version 0.3.5 is named by the maintainer; it collects every change since 0.3.4 (#1274, #1276, #1277).
+The extension API (`dixlase_api`) stays at 0.1.
+
+### Changed
+
+- The bundled OnePage theme is v0.6.7 (#1274)
+
+### Fixed
+
+- Shortcodes inside `<pre>`, `<code>`, `<script>`, `<style>` and `<textarea>` are shown as written
+  instead of being run, so a post can explain `[blog]` in a code example. `[[tag]]` outputs `[tag]`
+  without running the shortcode, and a lone extra bracket is kept instead of dropped (#1276)
+- The two-factor recovery code count setting takes effect: a site set to 10 gets 10 codes instead of
+  5. The count is limited to 5–10 on the settings screen, in the request and when codes are generated.
+  The settings screen's limits for the resend interval (up to 300 seconds) and maximum attempts (at
+  least 3) now match what is accepted, and the regeneration interval is accepted and described in hours
+  (1–168) (#1277)
+
 ## [0.3.4] — 2026-12-18
 
 Version 0.3.4 is named by the maintainer; it collects every change since 0.3.3 (#1265, #1267, #1268,
