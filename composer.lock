@@ -540,16 +540,16 @@
         },
         {
             "name": "dixlase/dixlase-onepage",
-            "version": "v0.6.6",
+            "version": "v0.6.7",
             "source": {
                 "type": "git",
                 "url": "https://github.com/Dixlase/theme-dixlase-onepage.git",
-                "reference": "65d2c57074595daa784a4fb863a3acfeb130bcb2"
+                "reference": "47b9d9f6c895aed58c770c042001ab3cac5572a0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/Dixlase/theme-dixlase-onepage/zipball/65d2c57074595daa784a4fb863a3acfeb130bcb2",
-                "reference": "65d2c57074595daa784a4fb863a3acfeb130bcb2",
+                "url": "https://api.github.com/repos/Dixlase/theme-dixlase-onepage/zipball/47b9d9f6c895aed58c770c042001ab3cac5572a0",
+                "reference": "47b9d9f6c895aed58c770c042001ab3cac5572a0",
                 "shasum": ""
             },
             "require": {
@@ -560,12 +560,12 @@
                 "dixlase": {
                     "slug": "dixlase-onepage",
                     "type": "theme",
-                    "version": "0.6.6"
+                    "version": "0.6.7"
                 }
             },
             "notification-url": "https://packagist.org/downloads/",
             "license": [
-                "GPL-3.0-or-later"
+                "GPL-3.0-only"
             ],
             "authors": [
                 {
@@ -577,10 +577,9 @@
             "description": "Dixlase OnePage theme - Plugin-driven single page / landing page theme",
             "support": {
                 "issues": "https://github.com/Dixlase/theme-dixlase-onepage/issues",
-                "source": "https://github.com/Dixlase/theme-dixlase-onepage/tree/v0.6.6"
+                "source": "https://github.com/Dixlase/theme-dixlase-onepage/tree/v0.6.7"
             },
-            "time": "2026-12-17T15:13:09+00:00",
-            "published-time": "2026-12-17T15:20:37+00:00"
+            "time": "2026-12-18T11:28:01+00:00"
         },
         {
             "name": "doctrine/deprecations",
