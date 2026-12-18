@@ -46,7 +46,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             src="{{ $card['thumbnailUrl'] }}"
             alt="{{ $card['name'] }}"
             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-            x-on:error="$el.src='{{ asset('assets/images/theme-default.svg') }}'"
+            x-data="imageFallback('{{ asset('assets/images/theme-default.svg') }}')"
+            x-on:error="useFallback()"
         >
         {{-- Status badge (overlay) --}}
         <div class="absolute top-3 right-3">
