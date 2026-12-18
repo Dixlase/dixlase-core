@@ -51,6 +51,7 @@ export const BRIDGED_MAGICS = Object.freeze([
     'confirmMediaSelection',
     'removeMediaPreview',
     'sendVerificationEmail',
+    'previewMaintenance',
 ]);
 
 /**

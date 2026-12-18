@@ -73,12 +73,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     method="POST"
                     enctype="multipart/form-data"
                     class="space-y-6"
-                    x-data="{ fileName: '' }"
-                    @submit="
-                        const nameEl = document.getElementById('uploadingThemeName');
-                        if (nameEl) { nameEl.textContent = fileName; }
-                        if (typeof window.openModal === 'function') { window.openModal('uploadingThemeModal'); }
-                    "
+                    x-data="zipUpload('uploadingThemeModal', 'uploadingThemeName')"
+                    @submit="showProgress()"
                 >
                     @csrf
 
@@ -93,7 +89,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                 id="theme_file"
                                 accept=".zip"
                                 class="absolute top-0 left-0 w-full h-full opacity-0 cursor-pointer"
-                                @change="fileName = $event.target.files[0] ? $event.target.files[0].name : ''"
+                                @change="pickFile($event)"
                                 required
                             >
                             <div class="flex flex-col items-center justify-center text-center pointer-events-none">
@@ -166,7 +162,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                             :alt="theme.name || theme.slug"
                                             loading="lazy"
                                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                                            x-on:error="$el.src = '{{ asset('assets/images/theme-default.svg') }}'; $el.onerror = null;"
+                                            x-data="imageFallback('{{ asset('assets/images/theme-default.svg') }}')"
+                                            x-on:error="useFallback()"
                                         >
                                         {{-- Version badge, read at the ref the download will
                                              install: the newest tag, or the default branch

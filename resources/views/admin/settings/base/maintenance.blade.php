@@ -104,7 +104,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             <fieldset>
                 <x-form-button
                     type="button"
-                    x-on:click="previewMaintenance()"
+                    x-on:click="$previewMaintenance()"
                     variant="secondary"
                 >
                     {{ __('admin/settings/base/maintenance.preview_button') }}
