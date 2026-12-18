@@ -7,7 +7,7 @@ rem https://exc-d.com
 rem
 rem Dixlase is dual-licensed. You may use this file under either:
 rem
-rem   (a) the GNU Affero General Public License version 3 or later, as
+rem   (a) the GNU Affero General Public License version 3, as
 rem       published by the Free Software Foundation, together with the
 rem       Dixlase Plugin and Theme Exception (see LICENSE-EXCEPTIONS for
 rem       full exception terms); or
