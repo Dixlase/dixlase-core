@@ -96,6 +96,10 @@ PLUGIN-API.md
 # what most readers will compare the guidelines against; it is hand-maintained
 # alongside PILLARS.md rather than generated.
 !PILLARS.ja.md
+# THIRD-PARTY-LICENSES.ja.md mirrors THIRD-PARTY-LICENSES.md. Both ship in the
+# release archive, and the obligations they record apply to whoever receives it,
+# so the Japanese reader must not have to generate the file to read them.
+!THIRD-PARTY-LICENSES.ja.md
 
 # Dixlase custom
 # Directory for custom override files

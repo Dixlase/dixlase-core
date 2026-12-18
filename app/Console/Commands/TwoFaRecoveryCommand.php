@@ -36,8 +36,10 @@ namespace App\Console\Commands;
 
 use App\Enums\AuthenticationMode;
 use App\Models\Member;
+use App\Services\TwoFa\TwoFaRecoveryCodeService;
+use App\Services\TwoFa\TwoFaStatusService;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Two-factor authentication emergency recovery command (break glass)
@@ -66,6 +68,13 @@ class TwoFaRecoveryCommand extends Command
      * @var string
      */
     protected $description = 'Emergency two-factor authentication recovery (break-glass)';
+
+    public function __construct(
+        protected TwoFaRecoveryCodeService $recoveryCodes,
+        protected TwoFaStatusService $twoFaStatus,
+    ) {
+        parent::__construct();
+    }
 
     /**
      * Execute the console command.
@@ -117,8 +126,14 @@ class TwoFaRecoveryCommand extends Command
         // Disable 2FA
         $member->update([
             'two_fa_mode' => AuthenticationMode::Disabled->value,
-            'two_fa_recovery_codes' => null,
         ]);
+
+        // Revoke the codes as the profile screen does. When the site-wide
+        // setting still asks for a second step, the codes may be the member's
+        // only way in, so they are kept.
+        if (! $this->twoFaStatus->isTwoFaEnabled($member)) {
+            $this->recoveryCodes->revokeAll($member);
+        }
 
         // Clear any pending 2FA tokens
         $member->twoFaTokens()->delete();
@@ -159,7 +174,7 @@ class TwoFaRecoveryCommand extends Command
         }
 
         // Check if 2FA is enabled
-        if ($member->two_fa_mode === AuthenticationMode::Disabled->value || $member->two_fa_mode === null) {
+        if (! $this->twoFaStatus->isTwoFaEnabled($member)) {
             $this->error(__('admin/command/two-fa-recovery.two_fa_not_enabled', ['name' => ($member->display_name ?? $member->account_name)]));
 
             return self::FAILURE;
@@ -175,13 +190,8 @@ class TwoFaRecoveryCommand extends Command
             return self::SUCCESS;
         }
 
-        // Generate new recovery codes
-        $codes = $this->generateRecoveryCodes();
-        $hashedCodes = array_map(fn ($code) => Hash::make($code), $codes);
-
-        $member->update([
-            'two_fa_recovery_codes' => json_encode($hashedCodes),
-        ]);
+        // Replace the stored codes, all or nothing
+        $codes = DB::transaction(fn (): array => $this->recoveryCodes->generate($member));
 
         $this->info(__('admin/command/two-fa-recovery.codes_reset_success', ['name' => ($member->display_name ?? $member->account_name)]));
         $this->newLine();
@@ -191,7 +201,7 @@ class TwoFaRecoveryCommand extends Command
         $this->newLine();
 
         foreach ($codes as $index => $code) {
-            $this->line(sprintf('  %d. %s', $index + 1, $code));
+            $this->line(sprintf('  %d. %s', $index + 1, $this->recoveryCodes->formatCode($code)));
         }
 
         $this->newLine();
@@ -253,8 +263,7 @@ class TwoFaRecoveryCommand extends Command
 
         $rows = [];
         foreach ($members as $member) {
-            $hasRecoveryCodes = ! empty($member->two_fa_recovery_codes);
-            $codesCount = $hasRecoveryCodes ? count(json_decode($member->two_fa_recovery_codes, true) ?? []) : 0;
+            $codesCount = $this->recoveryCodes->getRemainingCount($member);
 
             $rows[] = [
                 $member->id,
@@ -338,8 +347,7 @@ class TwoFaRecoveryCommand extends Command
         $this->info(__('admin/command/two-fa-recovery.member_status_title', ['name' => ($member->display_name ?? $member->account_name)]));
         $this->newLine();
 
-        $hasRecoveryCodes = ! empty($member->two_fa_recovery_codes);
-        $codesCount = $hasRecoveryCodes ? count(json_decode($member->two_fa_recovery_codes, true) ?? []) : 0;
+        $codesCount = $this->recoveryCodes->getRemainingCount($member);
 
         $this->table(
             [__('admin/command/two-fa-recovery.field'), __('admin/command/two-fa-recovery.value')],
@@ -366,7 +374,7 @@ class TwoFaRecoveryCommand extends Command
             ->count();
         $membersWithoutRecoveryCodes = Member::whereNotNull('two_fa_mode')
             ->where('two_fa_mode', '!=', AuthenticationMode::Disabled->value)
-            ->whereNull('two_fa_recovery_codes')
+            ->whereDoesntHave('twoFaRecoveryCodes', fn ($query) => $query->where('disabled', false)->whereNull('used_at'))
             ->count();
 
         $this->table(
@@ -382,19 +390,6 @@ class TwoFaRecoveryCommand extends Command
             $this->newLine();
             $this->warn(__('admin/command/two-fa-recovery.warning_no_codes', ['count' => $membersWithoutRecoveryCodes]));
         }
-    }
-
-    /**
-     * Generate recovery codes
-     */
-    protected function generateRecoveryCodes(int $count = 8): array
-    {
-        $codes = [];
-        for ($i = 0; $i < $count; $i++) {
-            $codes[] = strtoupper(bin2hex(random_bytes(4))).'-'.strtoupper(bin2hex(random_bytes(4)));
-        }
-
-        return $codes;
     }
 
     /**
