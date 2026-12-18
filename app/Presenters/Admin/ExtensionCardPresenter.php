@@ -8,7 +8,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -21,8 +21,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -932,8 +931,12 @@ class ExtensionCardPresenter
     /**
      * Compute operation status (traffic light) based on current CSP mode and security preset
      *
+     * `status` is the light (ok / caution / blocked / unknown); `key` names
+     * the wording for it (`operation_status_description.<key>`), which tells
+     * a CSP caution apart from a health caution.
+     *
      * @param  array<string, mixed>  $cspCompatibility
-     * @return array{status: string, label: string}
+     * @return array{status: string, key: string, label: string}
      */
     private static function computeOperationStatus(
         array $cspCompatibility,
@@ -944,6 +947,7 @@ class ExtensionCardPresenter
         if ($auditedAt === null) {
             return [
                 'status' => 'unknown',
+                'key' => 'unknown',
                 'label' => __('admin/settings/plugins/index.operation_status.unknown'),
             ];
         }
@@ -956,11 +960,24 @@ class ExtensionCardPresenter
             ? $cspBadges[$currentCspMode]['compatible']
             : null;
 
-        // Red: security preset blocks OR CSP incompatible with current mode
-        if ($enableAction === PluginEnableAction::Blocked || $cspCompatibleWithCurrentMode === false) {
+        // Red: only when the server refuses activation. This must match the
+        // activation gate (ExtensionEnableActionResolver), which does not look
+        // at CSP compatibility.
+        if ($enableAction === PluginEnableAction::Blocked) {
             return [
                 'status' => 'blocked',
+                'key' => 'blocked',
                 'label' => __('admin/settings/plugins/index.operation_status.blocked'),
+            ];
+        }
+
+        // Yellow: not CSP-compatible with the current mode. The extension can
+        // still be enabled and runs, but parts of it may be refused by CSP.
+        if ($cspCompatibleWithCurrentMode === false) {
+            return [
+                'status' => 'caution',
+                'key' => 'csp_caution',
+                'label' => __('admin/settings/plugins/index.operation_status.csp_caution'),
             ];
         }
 
@@ -968,6 +985,7 @@ class ExtensionCardPresenter
         if ($enableAction === PluginEnableAction::WarningRequired || $enableAction === PluginEnableAction::AcknowledgementRequired) {
             return [
                 'status' => 'caution',
+                'key' => 'caution',
                 'label' => __('admin/settings/plugins/index.operation_status.caution'),
             ];
         }
@@ -975,6 +993,7 @@ class ExtensionCardPresenter
         // Green: fully operational
         return [
             'status' => 'ok',
+            'key' => 'ok',
             'label' => __('admin/settings/plugins/index.operation_status.ok'),
         ];
     }

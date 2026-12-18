@@ -8,7 +8,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -21,8 +21,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -40,6 +39,12 @@ namespace App\Services;
  */
 class ShortcodeManager
 {
+    /**
+     * Elements whose contents are shown as written: a shortcode inside them
+     * is an example, not something to run (issue #1275).
+     */
+    private const VERBATIM_ELEMENTS = ['pre', 'code', 'script', 'style', 'textarea'];
+
     protected $app;
 
     protected $shortcodes = [];
@@ -60,13 +65,45 @@ class ShortcodeManager
             return $content;
         }
 
-        $pattern = $this->getRegex();
+        $pattern = '/'.$this->getRegex().'/s';
 
-        return preg_replace_callback("/$pattern/s", [$this, 'doShortcodeTag'], $content);
+        // Split off the verbatim elements; with one capturing group, the odd
+        // pieces are those elements and the even pieces the text between them.
+        $pieces = preg_split($this->verbatimPattern(), $content, -1, PREG_SPLIT_DELIM_CAPTURE);
+        if ($pieces === false) {
+            return $content;
+        }
+
+        foreach ($pieces as $index => $piece) {
+            if ($index % 2 === 0 && $piece !== '') {
+                $pieces[$index] = preg_replace_callback($pattern, [$this, 'doShortcodeTag'], $piece) ?? $piece;
+            }
+        }
+
+        return implode('', $pieces);
+    }
+
+    /**
+     * Pattern matching a whole verbatim element, from its start tag to its
+     * end tag
+     */
+    protected function verbatimPattern(): string
+    {
+        $elements = array_map(
+            fn (string $name): string => '<'.$name.'\\b[^>]*>.*?<\\/'.$name.'\\s*>',
+            self::VERBATIM_ELEMENTS,
+        );
+
+        return '/('.implode('|', $elements).')/is';
     }
 
     protected function doShortcodeTag($m)
     {
+        // [[tag]] is the escaped form: show the shortcode without running it
+        if ($m[1] === '[' && ($m[6] ?? '') === ']') {
+            return substr($m[0], 1, -1);
+        }
+
         $tag = $m[2];
         $attr = $this->parseAttributes($m[3]);
         $content = $m[5] ?? null;
@@ -74,7 +111,8 @@ class ShortcodeManager
         if (isset($this->shortcodes[$tag])) {
             $shortcode = $this->app->make($this->shortcodes[$tag]);
 
-            return $shortcode->render($attr, $content);
+            // A lone extra bracket is not an escape: keep it around the output
+            return $m[1].$shortcode->render($attr, $content).($m[6] ?? '');
         }
 
         return $m[0]; // Return the matched string as-is

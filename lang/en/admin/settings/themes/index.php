@@ -8,7 +8,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -21,8 +21,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -177,6 +176,7 @@ return [
     'operation_status' => [
         'ok' => 'Fully Operational',
         'caution' => 'Caution',
+        'csp_caution' => 'Caution: CSP Mode',
         'blocked' => 'Blocked',
         'unknown' => 'Unknown',
     ],
@@ -186,7 +186,8 @@ return [
     'operation_status_description' => [
         'ok' => 'This theme runs without restrictions under the current security settings.',
         'caution' => 'This theme runs, but has issues worth reviewing (unverified permissions, missing signature, and so on).',
-        'blocked' => 'This theme cannot run under the current security settings. Lower the security preset or CSP mode, or resolve the reported issues.',
+        'csp_caution' => 'This theme may not work correctly under the current CSP mode. It can still be activated; if it misbehaves, lower the CSP mode.',
+        'blocked' => 'This theme cannot be activated under the current extension security settings: a verified signature is required, or its health status is above the allowed level. Change the extension security settings, or resolve the reported issues.',
         'unknown' => 'Operation status has not been determined yet. Run a scan to evaluate it.',
     ],
 

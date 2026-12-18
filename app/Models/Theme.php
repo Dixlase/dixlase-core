@@ -10,7 +10,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -23,8 +23,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -39,6 +38,7 @@ namespace App\Models;
 
 use App\Models\Traits\ReadsExtensionManifest;
 use App\Models\Traits\ResolvesExtensionDirectory;
+use App\Services\Theme\EnabledThemeLookup;
 use App\Support\ExtensionDirectories;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -169,16 +169,21 @@ class Theme extends Model
     }
 
     /**
-     * Check if the theme is activated
+     * Check if the theme is activated on the current site
+     *
+     * To decide whether the theme may be removed, use isEnabledOnAnySite().
      */
     public function isEnabled(): bool
     {
-        $themeSetting = \DB::table('theme_settings')
-            ->where('key', 'enabled_theme_id')
-            ->first();
-        $enabledThemeId = $themeSetting ? (int) $themeSetting->value : null;
+        return (int) $this->id === app(EnabledThemeLookup::class)->currentId();
+    }
 
-        return $enabledThemeId && $this->id == $enabledThemeId;
+    /**
+     * Check if any site uses the theme
+     */
+    public function isEnabledOnAnySite(): bool
+    {
+        return in_array((int) $this->id, app(EnabledThemeLookup::class)->idsOnAnySite(), true);
     }
 
     /**

@@ -2,7 +2,7 @@
     "name": "Dixlase",
     "package_name": "dixlase/dixlase-core",
     "slug": "dixlase",
-    "version": "0.3.3-dev",
+    "version": "0.3.6-dev",
     "description": {
         "ja": "オープンソース CMS。守りはコアで固め、表現はプラグイン・テーマで自由に伸ばす、長期運用向けの設計。",
         "en": "Open-source CMS. Hardened defenses in the core, free expression through plugins and themes, designed around long-term operation."
@@ -10,7 +10,7 @@
     "author": "exc-D inc.",
     "email": "info@dixlase.org",
     "url": "https://dixlase.org",
-    "license": "AGPL-3.0-or-later WITH Dixlase-Plugin-Exception-1.0",
+    "license": "AGPL-3.0-only WITH Dixlase-Plugin-Exception-1.0",
     "license_name": "GNU Affero General Public License v3.0 with Dixlase Plugin and Theme Exception",
     "license_url": "https://www.gnu.org/licenses/agpl-3.0.html",
     "license_exception": "Dixlase Plugin and Theme Exception v1.0 (see LICENSE and PLUGIN-API.md)",

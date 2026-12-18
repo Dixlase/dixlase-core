@@ -8,7 +8,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -21,8 +21,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -37,6 +36,7 @@ namespace App\Console\Commands;
 
 use App\Console\Traits\GuardsExtensionActivation;
 use App\Console\Traits\RecordsExtensionOperation;
+use App\Contracts\Site\SiteContextInterface;
 use App\Models\Theme;
 use App\Services\ExtensionOperationService;
 use Illuminate\Console\Command;
@@ -109,12 +109,9 @@ class ThemeSwitch extends Command
      */
     protected function switchTheme(Theme $theme)
     {
-        // Get the current enabled theme ID from theme_settings
-        $currentSetting = DB::table('theme_settings')
-            ->where('key', 'enabled_theme_id')
-            ->first();
-
-        $currentThemeId = $currentSetting ? $currentSetting->value : null;
+        // Get the current site's enabled theme ID from theme_settings
+        $siteId = $this->currentSiteId();
+        $currentThemeId = $this->enabledThemeId($siteId);
 
         // Check if already enabled
         if ($currentThemeId && $currentThemeId == $theme->id) {
@@ -138,10 +135,12 @@ class ThemeSwitch extends Command
             }
         }
 
-        // Update or create the enabled_theme_id setting
+        // Update or create the current site's enabled_theme_id setting.
+        // theme_settings is unique on (site_id, key) and site_id has no
+        // default, so the match has to carry the site (dixlase-core#1227).
         DB::table('theme_settings')
             ->updateOrInsert(
-                ['key' => 'enabled_theme_id'],
+                ['site_id' => $siteId, 'key' => 'enabled_theme_id'],
                 // created_at only on insert: the query builder writes no timestamps itself.
                 fn (bool $exists) => ($exists ? [] : ['created_at' => now()])
                     + ['value' => $theme->id, 'updated_at' => now()]
@@ -185,12 +184,8 @@ class ThemeSwitch extends Command
             return Command::FAILURE;
         }
 
-        // Get current enabled theme ID from theme_settings
-        $currentSetting = DB::table('theme_settings')
-            ->where('key', 'enabled_theme_id')
-            ->first();
-
-        $currentThemeId = $currentSetting ? $currentSetting->value : null;
+        // Get the current site's enabled theme ID from theme_settings
+        $currentThemeId = $this->enabledThemeId($this->currentSiteId());
         $currentTheme = $currentThemeId ? Theme::find($currentThemeId) : null;
 
         // Create choices array
@@ -220,5 +215,26 @@ class ThemeSwitch extends Command
         }
 
         return $this->switchTheme($theme);
+    }
+
+    /**
+     * The site whose theme this run switches: the one SiteContext resolves
+     * (the primary site on the command line).
+     */
+    protected function currentSiteId(): int
+    {
+        return app(SiteContextInterface::class)->currentSiteId();
+    }
+
+    /**
+     * The enabled_theme_id stored for the given site, or null when the site
+     * has no row yet.
+     */
+    protected function enabledThemeId(int $siteId): mixed
+    {
+        return DB::table('theme_settings')
+            ->where('site_id', $siteId)
+            ->where('key', 'enabled_theme_id')
+            ->value('value');
     }
 }

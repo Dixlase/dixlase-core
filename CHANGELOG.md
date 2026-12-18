@@ -43,6 +43,126 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.3.5] — 2026-12-19
+
+Version 0.3.5 is named by the maintainer; it collects every change since 0.3.4 (#1274, #1276, #1277).
+The extension API (`dixlase_api`) stays at 0.1.
+
+### Changed
+
+- The bundled OnePage theme is v0.6.7 (#1274)
+
+### Fixed
+
+- Shortcodes inside `<pre>`, `<code>`, `<script>`, `<style>` and `<textarea>` are shown as written
+  instead of being run, so a post can explain `[blog]` in a code example. `[[tag]]` outputs `[tag]`
+  without running the shortcode, and a lone extra bracket is kept instead of dropped (#1276)
+- The two-factor recovery code count setting takes effect: a site set to 10 gets 10 codes instead of
+  5. The count is limited to 5–10 on the settings screen, in the request and when codes are generated.
+  The settings screen's limits for the resend interval (up to 300 seconds) and maximum attempts (at
+  least 3) now match what is accepted, and the regeneration interval is accepted and described in hours
+  (1–168) (#1277)
+
+## [0.3.4] — 2026-12-18
+
+Version 0.3.4 is named by the maintainer; it collects every change since 0.3.3 (#1265, #1267, #1268,
+#1269, #1271). The extension API (`dixlase_api`) stays at 0.1.
+
+### Security
+
+- `security:two-fa-recovery reset-codes` now replaces the member's stored recovery codes. It used to
+  report a reset and print new codes while the old codes stayed valid. The command uses the same
+  recovery-code and status services as the profile screen, so the number and format of the codes, the
+  counts in `status` and `list`, and the handling of the site-wide two-factor setting match the screens.
+  If you used `reset-codes` to revoke codes on an earlier version, have the member regenerate them from
+  their profile screen (#1268)
+
+### Changed
+
+- Dixlase Core is licensed under the GNU Affero General Public License version 3, without "or later".
+  The source headers, the manifests and the license documents say so; the license text itself is
+  unchanged (#1265)
+
+### Added
+
+- `<x-content-editor.type-icon>`, a small `@api` component that shows on a list screen which editor a
+  record is written in. Its icon, colour and label come from `ContentEditorType` (#1271)
+
+### Fixed
+
+- The release ships the license texts of the bundled webfonts (Figtree, Font Awesome) under
+  `public/assets/build/licenses/`, and `THIRD-PARTY-LICENSES.md` lists what is redistributed. The build
+  fails when a package's license file is missing (#1267)
+- The deploy workflow runs `composer install` again when the installed packages do not match
+  `composer.lock`, so a deploy whose Composer step was interrupted is completed by the next one instead of
+  leaving the old packages in place (#1269)
+
+## [0.3.3] — 2026-12-18
+
+Version 0.3.3 is named by the maintainer; it collects every change since 0.3.2 (#1221, #1223,
+#1231, #1234, #1235, #1236, #1237, #1239, #1240, #1241, #1244, #1245, #1247, #1249, #1250, #1252,
+#1255, #1257, #1258, #1259, #1260). The extension API (`dixlase_api`) stays at 0.1.
+
+### Security
+
+- Symfony is updated to 7.4.27 (`error-handler`, `http-foundation`, `http-kernel`, `mailer`, `mime`,
+  `routing`, `serializer`) for the advisories published on 2026-12-16, among them CVE-2026-149603,
+  CVE-2026-149628, CVE-2026-149604, CVE-2026-149605, CVE-2026-149606, CVE-2026-149610 and
+  CVE-2026-149613 (#1255)
+- `guzzlehttp/guzzle` is updated to 8.8.1 (GHSA-jxpx-53gf-mvvw) (#1259) and `composer/installers` to
+  2.4.0 (GHSA-cq4x-wmwc-7frq) (#1241)
+
+### Added
+
+- `App\Contracts\Front\FrontRegionRegistry` and `<x-front-region>` (`@api`): an extension can add a
+  view to a named region of a theme's layout, so a theme no longer includes a plugin's view by name.
+  The first region is `header.actions`. Nothing changes on a site until a theme renders the region
+  (#1255)
+- Field types `image`, `video` and `document`: each opens the media selector filtered to its own type
+  and stores the media item's ID (#1252)
+- `x-media.selector` and `x-media.picker` take `initialType`, to open already filtered to one type
+  (#1249)
+- `App\DTO\Media\MediaDTO` and `MediaRepositoryInterface::findDto()`, and one place that builds a
+  media item's public URL (#1250)
+
+### Changed
+
+- **Upgrade note:** hosts that an enabled extension declares under `csp` in its manifest now reach
+  the `Content-Security-Policy` header, validated as before. They used to be ignored, because the
+  manifest was looked up by slug instead of directory (#1236)
+- **For extension authors:** an extension that implements `MediaRepositoryInterface` itself, rather
+  than calling it, has to add `findDto()` (#1250)
+- The plugins screen shows "Blocked" only when the server refuses the activation, and says which rule
+  refused it. A conflict with the CSP mode is shown as a caution (#1239)
+- The update screen and its actions are reserved for the super administrator by the routes
+  themselves (#1244)
+- The bundled OnePage theme is 0.6.6 (#1260). An installed theme is not changed by a core update
+
+### Fixed
+
+- A member outside the lockdown allowlist can sign out during a lockdown instead of getting an error
+  (#1240)
+- The "send verification email" button no longer locks you out of your own account or the initial
+  administrator's: both are refused, with the reason (#1231)
+- The dashboard and the admin bar offer only the links a member can open (#1234)
+- Text values in the extension scan results are escaped (#1223)
+- A release whose tag is not a version is no longer taken for an update (#1245)
+- The installation no longer stops when the generated Tailwind source file cannot be written (#1247)
+- `dls:theme:switch` (#1237) and the other readers of the enabled theme (#1257) work on the current
+  site's row. Installs with one site are not affected
+- The theme preview container shows its scale again, and runs under the strict (CSP) Alpine build
+  (#1221)
+
+### Documentation
+
+- The CSP guide and the permission guidelines describe the manifest keys that are read:
+  `csp.external_domains.<type>` (#1235)
+
+### Development
+
+- Vite is updated to 8.4.4 for CVE-2026-140097, which concerns a development server exposed to the
+  network. Built files and live sites are not affected (#1258)
+
 ## [0.3.2] — 2026-12-13
 
 Version 0.3.2 is named by the maintainer; it collects every change since 0.3.1 (#1207, #1208,

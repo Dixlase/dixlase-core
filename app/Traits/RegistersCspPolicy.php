@@ -10,7 +10,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -23,8 +23,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -55,6 +54,10 @@ use App\Services\Csp\CspExtensionLoader;
  *         $this->registerCspFromJson('plugin', 'my-plugin');
  *     }
  * }
+ *
+ * The manifest is read from the extension's directory (`plugins/MyPlugin`),
+ * looked up from the installed record by slug. Pass the directory as the
+ * third argument to skip the lookup.
  */
 trait RegistersCspPolicy
 {
@@ -63,17 +66,18 @@ trait RegistersCspPolicy
      *
      * @param  string  $type  'plugin' or 'theme'
      * @param  string  $slug  Plugin/theme slug
+     * @param  string|null  $directory  Plugin/theme directory name; looked up from the slug when omitted
      * @return array Registered directives
      */
-    protected function registerCspFromJson(string $type, string $slug): array
+    protected function registerCspFromJson(string $type, string $slug, ?string $directory = null): array
     {
         try {
             $loader = app(CspExtensionLoader::class);
 
             if ($type === 'plugin') {
-                return $loader->loadPlugin($slug);
+                return $loader->loadPlugin($slug, $directory);
             } else {
-                return $loader->loadTheme($slug);
+                return $loader->loadTheme($slug, $directory);
             }
         } catch (\Exception $e) {
             // Failed to register CSP

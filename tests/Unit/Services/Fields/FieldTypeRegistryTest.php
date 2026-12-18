@@ -8,8 +8,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -74,7 +73,7 @@ class FieldTypeRegistryTest extends TestCase
     public function test_it_lists_the_core_types_in_order(): void
     {
         $this->assertSame(
-            ['text', 'textarea', 'number', 'toggle', 'select', 'date', 'datetime', 'url'],
+            ['text', 'textarea', 'number', 'toggle', 'select', 'date', 'datetime', 'url', 'image', 'video', 'document'],
             array_keys(app(FieldTypeRegistry::class)->all()),
         );
         $this->assertSame([], app(FieldTypeRegistry::class)->leftOut());

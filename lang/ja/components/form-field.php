@@ -8,7 +8,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -21,8 +21,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -43,6 +42,22 @@ return [
         'date' => '日付',
         'datetime' => '日時',
         'url' => 'URL',
+        'image' => '画像',
+        'video' => '動画',
+        'document' => '文書',
+    ],
+    'media' => [
+        'choose' => [
+            'image' => '画像を選ぶ',
+            'video' => '動画を選ぶ',
+            'document' => '文書を選ぶ',
+        ],
+        'not_found' => 'このメディアはもうありません。選び直してください。',
+        'wrong_kind' => [
+            'image' => '画像を選んでください。',
+            'video' => '動画を選んでください。',
+            'document' => '文書（PDF、Word、テキスト）を選んでください。',
+        ],
     ],
     'select_placeholder' => '選んでください',
 ];

@@ -8,7 +8,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -21,8 +21,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -335,14 +334,12 @@ class InstallRunner
 
         // Create symbolic link for active theme
         Log::channel('install')->info(__('http/controllers/install/install_confirm_controller.theme_symlink_creation_started'));
-        $themeSetting = DB::table('theme_settings')
-            ->where('key', 'enabled_theme_id')
-            ->first();
+        $activeThemeId = app(\App\Services\Theme\EnabledThemeLookup::class)->currentId();
 
         $activeTheme = null;
-        if ($themeSetting && $themeSetting->value) {
+        if ($activeThemeId !== null) {
             $activeTheme = DB::table('themes')
-                ->where('id', $themeSetting->value)
+                ->where('id', $activeThemeId)
                 ->select('directory')
                 ->first();
         }

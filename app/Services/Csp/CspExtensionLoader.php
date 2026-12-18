@@ -8,7 +8,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -21,8 +21,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -95,7 +94,7 @@ class CspExtensionLoader
             $plugins = Plugin::whereNotNull('enabled_at')->get();
 
             foreach ($plugins as $plugin) {
-                $this->loadPlugin($plugin->slug);
+                $this->loadPlugin($plugin->slug, $plugin->directory);
             }
         } catch (\Exception $e) {
             // Could not load plugins
@@ -109,14 +108,12 @@ class CspExtensionLoader
     {
         try {
             // Get the currently active theme
-            $activeThemeId = \DB::table('theme_settings')
-                ->where('key', 'enabled_theme_id')
-                ->value('value');
+            $activeThemeId = app(\App\Services\Theme\EnabledThemeLookup::class)->currentId();
 
             if ($activeThemeId) {
                 $theme = Theme::find($activeThemeId);
                 if ($theme) {
-                    $this->loadTheme($theme->slug);
+                    $this->loadTheme($theme->slug, $theme->directory);
                 }
             }
         } catch (\Exception $e) {
@@ -126,24 +123,86 @@ class CspExtensionLoader
 
     /**
      * Load CSP settings from a specific plugin
+     *
+     * The manifest is read from the plugin's directory, which is not the
+     * slug (`dixlase-blog` lives in `plugins/DixlaseBlog`). When no directory
+     * is given it is looked up from the installed plugin's record.
+     *
+     * @param  string  $slug  Plugin slug (cache key and registry source label)
+     * @param  string|null  $directory  Plugin directory name, when the caller knows it
      */
-    public function loadPlugin(string $slug): array
+    public function loadPlugin(string $slug, ?string $directory = null): array
     {
-        $pluginPath = base_path('plugins/'.$slug);
-        $jsonPath = $pluginPath.'/plugin.json';
-
-        return $this->loadFromJson($jsonPath, 'plugin', $slug);
+        return $this->loadFromJson($this->manifestPath('plugin', $slug, $directory), 'plugin', $slug);
     }
 
     /**
      * Load CSP settings from a specific theme
+     *
+     * The manifest is read from the theme's directory, which is not the slug
+     * (`dixlase-onepage` lives in `themes/DixlaseOnePage`). When no directory
+     * is given it is looked up from the installed theme's record.
+     *
+     * @param  string  $slug  Theme slug (cache key and registry source label)
+     * @param  string|null  $directory  Theme directory name, when the caller knows it
      */
-    public function loadTheme(string $slug): array
+    public function loadTheme(string $slug, ?string $directory = null): array
     {
-        $themePath = base_path('themes/'.$slug);
-        $jsonPath = $themePath.'/theme.json';
+        return $this->loadFromJson($this->manifestPath('theme', $slug, $directory), 'theme', $slug);
+    }
 
-        return $this->loadFromJson($jsonPath, 'theme', $slug);
+    /**
+     * Resolve the directory an extension lives in
+     *
+     * Uses the given directory when there is one, otherwise the `directory`
+     * column of the installed plugin or theme with that slug. Falls back to
+     * the identifier itself when there is no record (or no database), so a
+     * caller that already passes a directory name keeps working.
+     *
+     * @param  string  $type  'plugin' or 'theme'
+     * @param  string  $slug  Extension slug (or directory name)
+     */
+    public function resolveDirectory(string $type, string $slug, ?string $directory = null): string
+    {
+        if ($directory !== null && $directory !== '') {
+            return $directory;
+        }
+
+        try {
+            $model = $type === 'plugin' ? Plugin::class : Theme::class;
+            $resolved = $model::query()->where('slug', $slug)->value('directory');
+
+            if (is_string($resolved) && $resolved !== '') {
+                return $resolved;
+            }
+        } catch (\Throwable) {
+            // No database (installer, early boot): fall back to the identifier
+        }
+
+        return $slug;
+    }
+
+    /**
+     * Base directory that holds extensions of the given type
+     *
+     * @param  string  $type  'plugin' or 'theme'
+     */
+    protected function extensionsPath(string $type): string
+    {
+        return $type === 'plugin' ? base_path('plugins') : base_path('themes');
+    }
+
+    /**
+     * Path to an extension's manifest (plugin.json / theme.json)
+     *
+     * @param  string  $type  'plugin' or 'theme'
+     * @param  string  $slug  Extension slug (or directory name)
+     */
+    protected function manifestPath(string $type, string $slug, ?string $directory = null): string
+    {
+        $file = $type === 'plugin' ? 'plugin.json' : 'theme.json';
+
+        return $this->extensionsPath($type).'/'.$this->resolveDirectory($type, $slug, $directory).'/'.$file;
     }
 
     /**
@@ -249,11 +308,9 @@ class CspExtensionLoader
      */
     public function getRejectedSources(string $type, string $directory): array
     {
-        $path = $type === 'plugin'
-            ? base_path("plugins/{$directory}/plugin.json")
-            : base_path("themes/{$directory}/theme.json");
+        $file = $type === 'plugin' ? 'plugin.json' : 'theme.json';
 
-        return $this->getRejectedSourcesFromManifest($path);
+        return $this->getRejectedSourcesFromManifest($this->extensionsPath($type).'/'.$directory.'/'.$file);
     }
 
     /**
@@ -282,12 +339,14 @@ class CspExtensionLoader
 
     /**
      * Get extension CSP settings (for UI display)
+     *
+     * @param  string  $type  'plugin' or 'theme'
+     * @param  string  $slug  Slug
+     * @param  string|null  $directory  Directory name; looked up from the slug when omitted
      */
-    public function getExtensionCspInfo(string $type, string $slug): array
+    public function getExtensionCspInfo(string $type, string $slug, ?string $directory = null): array
     {
-        $path = $type === 'plugin'
-            ? base_path("plugins/{$slug}/plugin.json")
-            : base_path("themes/{$slug}/theme.json");
+        $path = $this->manifestPath($type, $slug, $directory);
 
         if (! File::exists($path)) {
             return [
@@ -328,9 +387,10 @@ class CspExtensionLoader
      *
      * @param  string  $type  'plugin' or 'theme'
      * @param  string  $slug  Slug
+     * @param  string|null  $directory  Directory name; looked up from the slug when omitted
      * @return array Information about domains matched in blocklist
      */
-    public function checkAgainstBlocklist(string $type, string $slug): array
+    public function checkAgainstBlocklist(string $type, string $slug, ?string $directory = null): array
     {
         $blocklistService = app(CspBlocklistService::class);
 
@@ -340,7 +400,7 @@ class CspExtensionLoader
         }
 
         // Get extension CSP information
-        $cspInfo = $this->getExtensionCspInfo($type, $slug);
+        $cspInfo = $this->getExtensionCspInfo($type, $slug, $directory);
 
         if (! $cspInfo['has_csp'] || empty($cspInfo['domains'])) {
             return [];
@@ -356,7 +416,7 @@ class CspExtensionLoader
     /**
      * Check multiple extensions' CSP domains against blocklist
      *
-     * @param  array  $extensions  [['type' => 'plugin', 'slug' => 'xxx'], ...]
+     * @param  array  $extensions  [['type' => 'plugin', 'slug' => 'xxx', 'directory' => 'Xxx'], ...] ('directory' optional)
      * @return array Match results per extension
      */
     public function checkMultipleAgainstBlocklist(array $extensions): array
@@ -368,7 +428,7 @@ class CspExtensionLoader
             $slug = $ext['slug'] ?? '';
 
             if ($type && $slug) {
-                $matches = $this->checkAgainstBlocklist($type, $slug);
+                $matches = $this->checkAgainstBlocklist($type, $slug, $ext['directory'] ?? null);
                 if (! empty($matches)) {
                     $results[] = [
                         'type' => $type,
@@ -387,12 +447,11 @@ class CspExtensionLoader
      *
      * @param  string  $type  'plugin' or 'theme'
      * @param  string  $slug  Slug
+     * @param  string|null  $directory  Directory name; looked up from the slug when omitted
      */
-    public function requiresInlineJs(string $type, string $slug): bool
+    public function requiresInlineJs(string $type, string $slug, ?string $directory = null): bool
     {
-        $path = $type === 'plugin'
-            ? base_path("plugins/{$slug}/plugin.json")
-            : base_path("themes/{$slug}/theme.json");
+        $path = $this->manifestPath($type, $slug, $directory);
 
         if (! File::exists($path)) {
             return false;
@@ -413,13 +472,12 @@ class CspExtensionLoader
      *
      * @param  string  $type  'plugin' or 'theme'
      * @param  string  $slug  Slug
+     * @param  string|null  $directory  Directory name; looked up from the slug when omitted
      * @return array CSP compatibility information
      */
-    public function getCspCompatibility(string $type, string $slug): array
+    public function getCspCompatibility(string $type, string $slug, ?string $directory = null): array
     {
-        $path = $type === 'plugin'
-            ? base_path("plugins/{$slug}/plugin.json")
-            : base_path("themes/{$slug}/theme.json");
+        $path = $this->manifestPath($type, $slug, $directory);
 
         if (! File::exists($path)) {
             return [
@@ -469,11 +527,12 @@ class CspExtensionLoader
      *
      * @param  string  $type  'plugin' or 'theme'
      * @param  string  $slug  Slug
+     * @param  string|null  $directory  Directory name; looked up from the slug when omitted
      * @return array ['allowed' => bool, 'reason' => string|null]
      */
-    public function canEnableInStrictMode(string $type, string $slug): array
+    public function canEnableInStrictMode(string $type, string $slug, ?string $directory = null): array
     {
-        $compatibility = $this->getCspCompatibility($type, $slug);
+        $compatibility = $this->getCspCompatibility($type, $slug, $directory);
 
         if ($compatibility['requires_inline_js']) {
             return [
@@ -516,12 +575,12 @@ class CspExtensionLoader
 
     /**
      * Add or update CSP section in plugin.json/theme.json
+     *
+     * @param  string|null  $directory  Directory name; looked up from the slug when omitted
      */
-    public function updateCspConfig(string $type, string $slug, array $cspConfig): bool
+    public function updateCspConfig(string $type, string $slug, array $cspConfig, ?string $directory = null): bool
     {
-        $path = $type === 'plugin'
-            ? base_path("plugins/{$slug}/plugin.json")
-            : base_path("themes/{$slug}/theme.json");
+        $path = $this->manifestPath($type, $slug, $directory);
 
         if (! File::exists($path)) {
             return false;

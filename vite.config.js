@@ -5,6 +5,70 @@ import laravel from 'laravel-vite-plugin';
 import liveReload from 'vite-plugin-live-reload'
 import tailwindcss from '@tailwindcss/vite';
 
+/**
+ * The bundled webfonts whose licence has to travel with the files.
+ *
+ * A build emits these packages' font files into public/assets/build/woff2/,
+ * and that directory is distributed: the release archive carries it, and a
+ * core update replaces public/ with the copy from the new release. The licence
+ * text, however, lives only inside the npm package, which is not distributed
+ * -- the release workflow deletes node_modules/ before the archive is made.
+ *
+ * Both licences ask for the notice to accompany the files: SIL Open Font
+ * License 1.1 for Figtree and for Font Awesome's fonts, CC BY 4.0 for Font
+ * Awesome's icons. So the build copies each notice next to what it covers,
+ * rather than the release doing it, because every build distributes those
+ * fonts -- an operator who builds from a clone gets them too.
+ *
+ * `from` is the licence file as the package ships it; the names differ by
+ * package, so neither is guessed at build time.
+ */
+const BUNDLED_FONT_LICENSES = [
+    {
+        package: '@fontsource-variable/figtree',
+        from: 'LICENSE',
+        to: 'figtree-OFL-1.1.txt',
+    },
+    {
+        package: '@fortawesome/fontawesome-free',
+        from: 'LICENSE.txt',
+        to: 'font-awesome-free-LICENSE.txt',
+    },
+];
+
+/**
+ * Copy the bundled webfonts' licence texts into the build output
+ *
+ * A missing licence file fails the build. It means the package moved its
+ * licence or dropped it, and the alternative -- a release that ships the
+ * fonts and silently omits the notice -- is the defect this exists to
+ * prevent (#1266).
+ */
+function bundledFontLicenses() {
+    return {
+        name: 'dixlase-bundled-font-licenses',
+        apply: 'build',
+        closeBundle() {
+            const outDir = path.resolve(__dirname, 'public/assets/build/licenses');
+            fs.mkdirSync(outDir, { recursive: true });
+
+            for (const entry of BUNDLED_FONT_LICENSES) {
+                const source = path.resolve(__dirname, 'node_modules', entry.package, entry.from);
+
+                if (! fs.existsSync(source)) {
+                    this.error(
+                        `${entry.package} ships no ${entry.from}, so its licence cannot be bundled `
+                        + `with the font files this build emits. Check the package for a renamed `
+                        + `licence file and update BUNDLED_FONT_LICENSES in vite.config.js (#1266).`
+                    );
+                }
+
+                fs.copyFileSync(source, path.join(outDir, entry.to));
+            }
+        },
+    };
+}
+
 export default defineConfig(({ command }) => ({
     plugins: [
         // Tailwind v4 公式 Vite プラグイン。Dev mode で CSS Nesting を
@@ -15,6 +79,7 @@ export default defineConfig(({ command }) => ({
         // の nested `display:flex` を抑え込んで、lg+ ビューポートでも
         // `class="hidden lg:flex"` の要素が非表示のままになる。
         tailwindcss(),
+        bundledFontLicenses(),
         laravel({
             input: [
                 'resources/src/common/css/tailwind.css',

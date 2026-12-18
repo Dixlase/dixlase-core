@@ -10,7 +10,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -23,8 +23,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -47,6 +46,15 @@ use Illuminate\Support\Facades\Log;
 
 class TwoFaRecoveryCodeService
 {
+    /** Fewest recovery codes a site can be set to issue */
+    public const MIN_COUNT = 5;
+
+    /** Most recovery codes a site can be set to issue */
+    public const MAX_COUNT = 10;
+
+    /** Recovery codes issued when the site has not set a number */
+    public const DEFAULT_COUNT = 5;
+
     protected string $settingModelClass;
 
     public function __construct(string $settingModelClass = \App\Models\SecuritySetting::class)
@@ -61,9 +69,9 @@ class TwoFaRecoveryCodeService
      */
     public function generate(TwoFaInterface $user): array
     {
-        // Get number to generate from settings (1-5 codes, default 5)
-        $count = (int) $this->settingModelClass::getValue('two_fa_recovery_codes_count', 5);
-        $count = max(1, min(5, $count)); // Limit to range of 1-5
+        // The number set for the site, kept within the range the settings screen offers
+        $count = (int) $this->settingModelClass::getValue('two_fa_recovery_codes_count', self::DEFAULT_COUNT);
+        $count = max(self::MIN_COUNT, min(self::MAX_COUNT, $count));
 
         // Invalidate all existing recovery codes
         $replaced = $user->twoFaRecoveryCodes()->where('disabled', false)->count();

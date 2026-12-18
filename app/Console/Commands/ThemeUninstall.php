@@ -8,7 +8,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -21,8 +21,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -87,7 +86,7 @@ class ThemeUninstall extends Command
         }
 
         // Check if theme is enabled (unless --force is specified)
-        if ($theme->isEnabled() && ! $this->option('force')) {
+        if ($theme->isEnabledOnAnySite() && ! $this->option('force')) {
             $this->error(__('admin/command/theme-uninstall.cannot_uninstall_enabled', ['themeName' => $theme->name]));
             $this->warn(__('admin/command/theme-uninstall.disable_first'));
 

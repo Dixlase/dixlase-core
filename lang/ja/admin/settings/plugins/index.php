@@ -8,7 +8,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -21,8 +21,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -114,8 +113,12 @@ return [
         'allowed' => '有効化可能',
         'warning' => '警告：軽微な問題が検出されました',
         'ack' => '確認必須：重要な問題が検出されました',
-        'blocked' => '有効化ブロック：致命的な問題が検出されました',
-        'blocked_message' => '致命的な健全性の問題があるため、このプラグインを有効化できません。問題を解消して再スキャンしてください。',
+        'blocked' => '有効化不可：拡張機能のセキュリティ設定で拒否されました',
+        'blocked_message' => '現在の拡張機能のセキュリティ設定では、このプラグインを有効化できません。健全性と署名の詳細を確認して、再スキャンしてください。',
+        'blocked_reason' => [
+            'signature_required' => 'このプラグインは有効化できません。拡張機能のセキュリティ設定が検証済みの署名を求めていますが、このプラグインにはありません。署名付きのリリースを入れるか、署名の要件を変更してください。',
+            'health_level_exceeded' => 'このプラグインは有効化できません。健全性のステータス（:status）が、拡張機能のセキュリティ設定で許可されているレベルを超えています。報告された問題を確認して再スキャンするか、許可する健全性のレベルを上げてください。',
+        ],
     ],
 
     // 再スキャン
@@ -226,6 +229,7 @@ return [
     'operation_status' => [
         'ok' => '完全動作',
         'caution' => '注意あり',
+        'csp_caution' => '注意あり（CSP モード）',
         'blocked' => '動作不可',
         'unknown' => '未確認',
     ],
@@ -235,7 +239,8 @@ return [
     'operation_status_description' => [
         'ok' => '現在のセキュリティ設定で、このプラグインは制限なく動作します。',
         'caution' => 'このプラグインは動作しますが、確認すべき問題（未確認の権限、署名なしなど）があります。',
-        'blocked' => '現在のセキュリティ設定では、このプラグインを動作させられません。セキュリティプリセットや CSP モードを下げるか、報告された問題を解消してください。',
+        'csp_caution' => '今の CSP モードでは、このプラグインは正しく動かないかもしれません。有効化はできます。うまく動かないときは CSP モードを下げてください。',
+        'blocked' => '現在の拡張機能のセキュリティ設定では、このプラグインを有効化できません。検証済みの署名が必要か、健全性のステータスが許可されたレベルを超えています。拡張機能のセキュリティ設定を変更するか、報告された問題を解消してください。',
         'unknown' => '動作ステータスはまだ判定されていません。スキャンを実行して評価してください。',
     ],
 

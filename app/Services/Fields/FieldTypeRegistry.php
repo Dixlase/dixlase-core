@@ -10,7 +10,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -23,8 +23,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -41,12 +40,15 @@ use App\Contracts\PluginIntegration\FieldTypeInterface;
 use App\DTO\Fields\FieldDefinition;
 use App\Fields\Types\DateFieldType;
 use App\Fields\Types\DateTimeFieldType;
+use App\Fields\Types\DocumentFieldType;
+use App\Fields\Types\ImageFieldType;
 use App\Fields\Types\NumberFieldType;
 use App\Fields\Types\SelectFieldType;
 use App\Fields\Types\TextareaFieldType;
 use App\Fields\Types\TextFieldType;
 use App\Fields\Types\ToggleFieldType;
 use App\Fields\Types\UrlFieldType;
+use App\Fields\Types\VideoFieldType;
 use App\Services\Plugin\PluginServiceResolver;
 use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
@@ -79,6 +81,9 @@ class FieldTypeRegistry
         DateFieldType::class,
         DateTimeFieldType::class,
         UrlFieldType::class,
+        ImageFieldType::class,
+        VideoFieldType::class,
+        DocumentFieldType::class,
     ];
 
     /** @var array<string, FieldTypeInterface>|null */

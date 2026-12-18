@@ -6,7 +6,7 @@ https://exc-d.com
 
 Dixlase is dual-licensed. You may use this file under either:
 
-  (a) the GNU Affero General Public License version 3 or later, as
+  (a) the GNU Affero General Public License version 3, as
       published by the Free Software Foundation, together with the
       Dixlase Plugin and Theme Exception (see
       LICENSE-EXCEPTIONS for full exception terms); or
@@ -19,8 +19,7 @@ file is governed by the AGPL terms below.
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU Affero General Public License as published by
-the Free Software Foundation, either version 3 of the License, or
-(at your option) any later version.
+the Free Software Foundation, version 3 of the License.
 
 This program is distributed in the hope that it will be useful,
 but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -50,7 +49,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             <span class="text-sm font-medium text-gray-900 dark:text-white ml-1">{{ $card['operationStatus']['label'] }}</span>
         </div>
         <p class="text-xs text-gray-600 dark:text-gray-400 mt-2">
-            {{ __('admin/settings/themes/index.operation_status_description.'.$opStatus) }}
+            {{ __('admin/settings/themes/index.operation_status_description.'.($card['operationStatus']['key'] ?? $opStatus)) }}
         </p>
     </div>
 

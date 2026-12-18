@@ -8,7 +8,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -21,8 +21,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -38,6 +37,7 @@ namespace App\Providers;
 use App\Contracts\Admin\AdminNavigationManagerInterface;
 use App\Models\Theme;
 use App\Services\Extension\ExtensionCompatibilityChecker;
+use App\Services\Theme\EnabledThemeLookup;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Log;
@@ -72,17 +72,15 @@ class ThemeServiceProvider extends ServiceProvider
             }
 
             // Get the active theme from theme_settings
-            $themeSetting = \DB::table('theme_settings')
-                ->where('key', 'enabled_theme_id')
-                ->first();
+            $activeThemeId = $this->app->make(EnabledThemeLookup::class)->currentId();
 
-            if (! $themeSetting || ! $themeSetting->value) {
+            if ($activeThemeId === null) {
                 Log::warning('No active theme configured in theme_settings');
 
                 return;
             }
 
-            $activeTheme = Theme::find($themeSetting->value);
+            $activeTheme = Theme::find($activeThemeId);
 
             if ($activeTheme) {
                 $themePath = base_path("themes/{$activeTheme->directory}");
@@ -261,15 +259,13 @@ class ThemeServiceProvider extends ServiceProvider
         }
 
         // Get the active theme
-        $themeSetting = \DB::table('theme_settings')
-            ->where('key', 'enabled_theme_id')
-            ->first();
+        $activeThemeId = $this->app->make(EnabledThemeLookup::class)->currentId();
 
-        if (! $themeSetting || ! $themeSetting->value) {
+        if ($activeThemeId === null) {
             return;
         }
 
-        $activeTheme = Theme::find($themeSetting->value);
+        $activeTheme = Theme::find($activeThemeId);
         if (! $activeTheme) {
             return;
         }

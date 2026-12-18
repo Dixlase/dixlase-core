@@ -8,7 +8,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -21,8 +21,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -127,6 +126,13 @@ class AppServiceProvider extends ServiceProvider
         // config/fortify.php: the application uses its actions and the
         // TwoFactorAuthenticatable trait, only the HTTP surface is dropped.
         Fortify::ignoreRoutes();
+
+        // One registry per application: extensions fill it in boot(), the
+        // theme's <x-front-region> reads it while a front page renders.
+        $this->app->singleton(
+            \App\Contracts\Front\FrontRegionRegistry::class,
+            \App\Services\Front\FrontRegions::class,
+        );
 
         // Register plugin permission service as singleton
         $this->app->singleton(PluginPermissionService::class, function ($app) {

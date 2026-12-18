@@ -8,8 +8,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -96,10 +95,16 @@ class SecurityTwoFaUpdateRequestTest extends TestCase
         $tooFew = $this->validate(['two_fa_recovery_codes_count' => 4]);
         $this->assertTrue($tooFew->fails());
 
-        $tooMany = $this->validate(['two_fa_recovery_codes_count' => 21]);
+        $tooMany = $this->validate(['two_fa_recovery_codes_count' => 11]);
         $this->assertTrue($tooMany->fails());
 
         $valid = $this->validate(['two_fa_recovery_codes_count' => 10]);
         $this->assertTrue($valid->passes());
+    }
+
+    public function test_recovery_code_regenerate_interval_is_at_most_a_week_of_hours(): void
+    {
+        $this->assertTrue($this->validate(['two_fa_recovery_code_regenerate_interval' => 168])->passes());
+        $this->assertTrue($this->validate(['two_fa_recovery_code_regenerate_interval' => 169])->fails());
     }
 }

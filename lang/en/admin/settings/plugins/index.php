@@ -8,7 +8,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -21,8 +21,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -114,8 +113,12 @@ return [
         'allowed' => 'Activation Allowed',
         'warning' => 'Warning: Minor Issues Detected',
         'ack' => 'Confirmation Required: Important Issues Detected',
-        'blocked' => 'Activation Blocked: Critical Issues Detected',
-        'blocked_message' => 'This plugin cannot be activated due to critical health issues. Please resolve the issues and re-scan.',
+        'blocked' => 'Activation Blocked by the Extension Security Settings',
+        'blocked_message' => 'This plugin cannot be activated under the current extension security settings. Check its health and signature details, then re-scan.',
+        'blocked_reason' => [
+            'signature_required' => 'This plugin cannot be activated: the extension security settings require a verified signature, and this plugin does not have one. Install a signed release of the plugin, or change the signature requirement.',
+            'health_level_exceeded' => 'This plugin cannot be activated: its health status (:status) is above the level the extension security settings allow. Review the reported issues and re-scan, or raise the allowed health level.',
+        ],
     ],
 
     // Rescan
@@ -226,6 +229,7 @@ return [
     'operation_status' => [
         'ok' => 'Fully Operational',
         'caution' => 'Caution',
+        'csp_caution' => 'Caution: CSP Mode',
         'blocked' => 'Blocked',
         'unknown' => 'Unverified',
     ],
@@ -235,7 +239,8 @@ return [
     'operation_status_description' => [
         'ok' => 'This plugin runs without restrictions under the current security settings.',
         'caution' => 'This plugin runs, but has issues worth reviewing (unverified permissions, missing signature, and so on).',
-        'blocked' => 'This plugin cannot run under the current security settings. Lower the security preset or CSP mode, or resolve the reported issues.',
+        'csp_caution' => 'This plugin may not work correctly under the current CSP mode. It can still be enabled; if it misbehaves, lower the CSP mode.',
+        'blocked' => 'This plugin cannot be enabled under the current extension security settings: a verified signature is required, or its health status is above the allowed level. Change the extension security settings, or resolve the reported issues.',
         'unknown' => 'Operation status has not been determined yet. Run a scan to evaluate it.',
     ],
 

@@ -8,8 +8,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -24,6 +23,7 @@ namespace Tests\Unit\Services\Extension;
 
 use App\DTO\Plugin\HealthIssue;
 use App\DTO\Plugin\HealthScoreResult;
+use App\Enums\ExtensionActivationBlockReason;
 use App\Enums\ExtensionSecurityLevel;
 use App\Enums\PluginEnableAction;
 use App\Enums\PluginHealthStatus;
@@ -275,5 +275,71 @@ class ExtensionEnableActionResolverTest extends TestCase
         );
 
         $this->assertSame(PluginEnableAction::Blocked, $action);
+    }
+
+    /**
+     * A missing signature under a signature-requiring preset is reported as
+     * the signature rule, not as a health problem (#1228).
+     */
+    public function test_block_reason_is_signature_required_for_unsigned_plugin_under_strict(): void
+    {
+        SecuritySettingsRegistry::set('extension_security_preset', 'strict');
+
+        $reason = $this->resolver->blockReason(
+            $this->makeResultWithIssue(95, PluginHealthStatus::Healthy, 'signature_unsigned'),
+            'plugin',
+        );
+
+        $this->assertSame(ExtensionActivationBlockReason::SignatureRequired, $reason);
+    }
+
+    /**
+     * A status above the allowed level is reported as the health-level rule.
+     */
+    public function test_block_reason_is_health_level_exceeded_when_status_above_max(): void
+    {
+        $reason = $this->resolver->blockReason(
+            $this->makeResult(80, PluginHealthStatus::Advisory),
+            'plugin',
+            ExtensionSecurityLevel::Healthy,
+        );
+
+        $this->assertSame(ExtensionActivationBlockReason::HealthLevelExceeded, $reason);
+    }
+
+    /**
+     * A critical issue alone does not block, so it yields no block reason.
+     */
+    public function test_block_reason_is_null_for_critical_issue_within_allowed_level(): void
+    {
+        $result = $this->makeResult(30, PluginHealthStatus::NeedsAttention, critical: true);
+
+        $this->assertNull($this->resolver->blockReason($result, 'plugin', ExtensionSecurityLevel::NotVerified));
+        $this->assertSame(
+            PluginEnableAction::AcknowledgementRequired,
+            $this->resolver->resolve($result, 'plugin', ExtensionSecurityLevel::NotVerified),
+        );
+    }
+
+    /**
+     * resolve() returns Blocked exactly when blockReason() names a rule.
+     */
+    public function test_resolve_is_blocked_exactly_when_block_reason_is_set(): void
+    {
+        SecuritySettingsRegistry::set('extension_security_preset', 'strict');
+
+        $cases = [
+            $this->makeResultWithIssue(95, PluginHealthStatus::Healthy, 'signature_unsigned'),
+            $this->makeResult(95, PluginHealthStatus::Healthy),
+            $this->makeResult(80, PluginHealthStatus::Advisory),
+            $this->makeResult(30, PluginHealthStatus::NotVerified, critical: true),
+        ];
+
+        foreach ($cases as $result) {
+            $this->assertSame(
+                $this->resolver->blockReason($result, 'plugin') !== null,
+                $this->resolver->resolve($result, 'plugin') === PluginEnableAction::Blocked,
+            );
+        }
     }
 }

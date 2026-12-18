@@ -8,7 +8,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -21,8 +21,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -35,6 +34,7 @@
 
 namespace App\Http\Requests\Admin\Settings\Security;
 
+use App\Services\TwoFa\TwoFaRecoveryCodeService;
 use Illuminate\Foundation\Http\FormRequest;
 
 class AdminSecurityTwoFaUpdateRequest extends FormRequest
@@ -65,8 +65,9 @@ class AdminSecurityTwoFaUpdateRequest extends FormRequest
             'two_fa_attempt_window' => ['nullable', 'integer', 'min:5', 'max:60'],
             'two_fa_lockout_duration' => ['nullable', 'integer', 'min:5', 'max:1440'],
             'two_fa_lockout_notification_enabled' => ['nullable', 'boolean'],
-            'two_fa_recovery_codes_count' => ['nullable', 'integer', 'min:5', 'max:20'],
-            'two_fa_recovery_code_regenerate_interval' => ['nullable', 'integer', 'min:1', 'max:365'],
+            'two_fa_recovery_codes_count' => ['nullable', 'integer', 'min:'.TwoFaRecoveryCodeService::MIN_COUNT, 'max:'.TwoFaRecoveryCodeService::MAX_COUNT],
+            // Hours: TwoFaRecoveryCodeService adds it with addHours()
+            'two_fa_recovery_code_regenerate_interval' => ['nullable', 'integer', 'min:1', 'max:168'],
         ];
     }
 

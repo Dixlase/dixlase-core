@@ -10,7 +10,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -23,8 +23,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -83,6 +82,20 @@ final readonly class MediaDTO implements JsonSerializable
             height: self::integer($media->getAttribute('height')),
             fileSize: self::integer($media->getAttribute('file_size')),
         );
+    }
+
+    /**
+     * `image`, `video` or `document`, as the media selector's type filter
+     * names them; null for any other file
+     */
+    public function kind(): ?string
+    {
+        return match (true) {
+            str_starts_with($this->mime, 'image/') => 'image',
+            str_starts_with($this->mime, 'video/') => 'video',
+            in_array($this->mime, Media::DOCUMENT_MIME_TYPES, true) => 'document',
+            default => null,
+        };
     }
 
     /**

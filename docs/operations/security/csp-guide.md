@@ -92,7 +92,7 @@ Prioritizes the developer experience when developing themes/plugins. Everything 
 **Other**
 - ✅ JSON embedding with `type="application/json"`
 - ✅ `data-*` attributes
-- ✅ All plugins (including those with `requires_inline_js: true`)
+- ✅ All plugins (including those the CSP scan reports as needing inline JS)
 
 #### Expected Experience
 - Everything works
@@ -504,23 +504,18 @@ class MyPluginServiceProvider extends ServiceProvider implements CspPolicyProvid
 
 ### CSP Declarations in plugin.json
 
-Plugin CSP requirements can be declared in `plugin.json`:
+The external sources a plugin needs can be declared in `plugin.json` (and, for a theme,
+in `theme.json`) under `csp.external_domains`:
 
 ```json
 {
   "name": "DixlaseGallery",
   "csp": {
-    "requires_inline_js": false,
-    "requires_inline_css": false,
-    "external_scripts": [
-      "https://cdn.example.com/gallery.js"
-    ],
-    "external_styles": [
-      "https://cdn.example.com/gallery.css"
-    ],
-    "connect_src": [
-      "https://api.example.com"
-    ]
+    "external_domains": {
+      "scripts": ["https://cdn.example.com"],
+      "styles": ["https://cdn.example.com"],
+      "connect": ["https://api.example.com"]
+    }
   },
   "assets": {
     "scripts": [
@@ -533,6 +528,30 @@ Plugin CSP requirements can be declared in `plugin.json`:
 }
 ```
 
+Each key of `external_domains` is a source type and adds its values to one directive:
+
+| Key | Directive |
+|-----|-----------|
+| `scripts` | `script-src` |
+| `styles` | `style-src` |
+| `fonts` | `font-src` |
+| `images` | `img-src` |
+| `connect` | `connect-src` |
+| `media` | `media-src` |
+| `frames` | `frame-src` |
+| `workers` | `worker-src` |
+
+- A bare host such as `cdn.example.com` is read as `https://cdn.example.com`.
+- Values that would relax the policy for the whole site are dropped; see
+  [Accepted CSP source values](../../development/plugins/permission-guidelines.md#accepted-csp-source-values).
+- The same type keys placed directly under `csp` (`"csp": {"connect": [...]}`) are also
+  read, for compatibility. `external_domains` is the preferred form.
+- `external_scripts`, `external_styles`, `connect_src`, `requires_inline_js` and
+  `requires_inline_css` are not read. Earlier versions of this guide showed them; move
+  their values to `scripts`, `styles` and `connect` under `external_domains`. Whether a
+  plugin needs inline JS or CSS is not declared — core's CSP scan detects it from the
+  plugin's Blade templates.
+
 ### CSP Ready Checklist
 
 - [ ] No inline execution code is used
@@ -540,7 +559,7 @@ Plugin CSP requirements can be declared in `plugin.json`:
 - [ ] All external dependencies are declared in plugin.json
 - [ ] Initialization uses `Dixlase.widgets.register()` etc.
 - [ ] Configuration is passed via `data-*` or `type="application/json"`
-- [ ] `requires_inline_js: false` is explicitly set
+- [ ] The plugin's CSP scan on its admin card reports no inline JS
 
 ### Developing CSP Ready Plugins
 
@@ -703,7 +722,7 @@ php artisan csp:disable --force
 1. Move inline scripts to external JS files
 2. Register initialization functions with `Dixlase.widgets.register()`
 3. Replace onclick etc. with `data-dix-action`
-4. Explicitly set `requires_inline_js: false` in plugin.json
+4. Declare external sources under `csp.external_domains` in plugin.json, and check that the CSP scan on the plugin's admin card no longer reports inline JS
 
 **Implementation example: CSP compliance for authentication screens**
 

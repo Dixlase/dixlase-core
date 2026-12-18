@@ -8,7 +8,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -21,8 +21,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -203,26 +202,15 @@ if (! function_exists('get_active_theme_directory')) {
      */
     function get_active_theme_directory(): string
     {
-        static $themeDirectory = null;
+        // Not kept in a static: the answer depends on the current site.
+        try {
+            $activeThemeId = app(\App\Services\Theme\EnabledThemeLookup::class)->currentId();
+            $activeTheme = $activeThemeId === null ? null : \App\Models\Theme::find($activeThemeId);
 
-        if ($themeDirectory === null) {
-            try {
-                $themeSetting = DB::table('theme_settings')
-                    ->where('key', 'enabled_theme_id')
-                    ->first();
-
-                if ($themeSetting && $themeSetting->value) {
-                    $activeTheme = \App\Models\Theme::find((int) $themeSetting->value);
-                    $themeDirectory = $activeTheme ? $activeTheme->directory : 'DixlaseOnePage';
-                } else {
-                    $themeDirectory = 'DixlaseOnePage';
-                }
-            } catch (\Exception $e) {
-                $themeDirectory = 'DixlaseOnePage';
-            }
+            return $activeTheme ? $activeTheme->directory : 'DixlaseOnePage';
+        } catch (\Exception $e) {
+            return 'DixlaseOnePage';
         }
-
-        return $themeDirectory;
     }
 }
 

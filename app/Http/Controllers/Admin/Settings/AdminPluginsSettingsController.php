@@ -8,7 +8,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -21,8 +21,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -36,6 +35,8 @@
 namespace App\Http\Controllers\Admin\Settings;
 
 use App\Console\Traits\TakesExtensionBackup;
+use App\DTO\Plugin\HealthScoreResult;
+use App\Enums\ExtensionActivationBlockReason;
 use App\Enums\PluginEnableAction;
 use App\Facades\Audit;
 use App\Helpers\AdminHelper;
@@ -55,6 +56,7 @@ use App\Services\Csp\CspExtensionLoader;
 use App\Services\Extension\ExtensionAssetBuildReport;
 use App\Services\Extension\ExtensionDisplayName;
 use App\Services\Extension\ExtensionDownloadFreshness;
+use App\Services\Extension\ExtensionEnableActionResolver;
 use App\Services\Extension\ExtensionRefusalReport;
 use App\Services\Extension\ExtensionRescanService;
 use App\Services\Extension\ExtensionScanPolicy;
@@ -545,7 +547,7 @@ class AdminPluginsSettingsController extends AdminLoggedInController
 
             $pluginPath = base_path('plugins/'.$uninstalledPlugin['directory']);
             $uninstalledPlugin['csp_diagnostic'] = $cspDiagnosticService->diagnosePlugin($pluginPath);
-            $uninstalledPlugin['csp_compatibility'] = $cspLoader->getCspCompatibility('plugin', $uninstalledPlugin['slug']);
+            $uninstalledPlugin['csp_compatibility'] = $cspLoader->getCspCompatibility('plugin', $uninstalledPlugin['slug'], $uninstalledPlugin['directory'] ?? null);
 
             $card = ExtensionCardPresenter::forPlugin($uninstalledPlugin);
             $rawData = $uninstalledPlugin;
@@ -566,7 +568,7 @@ class AdminPluginsSettingsController extends AdminLoggedInController
 
             $pluginPath = base_path('plugins/'.$plugin->directory);
             $plugin->csp_diagnostic = $cspDiagnosticService->diagnosePlugin($pluginPath);
-            $plugin->csp_compatibility = $cspLoader->getCspCompatibility('plugin', $plugin->slug);
+            $plugin->csp_compatibility = $cspLoader->getCspCompatibility('plugin', $plugin->slug, $plugin->directory);
 
             $card = ExtensionCardPresenter::forPlugin($plugin);
             $rawData = $this->loadPluginJson($plugin->directory);
@@ -966,9 +968,9 @@ class AdminPluginsSettingsController extends AdminLoggedInController
             $healthResult = $healthScorer->calculate($plugin->slug);
             $enableAction = $healthScorer->determineEnableAction($healthResult);
 
-            // Reject activation if blocked
+            // Reject activation if blocked, naming the rule that blocked it
             if ($enableAction === PluginEnableAction::Blocked) {
-                return back()->with('error', __('admin/settings/plugins/index.enable_action.blocked_message'));
+                return back()->with('error', $this->blockedEnableMessage($healthResult));
             }
 
             // Activate using command. --force: the warning / acknowledgement
@@ -996,6 +998,27 @@ class AdminPluginsSettingsController extends AdminLoggedInController
 
             return back()->with('error', str_replace('{name}', $translatedName, __('admin/settings/plugins/index.enabled.failed')).": {$e->getMessage()}");
         }
+    }
+
+    /**
+     * The refusal message for a plugin whose activation resolved to Blocked.
+     *
+     * The resolver blocks for one of two rules (a required signature is
+     * missing, or the health status is above the allowed level); the message
+     * names whichever applied. A critical issue on its own never blocks, so
+     * the message does not claim one.
+     */
+    private function blockedEnableMessage(HealthScoreResult $healthResult): string
+    {
+        $reason = app(ExtensionEnableActionResolver::class)->blockReason($healthResult, 'plugin');
+
+        return match ($reason) {
+            ExtensionActivationBlockReason::SignatureRequired => __('admin/settings/plugins/index.enable_action.blocked_reason.signature_required'),
+            ExtensionActivationBlockReason::HealthLevelExceeded => __('admin/settings/plugins/index.enable_action.blocked_reason.health_level_exceeded', [
+                'status' => $healthResult->status->label(),
+            ]),
+            null => __('admin/settings/plugins/index.enable_action.blocked_message'),
+        };
     }
 
     public function disable($id, Request $request)

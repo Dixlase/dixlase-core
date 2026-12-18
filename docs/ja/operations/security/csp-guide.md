@@ -92,7 +92,7 @@ Dixlaseは3つのCSPモードを提供し、開発体験とセキュリティの
 **その他**
 - ✅ `type="application/json"` のJSON埋め込み
 - ✅ `data-*` 属性
-- ✅ すべてのプラグイン（`requires_inline_js: true` も動作）
+- ✅ すべてのプラグイン（CSP スキャンでインライン JS が要ると判定されたものも動作）
 
 #### 期待される体験
 - すべて動作する
@@ -504,23 +504,18 @@ class MyPluginServiceProvider extends ServiceProvider implements CspPolicyProvid
 
 ### plugin.json でのCSP宣言
 
-プラグインのCSP要件を`plugin.json`で宣言できます：
+プラグインが使う外部の読み込み元は、`plugin.json`(テーマは `theme.json`)の
+`csp.external_domains` で宣言できます：
 
 ```json
 {
   "name": "DixlaseGallery",
   "csp": {
-    "requires_inline_js": false,
-    "requires_inline_css": false,
-    "external_scripts": [
-      "https://cdn.example.com/gallery.js"
-    ],
-    "external_styles": [
-      "https://cdn.example.com/gallery.css"
-    ],
-    "connect_src": [
-      "https://api.example.com"
-    ]
+    "external_domains": {
+      "scripts": ["https://cdn.example.com"],
+      "styles": ["https://cdn.example.com"],
+      "connect": ["https://api.example.com"]
+    }
   },
   "assets": {
     "scripts": [
@@ -533,6 +528,30 @@ class MyPluginServiceProvider extends ServiceProvider implements CspPolicyProvid
 }
 ```
 
+`external_domains` のキーは読み込み元の種類で、それぞれの値を 1 つのディレクティブに足します：
+
+| キー | ディレクティブ |
+|------|----------------|
+| `scripts` | `script-src` |
+| `styles` | `style-src` |
+| `fonts` | `font-src` |
+| `images` | `img-src` |
+| `connect` | `connect-src` |
+| `media` | `media-src` |
+| `frames` | `frame-src` |
+| `workers` | `worker-src` |
+
+- `cdn.example.com` のようなホストだけの値は `https://cdn.example.com` として読みます。
+- サイト全体のポリシーをゆるめる値は捨てられます。
+  [受け付ける CSP の値](../../development/plugins/permission-guidelines.md#受け付ける-csp-の値)を参照してください。
+- 互換のため、同じ種類のキーを `csp` の直下に書いても読みます(`"csp": {"connect": [...]}`)。
+  推奨は `external_domains` の形です。
+- `external_scripts`・`external_styles`・`connect_src`・`requires_inline_js`・
+  `requires_inline_css` は読みません。このガイドの以前の版が載せていたキーです。値は
+  `external_domains` の `scripts`・`styles`・`connect` に移してください。インラインの
+  JS や CSS が要るかどうかは宣言しません。コアの CSP スキャンがプラグインの Blade
+  テンプレートから判定します。
+
 ### CSP Ready チェックリスト
 
 - [ ] インライン実行コードを使用していない
@@ -540,7 +559,7 @@ class MyPluginServiceProvider extends ServiceProvider implements CspPolicyProvid
 - [ ] 外部依存をすべてplugin.jsonに宣言している
 - [ ] 初期化は `Dixlase.widgets.register()` 等を使用
 - [ ] 設定は `data-*` または `type="application/json"` で受け渡し
-- [ ] `requires_inline_js: false` を明示
+- [ ] 管理画面のカードの CSP スキャンでインライン JS が検出されない
 
 ### CSP Readyプラグインの開発
 
@@ -703,7 +722,7 @@ php artisan csp:disable --force
 1. インラインスクリプトを外部JSファイルに移動
 2. `Dixlase.widgets.register()` で初期化関数を登録
 3. onclick等を `data-dix-action` に置き換え
-4. plugin.jsonに `requires_inline_js: false` を明示
+4. 外部の読み込み元を plugin.json の `csp.external_domains` に宣言し、管理画面のカードの CSP スキャンでインライン JS が検出されなくなったことを確かめる
 
 **実装例：認証画面のCSP対応**
 

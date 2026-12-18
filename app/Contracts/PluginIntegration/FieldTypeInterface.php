@@ -10,7 +10,7 @@
  *
  * Dixlase is dual-licensed. You may use this file under either:
  *
- *   (a) the GNU Affero General Public License version 3 or later, as
+ *   (a) the GNU Affero General Public License version 3, as
  *       published by the Free Software Foundation, together with the
  *       Dixlase Plugin and Theme Exception (see
  *       LICENSE-EXCEPTIONS for full exception terms); or
@@ -23,8 +23,7 @@
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
+ * the Free Software Foundation, version 3 of the License.
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
@@ -58,7 +57,8 @@ use App\DTO\Fields\FieldDefinition;
  * null, or an array of those. Every method receives the FieldDefinition, so a
  * type reads its own options (`max_length`, `choices`, ...) from it.
  *
- * Core ships text, textarea, number, toggle, select, date, datetime and url.
+ * Core ships text, textarea, number, toggle, select, date, datetime, url,
+ * image, video and document.
  * An extension adds its own by tagging the class:
  *
  * ```php
