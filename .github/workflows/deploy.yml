@@ -230,6 +230,16 @@ jobs:
                 docker exec "$CONTAINER" chmod -R g+w "$APP_PATH/themes"
               fi
 
+              # 1-a'. The same holds for vendor/. A package directory that an
+              # earlier install extracted with mode 755 is not group-writable,
+              # so when the lock moves that package, Composer (www-data on the
+              # installer layout) fails with "Could not delete" and leaves the
+              # old package in place (#1065). Redone every run for the same
+              # reason as themes/: each install extracts new 755 directories.
+              if docker exec "$CONTAINER" test -d "$APP_PATH/vendor"; then
+                docker exec "$CONTAINER" chmod -R g+w "$APP_PATH/vendor"
+              fi
+
               # 1-b. 半壊 submodule pointer のクリーンアップ
               # plugins/*/.git や themes/*/.git の gitfile が残っているのに
               # 指す先の .git/modules/* が存在しないと、git reset --hard が
@@ -290,11 +300,25 @@ jobs:
               # dev パッケージを vendor に入れたまま運用しており、discover 済み
               # プロバイダのキャッシュにもそれらが載っているため、--no-dev で
               # vendor から外すと毎リクエストが package discovery で落ちる。
+              #
+              # "The lock did not move" is not enough on its own: when an
+              # install fails half way, the tree is already at the tag, so the
+              # next run would see an unchanged lock and skip Composer while
+              # vendor/ still holds the old packages (#1065). So Composer is
+              # also run when vendor/composer/installed.json does not match
+              # the lock. A tag older than the check falls back to the lock
+              # comparison alone.
               LOCK_AFTER=$(sha256sum composer.lock 2>/dev/null | cut -d" " -f1)
+              VENDOR_MATCHES=1
+              if [ -f scripts/check-vendor-lock.php ]; then
+                if ! docker exec $RUN_AS "$CONTAINER" php "$APP_PATH/scripts/check-vendor-lock.php" $NO_DEV "$APP_PATH"; then
+                  VENDOR_MATCHES=0
+                fi
+              fi
               if [ ! -f composer.json ]; then
                 echo "  composer: no composer.json"
-              elif [ "$LOCK_BEFORE" = "$LOCK_AFTER" ] && [ -f vendor/autoload.php ]; then
-                echo "  composer: composer.lock unchanged and vendor present, so not running Composer"
+              elif [ "$LOCK_BEFORE" = "$LOCK_AFTER" ] && [ -f vendor/autoload.php ] && [ "$VENDOR_MATCHES" = 1 ]; then
+                echo "  composer: composer.lock unchanged and vendor matches it, so not running Composer"
               else
                 echo "  composer: running install$NO_DEV"
                 # 失敗しても `set -e` でここで止めない。止まる位置が最悪で、
