@@ -90,7 +90,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         name="two_fa_resend_interval_seconds"
                         :value="old('two_fa_resend_interval_seconds', $resendIntervalSeconds)"
                         :min="60"
-                        :max="600"
+                        :max="300"
                         :step="60"
                         class="input-common input-sm"
                     />
@@ -118,7 +118,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         id="two_fa_max_attempts"
                         name="two_fa_max_attempts"
                         :value="old('two_fa_max_attempts', $maxAttempts)"
-                        :min="1"
+                        :min="3"
                         :max="10"
                         class="input-common input-sm"
                     />
@@ -199,8 +199,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         id="two_fa_recovery_codes_count"
                         name="two_fa_recovery_codes_count"
                         :value="old('two_fa_recovery_codes_count', $recoveryCodesCount)"
-                        :min="1"
-                        :max="10"
+                        :min="\App\Services\TwoFa\TwoFaRecoveryCodeService::MIN_COUNT"
+                        :max="\App\Services\TwoFa\TwoFaRecoveryCodeService::MAX_COUNT"
                         class="input-common input-sm"
                     />
                     <span class="text-sm text-gray-600 dark:text-gray-400">{{ __('common.codes') }}</span>

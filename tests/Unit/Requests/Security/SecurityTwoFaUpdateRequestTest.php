@@ -95,10 +95,16 @@ class SecurityTwoFaUpdateRequestTest extends TestCase
         $tooFew = $this->validate(['two_fa_recovery_codes_count' => 4]);
         $this->assertTrue($tooFew->fails());
 
-        $tooMany = $this->validate(['two_fa_recovery_codes_count' => 21]);
+        $tooMany = $this->validate(['two_fa_recovery_codes_count' => 11]);
         $this->assertTrue($tooMany->fails());
 
         $valid = $this->validate(['two_fa_recovery_codes_count' => 10]);
         $this->assertTrue($valid->passes());
+    }
+
+    public function test_recovery_code_regenerate_interval_is_at_most_a_week_of_hours(): void
+    {
+        $this->assertTrue($this->validate(['two_fa_recovery_code_regenerate_interval' => 168])->passes());
+        $this->assertTrue($this->validate(['two_fa_recovery_code_regenerate_interval' => 169])->fails());
     }
 }
