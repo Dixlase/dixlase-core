@@ -34,6 +34,6 @@
 
 return [
     'mail_test_results_reset_completed' => 'Mail test results reset completed',
-    'reset_mail_test_results' => 'Reset mail test results',
+    'reset_mail_test_results' => 'Mail test results were reset.',
     'session_data_mail_page_display' => 'Session data when displaying mail page',
 ];

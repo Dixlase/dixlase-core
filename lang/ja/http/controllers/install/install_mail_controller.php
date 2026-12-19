@@ -34,6 +34,6 @@
 
 return [
     'mail_test_results_reset_completed' => 'メールテスト結果リセット完了',
-    'reset_mail_test_results' => 'Reset mail test resultsしました',
+    'reset_mail_test_results' => 'メールテストの結果をリセットしました。',
     'session_data_mail_page_display' => 'メールページ表示時のセッションデータ',
 ];
