@@ -68,6 +68,7 @@ import '../../admin/settings/security/js/two-fa';
 import '../../admin/settings/systems/js/api';
 import '../../admin/settings/systems/js/updates';
 import '../../admin/settings/js/zip-upload';
+import '../../admin/media/js/settings';
 import '../../admin/settings/plugins/js/audit';
 import '../../admin/settings/plugins/js/two-stage-modal';
 import '../../admin/settings/plugins/js/online-plugins';

@@ -190,8 +190,8 @@ Alpine.data('sidebarEditor', (saveUrl, resetUrl, initialHidden, initialOrder) =>
     },
 
     confirmReset() {
-        // Expose executeReset globally for the modal's confirm button
-        window._sidebarExecuteReset = () => this.executeReset();
+        // The modal sits outside this component; its confirm button
+        // dispatches `sidebar-reset-confirmed`, which calls executeReset().
         if (typeof window.openModal === 'function') {
             window.openModal('sidebarResetModal');
         }
