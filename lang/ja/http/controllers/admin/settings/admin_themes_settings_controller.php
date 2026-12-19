@@ -49,7 +49,7 @@ return [
     'theme_switched' => 'テーマが切り替えられました。',
     'theme_uninstallation_failed' => 'テーマのアンインストールに失敗しました: ',
     'theme_uninstallation_failed_general' => 'テーマのアンインストールに失敗しました。',
-    'theme_uninstalled' => 'Uninstall themeしました',
+    'theme_uninstalled' => 'テーマをアンインストールしました。',
     'theme_upload_completed_install_from_list' => 'テーマのアップロードが完了しました。一覧からインストールしてください。',
     'theme_upload_failed' => 'テーマのアップロードに失敗しました: ',
     'zip_extraction_failed' => 'ZIPファイルの解凍に失敗しました。',
