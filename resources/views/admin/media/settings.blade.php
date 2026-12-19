@@ -34,24 +34,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 @section('content')
     <form id="media-settings-form" action="{{ route('admin.media.settings.update') }}" method="POST" 
-          x-data="{ 
-              showZipSettings: {{ ($securitySettings['zip_security_enabled'] ?? true) ? 'true' : 'false' }},
-              riskyTypes: {
-                  svg: {{ in_array('svg', $allowedFileTypes) ? 'true' : 'false' }},
-                  zip: {{ in_array('zip', $allowedFileTypes) ? 'true' : 'false' }},
-                  pdf: {{ in_array('pdf', $allowedFileTypes) ? 'true' : 'false' }},
-                  docx: {{ in_array('docx', $allowedFileTypes) ? 'true' : 'false' }},
-                  tex: {{ in_array('tex', $allowedFileTypes) ? 'true' : 'false' }}
-              },
-              get hasRiskyTypes() {
-                  return this.riskyTypes.svg || this.riskyTypes.zip || this.riskyTypes.pdf || this.riskyTypes.docx || this.riskyTypes.tex;
-              },
-              updateRiskyType(ext, checked) {
-                  if (this.riskyTypes.hasOwnProperty(ext)) {
-                      this.riskyTypes[ext] = checked;
-                  }
-              }
-          }">
+          x-data="mediaSettings({{ ($securitySettings['zip_security_enabled'] ?? true) ? 'true' : 'false' }}, '{{ implode(',', array_intersect(['svg', 'zip', 'pdf', 'docx', 'tex'], $allowedFileTypes)) }}')">
         @csrf
 
         {{-- Allowed file types --}}

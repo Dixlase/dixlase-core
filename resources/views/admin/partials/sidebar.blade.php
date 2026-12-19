@@ -44,7 +44,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     <div class="dls-sidebar-body flex flex-col w-64 sm:w-full h-full overflow-y-auto bg-white/75 dark:bg-gray-900/75 border-r border-gray-200 dark:border-gray-600 backdrop-blur-sm shadow-md"
          x-ref="sidebarRoot"
          @scroll="hideRailTooltip()"
-         x-data="sidebarEditor('{{ route('admin.profile.sidebar.update') }}', '{{ route('admin.profile.sidebar.reset') }}', {{ json_encode($sidebar_hidden_menus ?? []) }}, {{ json_encode($sidebar_menu_order ?? new \stdClass) }})">
+         x-data="sidebarEditor('{{ route('admin.profile.sidebar.update') }}', '{{ route('admin.profile.sidebar.reset') }}', {{ json_encode($sidebar_hidden_menus ?? []) }}, {{ json_encode($sidebar_menu_order ?? new \stdClass) }})"
+         @sidebar-reset-confirmed.window="executeReset()">
 
         {{-- space-y-2 at every width, to go with the button padding above:
              the full menu keeps the touch spacing on a desktop too. Nested
@@ -591,7 +592,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 type="button"
                 variant="danger"
                 icon="fas fa-undo-alt"
-                @click="if(window._sidebarExecuteReset) window._sidebarExecuteReset()"
+                @click="$dispatch('sidebar-reset-confirmed')"
                 class="mx-2"
             >{{ __('admin/navigation.reset_confirm_button') }}</x-form-button>
         </x-slot:footer>
