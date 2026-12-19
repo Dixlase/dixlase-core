@@ -29,7 +29,7 @@ return [
     |
     | Examples that pass:
     |   - "MIT"
-    |   - "GPL-3.0-or-later"
+    |   - "GPL-3.0-only"
     |   - "Apache-2.0 WITH LLVM-exception"
     |   - "(MIT OR Apache-2.0)"
     |   - "LicenseRef-Dixlase-Commercial"

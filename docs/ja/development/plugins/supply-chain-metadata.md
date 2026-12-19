@@ -64,7 +64,7 @@
     "author": "exc-D inc.",
     "author_id": "exc-d-inc",
     "authority_key_id": "dixlase-authority-2026",
-    "license": "GPL-3.0-or-later",
+    "license": "GPL-3.0-only",
     "requires": {
         "dixlase": "^0.1.0"
     }
