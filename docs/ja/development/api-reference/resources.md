@@ -49,13 +49,10 @@
 
 ## 3. `fields`
 
-値は JSON のスカラー、リスト、オブジェクトです。保存したカスタムフィールドから
-`FieldTypeRegistry::apiValues()` で作ると、値はそれぞれフィールドの種類が決めた形になります
-（[field-types.md](field-types.md) を参照）。
+値は JSON のスカラー、リスト、オブジェクトで、フィールドのキーで並べます。それぞれの値の形は
+プロバイダーが決めます。
 
 ```php
-$fields = app(FieldTypeRegistry::class)->apiValues($definitions, $storedValues);
-
 return new ApiResourceDTO(/* ... */, contentFormat: ApiResourceDTO::CONTENT_FORMAT_HTML, fields: $fields);
 ```
 

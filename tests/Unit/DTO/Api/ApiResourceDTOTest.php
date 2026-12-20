@@ -22,8 +22,6 @@
 namespace Tests\Unit\DTO\Api;
 
 use App\DTO\Api\ApiResourceDTO;
-use App\DTO\Fields\FieldDefinition;
-use App\Services\Fields\FieldTypeRegistry;
 use InvalidArgumentException;
 use Tests\TestCase;
 
@@ -98,18 +96,5 @@ class ApiResourceDTOTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         $this->resource('rtf');
-    }
-
-    public function test_fields_take_the_field_registry_output(): void
-    {
-        $definitions = [
-            new FieldDefinition('price', 'number', 'Price', ['integer' => true]),
-            new FieldDefinition('featured', 'toggle', 'Featured'),
-        ];
-        $fields = app(FieldTypeRegistry::class)->apiValues($definitions, ['price' => 1200, 'featured' => true]);
-
-        $json = json_decode(json_encode($this->resource(fields: $fields)), true);
-
-        $this->assertSame(['price' => 1200, 'featured' => true], $json['fields']);
     }
 }

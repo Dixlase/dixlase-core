@@ -50,13 +50,10 @@ written before they existed keeps working. A format outside the three is refused
 
 ## 3. `fields`
 
-Values are JSON scalars, lists or objects. Build them from stored custom fields with
-`FieldTypeRegistry::apiValues()`, so each value takes the shape its field type defines
-(see [field-types.md](field-types.md)):
+Values are JSON scalars, lists or objects, keyed by field key. The provider decides each
+value's shape:
 
 ```php
-$fields = app(FieldTypeRegistry::class)->apiValues($definitions, $storedValues);
-
 return new ApiResourceDTO(/* ... */, contentFormat: ApiResourceDTO::CONTENT_FORMAT_HTML, fields: $fields);
 ```
 
