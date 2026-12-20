@@ -44,7 +44,6 @@ return [
     'simple_mode_description' => '必要最小限のメニューだけを表示し、専門的な設定は自動で最適化されます。初心者や日常運用に最適です。',
     'simple_feature_auto' => 'セキュリティなどの専門設定は自動で最適化',
     'simple_feature_clean' => 'すっきりしたメニューで迷わない',
-    'simple_feature_customize' => 'メニューの表示レベルは自由にカスタマイズ可能',
 
     'advanced_mode' => '詳細モード',
     'advanced_mode_description' => 'すべてのメニューと設定項目が表示されます。システムの細かい調整が必要な方向けです。',
@@ -66,21 +65,17 @@ return [
     // モード切替警告モーダル
     'switch_modal_title' => 'モードを切り替えますか？',
     'switch_to_simple_warning' => 'かんたんモードに切り替えると、以下の変更が適用されます：',
-    'switch_to_simple_warn_1' => '一部のセキュリティ設定が推奨値にリセットされる場合があります',
+    'switch_to_simple_warn_1' => '一部のセキュリティ設定が推奨値で上書きされます。かんたんモードのまま保存し直したときも同じです',
     'switch_to_simple_warn_2' => '一部のメニューが非表示になります',
     'switch_to_simple_warn_3' => '非表示メニューの設定は自動で最適化されます',
     'switch_to_simple_note' => 'いつでも詳細モードに戻すことができます。',
     'switch_to_advanced_warning' => '詳細モードに切り替えると、以下の変更が適用されます：',
     'switch_to_advanced_warn_1' => 'すべてのメニューと設定項目が表示されます',
-    'switch_to_advanced_warn_2' => 'メニュー表示のカスタマイズ設定はクリアされます',
+    'switch_to_advanced_warn_2' => '非表示だったメニューの設定も、自分で変更できるようになります',
     'switch_to_advanced_warn_3' => '設定の最適化は手動で行う必要があります',
     'switch_to_advanced_note' => 'いつでもかんたんモードに戻すことができます。',
     'switch_confirm' => '切り替える',
     'switch_cancel' => 'キャンセル',
-
-    // メニューカスタマイズ
-    'menu_customize' => 'メニュー表示カスタマイズ',
-    'menu_customize_description' => 'かんたんモードで各メニューの表示レベルを調整できます。非表示にしたメニューの設定は自動で最適化されます。',
 
     'always_visible' => '常に表示',
     'reset_to_defaults' => 'デフォルトに戻す',

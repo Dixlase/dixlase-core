@@ -38,6 +38,7 @@ use App\Contracts\Repositories\SecuritySettingRepositoryInterface;
 use App\Helpers\AdminModeHelper;
 use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Http\Requests\Admin\Settings\Security\AdminSecurityPasswordUpdateRequest;
+use App\Settings\RecommendedSecuritySettings;
 
 class AdminSecurityPasswordController extends AdminLoggedInController
 {
@@ -72,7 +73,7 @@ class AdminSecurityPasswordController extends AdminLoggedInController
             'password_require_uppercase' => filter_var($this->securitySettingRepository->get('password_require_uppercase', true), FILTER_VALIDATE_BOOLEAN),
             'password_require_number' => filter_var($this->securitySettingRepository->get('password_require_number', true), FILTER_VALIDATE_BOOLEAN),
             'password_require_symbol' => filter_var($this->securitySettingRepository->get('password_require_symbol', false), FILTER_VALIDATE_BOOLEAN),
-            'password_reset_enabled' => filter_var($this->securitySettingRepository->get('password_reset_enabled', true), FILTER_VALIDATE_BOOLEAN),
+            'password_reset_enabled' => filter_var($this->securitySettingRepository->get('password_reset_enabled', RecommendedSecuritySettings::value('password_reset_enabled')), FILTER_VALIDATE_BOOLEAN),
         ];
 
         $minLengthOptions = collect(__('passwords.requirements.password_min_length_options'))
