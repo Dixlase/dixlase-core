@@ -41,6 +41,7 @@ return [
 
     'filter' => [
         'all' => 'All',
+        'none' => 'No tag',
         'manage' => 'Manage tags',
         'option' => ':name (:count)',
     ],

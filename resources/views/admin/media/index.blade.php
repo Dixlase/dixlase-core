@@ -148,6 +148,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                             name="tag"
                             class="input-common block w-full max-w-full p-2 pr-10 bg-gray-50 dark:bg-gray-800 border border-gray-300 dark:border-gray-500 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm dark:text-white">
                         <option value="">{{ __('admin/media/tags.filter.all') }}</option>
+                        <option value="none" @selected($untagged ?? false)>{{ __('admin/media/tags.filter.none') }}</option>
                         @foreach($tags as $tag)
                             <option value="{{ $tag->id }}" @selected((int) $currentTagId === (int) $tag->id)>{{ __('admin/media/tags.filter.option', ['name' => $tag->name, 'count' => $tag->media_count]) }}</option>
                         @endforeach

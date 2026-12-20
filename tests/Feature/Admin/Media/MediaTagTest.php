@@ -21,6 +21,7 @@
 
 namespace Tests\Feature\Admin\Media;
 
+use App\Contracts\Repositories\MediaRepositoryInterface;
 use App\Enums\MemberRole;
 use App\Enums\MemberStatus;
 use App\Http\Middleware\CheckInstallationReady;
@@ -280,6 +281,57 @@ class MediaTagTest extends TestCase
         $response->assertDontSee('other.png');
         // The search form's tag select keeps the narrowing
         $response->assertSee('value="'.$tag->id.'" selected', false);
+    }
+
+    public function test_the_library_narrows_to_files_without_tags(): void
+    {
+        $tagged = $this->makeMedia('tagged.png');
+        $this->makeMedia('loose.png');
+        $tagged->tags()->attach(MediaTag::create(['name' => 'blog']));
+
+        $response = $this->actingAs($this->admin, 'member')
+            ->get(route('admin.media.index', ['tag' => 'none']))
+            ->assertOk();
+
+        $response->assertSee('loose.png');
+        $response->assertDontSee('tagged.png');
+        // The search form's tag select keeps the narrowing
+        $response->assertSee('value="none" selected', false);
+        $response->assertSeeText(__('admin/media/tags.filter.none'));
+    }
+
+    public function test_the_library_without_a_tag_filter_does_not_select_no_tag(): void
+    {
+        $this->makeMedia('loose.png');
+
+        $this->actingAs($this->admin, 'member')
+            ->get(route('admin.media.index'))
+            ->assertOk()
+            ->assertSee('value="none"', false)
+            ->assertDontSee('value="none" selected', false);
+    }
+
+    public function test_the_selector_api_narrows_to_files_without_tags(): void
+    {
+        $tagged = $this->makeMedia('a.png');
+        $loose = $this->makeMedia('b.png');
+        $tagged->tags()->attach(MediaTag::create(['name' => 'blog']));
+
+        $response = $this->actingAs($this->admin, 'member')
+            ->getJson(route('admin.media.api', ['tag' => 'none']))
+            ->assertOk();
+
+        $this->assertSame([$loose->id], array_column($response->json('media.data'), 'id'));
+    }
+
+    public function test_the_repository_counts_files_without_tags(): void
+    {
+        $tagged = $this->makeMedia('a.png');
+        $this->makeMedia('b.png');
+        $this->makeMedia('c.png');
+        $tagged->tags()->attach(MediaTag::create(['name' => 'blog']));
+
+        $this->assertSame(2, app(MediaRepositoryInterface::class)->count(['untagged' => true]));
     }
 
     public function test_the_tag_page_lists_tags_escaped_with_their_counts(): void
