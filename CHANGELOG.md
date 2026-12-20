@@ -43,6 +43,37 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.3.6] — 2026-12-20
+
+Version 0.3.6 is named by the maintainer; it collects every change since 0.3.5 (#1280, #1282, #1284,
+#1286, #1288, #1291, #1294, #1296, #1298). The extension API (`dixlase_api`) stays at 0.1.
+
+### Added
+
+- Media tags can be managed from the command line: `dls:media:tag:list` (`--json`), `create`, `rename`,
+  `delete`, `attach` and `detach`. The changing commands act as the member given with `--as`, who must be
+  active and hold the media edit permission, and record the same audit log entries as the admin panel.
+  Files are given by media ID or public path; `attach`, `detach` and `delete` take `--dry-run` (#1294)
+- The media library's tag filter has a "No tag" option, which narrows the library to files without a
+  tag. The media selector API accepts `tag=none` as well (#1298)
+
+### Changed
+
+- The media settings screen, the sidebar reset and seven directives on the admin settings screens run
+  under the strict (CSP) Alpine build, and two unused role permission partials that it refuses are
+  removed (#1280, #1284, #1286)
+- The examples and hints for an extension's license (the supply-chain guide, the `missing_license` lint
+  hint, the license validator's message and the licensing config) suggest `GPL-3.0-only`. `-or-later`
+  identifiers are still accepted (#1291)
+- `composer audit` lists the Pint `cache-file` advisory (GHSA-x3fj-vxgr-g763) as ignored, with the
+  reason, until Pint is upgraded. Pint is a development tool and is not run on a site (#1282)
+
+### Fixed
+
+- The media library's file type filter shows its labels instead of translation keys (#1296)
+- Two messages that were half English in Japanese (theme uninstalled, mail test results reset) are
+  translated, and the English one reads as a message instead of a button label (#1288)
+
 ## [0.3.5] — 2026-12-19
 
 Version 0.3.5 is named by the maintainer; it collects every change since 0.3.4 (#1274, #1276, #1277).
