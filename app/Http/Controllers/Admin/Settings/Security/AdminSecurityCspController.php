@@ -41,6 +41,7 @@ use App\Helpers\AdminModeHelper;
 use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Http\Requests\Admin\Settings\Security\AdminSecurityCspUpdateRequest;
 use App\Services\Csp\CspEmbedServices;
+use App\Settings\RecommendedSecuritySettings;
 use Illuminate\Http\Request;
 
 class AdminSecurityCspController extends AdminLoggedInController
@@ -69,9 +70,9 @@ class AdminSecurityCspController extends AdminLoggedInController
             'csp_denied_domains' => $this->securitySettingRepository->get('csp_denied_domains', ''),
             'csp_custom_directives' => $this->securitySettingRepository->get('csp_custom_directives', ''),
             'csp_custom_directives_mode' => $this->securitySettingRepository->get('csp_custom_directives_mode', 'form'),
-            'csp_blocklist_check_enabled' => filter_var($this->securitySettingRepository->get('csp_blocklist_check_enabled', false), FILTER_VALIDATE_BOOLEAN),
+            'csp_blocklist_check_enabled' => filter_var($this->securitySettingRepository->get('csp_blocklist_check_enabled', RecommendedSecuritySettings::value('csp_blocklist_check_enabled')), FILTER_VALIDATE_BOOLEAN),
             'csp_blocklist_action' => $this->securitySettingRepository->get('csp_blocklist_action', (string) CspBlocklistAction::default()->value),
-            'csp_blocklist_enabled_categories' => $this->securitySettingRepository->get('csp_blocklist_enabled_categories', ''),
+            'csp_blocklist_enabled_categories' => $this->securitySettingRepository->get('csp_blocklist_enabled_categories', RecommendedSecuritySettings::value('csp_blocklist_enabled_categories')),
         ];
 
         // Embed service switches (#1206)
