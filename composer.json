@@ -114,7 +114,10 @@
             "php": "8.3"
         },
         "audit": {
-            "abandoned": "report"
+            "abandoned": "report",
+            "ignore": {
+                "GHSA-x3fj-vxgr-g763": "laravel/pint is a dev-only formatter run only on our own repositories; upgrading it reformats the codebase. Tracked in #1281."
+            }
         },
         "allow-plugins": {
             "composer/installers": true,

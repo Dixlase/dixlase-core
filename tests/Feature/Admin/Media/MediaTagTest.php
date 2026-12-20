@@ -86,6 +86,21 @@ class MediaTagTest extends TestCase
         parent::tearDown();
     }
 
+    public function test_the_file_type_filter_shows_labels_not_translation_keys(): void
+    {
+        $response = $this->actingAs($this->admin, 'member')
+            ->get(route('admin.media.index'))
+            ->assertOk();
+
+        foreach (['image', 'video', 'audio', 'document'] as $type) {
+            $label = __('admin/media/index.types.'.$type);
+            $this->assertNotSame('admin/media/index.types.'.$type, $label);
+            $response->assertSee('<option value="'.$type.'"', false);
+            $response->assertSeeText($label);
+            $response->assertDontSee('admin.media.types.'.$type, false);
+        }
+    }
+
     public function test_the_media_page_sets_the_tags_of_a_file_creating_new_ones(): void
     {
         $media = $this->makeMedia('card.png');
