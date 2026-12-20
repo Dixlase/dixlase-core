@@ -68,6 +68,13 @@ return [
         'confirm_message' => 'Delete <strong>:count</strong> selected file(s)?<br>This action cannot be undone.',
     ],
 
+    'types' => [
+        'image' => 'Image',
+        'video' => 'Video',
+        'audio' => 'Audio',
+        'document' => 'Document',
+    ],
+
     'search' => [
         'file_name_placeholder' => 'Search by file name, alt text or tag',
         'date_from' => 'Upload Date (From)',
