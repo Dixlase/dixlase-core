@@ -50,8 +50,7 @@ use JsonSerializable;
  * Three places carry a resource's data, and each has one job:
  *
  *   - the named properties: what every resource has, page-like or not
- *   - `fields`: the resource's typed values, keyed by field key. Use
- *     FieldTypeRegistry::apiValues() to build it from stored custom fields.
+ *   - `fields`: the resource's typed values, keyed by field key.
  *     Values are JSON scalars, lists or objects. A media item is an object
  *     with at least `id` and `url`; another resource is an object with at
  *     least `type` and `id`
