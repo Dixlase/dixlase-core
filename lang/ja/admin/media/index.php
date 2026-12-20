@@ -68,6 +68,13 @@ return [
         'confirm_message' => '<strong>:count</strong>件の選択したファイルを削除しますか？<br>この操作は取り消せません。',
     ],
 
+    'types' => [
+        'image' => '画像',
+        'video' => '動画',
+        'audio' => '音声',
+        'document' => 'ドキュメント',
+    ],
+
     'search' => [
         'file_name_placeholder' => 'ファイル名・代替テキスト・タグで検索',
         'date_from' => '開始日',
