@@ -48,7 +48,7 @@ These settings are hidden and auto-configured. Switch to Advanced Mode to change
 | Password policy | Min 8 chars, uppercase + digits + symbols required, breach check ON |
 | Session lifetime | 120 minutes |
 | CSP (Content Security Policy) | ON, standard mode, warn-only |
-| Error notifications | ON, critical level and above |
+| Error notifications | ON, error level and above |
 | Environment | Production, debug OFF |
 | IP access control | Disabled |
 | Admin panel URL | Read-only (guided to Advanced Mode) |

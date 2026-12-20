@@ -242,7 +242,7 @@ class AdminLoginController extends AdminController
      */
     protected function isPasswordResetEnabled(): bool
     {
-        return (bool) \App\Models\SecuritySetting::getValue('password_reset_enabled', false);
+        return (bool) \App\Models\SecuritySetting::getValue('password_reset_enabled', \App\Settings\RecommendedSecuritySettings::bool('password_reset_enabled'));
     }
 
     /**

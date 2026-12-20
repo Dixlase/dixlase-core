@@ -52,14 +52,36 @@ class SecuritySettingDefinitions
 {
     public static function register(SettingDefinitionRegistry $registry): void
     {
+        $recommended = RecommendedSecuritySettings::all();
+
         foreach (self::definitions() as $name => $meta) {
+            $type = $meta['type'] ?? 'string';
+
+            // A key with a recommended value takes its default from
+            // RecommendedSecuritySettings, so the two cannot drift apart.
+            $default = array_key_exists($name, $recommended)
+                ? self::cast($recommended[$name], $type)
+                : ($meta['default'] ?? null);
+
             $registry->register(new SettingDefinition(
                 name: $name,
                 scope: SettingScope::Global,
-                default: $meta['default'] ?? null,
-                type: $meta['type'] ?? 'string',
+                default: $default,
+                type: $type,
             ));
         }
+    }
+
+    /**
+     * Cast a stored string to the definition's type.
+     */
+    private static function cast(string $value, string $type): int|bool|string
+    {
+        return match ($type) {
+            'int' => (int) $value,
+            'bool' => $value === '1',
+            default => $value,
+        };
     }
 
     /**
@@ -69,17 +91,17 @@ class SecuritySettingDefinitions
     {
         return [
             // System notifications
-            'notification_enabled' => ['default' => true, 'type' => 'bool'],
-            'notification_log_levels' => ['default' => '', 'type' => 'string'],
+            'notification_enabled' => ['type' => 'bool'],
+            'notification_log_levels' => ['type' => 'string'],
 
             // Password policy
-            'password_min_length' => ['default' => 8, 'type' => 'int'],
-            'password_require_uppercase' => ['default' => true, 'type' => 'bool'],
+            'password_min_length' => ['type' => 'int'],
+            'password_require_uppercase' => ['type' => 'bool'],
             'password_require_lowercase' => ['default' => false, 'type' => 'bool'],
-            'password_require_number' => ['default' => true, 'type' => 'bool'],
-            'password_require_symbol' => ['default' => true, 'type' => 'bool'],
-            'password_reset_enabled' => ['default' => false, 'type' => 'bool'],
-            'pwned_password_check_enabled' => ['default' => true, 'type' => 'bool'],
+            'password_require_number' => ['type' => 'bool'],
+            'password_require_symbol' => ['type' => 'bool'],
+            'password_reset_enabled' => ['type' => 'bool'],
+            'pwned_password_check_enabled' => ['type' => 'bool'],
             'password_check_pwned' => ['default' => true, 'type' => 'bool'],
 
             // Password policy defaults (used by reset-to-default UI)
@@ -93,12 +115,12 @@ class SecuritySettingDefinitions
             'login_identifier_mode' => ['default' => 1, 'type' => 'int'],
 
             // Login attempt rate limiting
-            'login_attempt_limit_enabled' => ['default' => true, 'type' => 'bool'],
-            'login_attempt_max_attempts' => ['default' => 5, 'type' => 'int'],
-            'login_attempt_max_attempts_ip' => ['default' => 10, 'type' => 'int'],
-            'login_attempt_time_window' => ['default' => 15, 'type' => 'int'],
-            'login_attempt_lockout_duration' => ['default' => 30, 'type' => 'int'],
-            'login_attempt_lockout_notification_enabled' => ['default' => true, 'type' => 'bool'],
+            'login_attempt_limit_enabled' => ['type' => 'bool'],
+            'login_attempt_max_attempts' => ['type' => 'int'],
+            'login_attempt_max_attempts_ip' => ['type' => 'int'],
+            'login_attempt_time_window' => ['type' => 'int'],
+            'login_attempt_lockout_duration' => ['type' => 'int'],
+            'login_attempt_lockout_notification_enabled' => ['type' => 'bool'],
             'login_notification_mode' => ['type' => 'string'],
             'login_notification_send_to_system' => ['default' => true, 'type' => 'bool'],
             'login_notification_system_email' => ['default' => '', 'type' => 'string'],
@@ -117,15 +139,15 @@ class SecuritySettingDefinitions
             'two_fa_passkey_mode' => ['type' => 'string'],
             'default_two_fa_method' => ['default' => 0, 'type' => 'int'],
             'force_two_fa' => ['default' => false, 'type' => 'bool'],
-            'two_fa_passkey_max_devices' => ['default' => 5, 'type' => 'int'],
-            'two_fa_expire_minutes' => ['default' => 10, 'type' => 'int'],
-            'two_fa_resend_interval_seconds' => ['default' => 60, 'type' => 'int'],
-            'two_fa_max_attempts' => ['default' => 5, 'type' => 'int'],
-            'two_fa_attempt_window' => ['default' => 15, 'type' => 'int'],
-            'two_fa_lockout_duration' => ['default' => 30, 'type' => 'int'],
-            'two_fa_lockout_notification_enabled' => ['default' => true, 'type' => 'bool'],
-            'two_fa_recovery_codes_count' => ['default' => 10, 'type' => 'int'],
-            'two_fa_recovery_code_regenerate_interval' => ['default' => 90, 'type' => 'int'],
+            'two_fa_passkey_max_devices' => ['type' => 'int'],
+            'two_fa_expire_minutes' => ['type' => 'int'],
+            'two_fa_resend_interval_seconds' => ['type' => 'int'],
+            'two_fa_max_attempts' => ['type' => 'int'],
+            'two_fa_attempt_window' => ['type' => 'int'],
+            'two_fa_lockout_duration' => ['type' => 'int'],
+            'two_fa_lockout_notification_enabled' => ['type' => 'bool'],
+            'two_fa_recovery_codes_count' => ['type' => 'int'],
+            'two_fa_recovery_code_regenerate_interval' => ['type' => 'int'],
             'two_fa_verification_timeout' => ['default' => 600, 'type' => 'int'],
 
             // CAPTCHA
@@ -200,24 +222,24 @@ class SecuritySettingDefinitions
             'extension_notify_on_disable' => ['default' => true, 'type' => 'bool'],
             'extension_notify_on_unhealthy' => ['default' => true, 'type' => 'bool'],
             'extension_log_operations' => ['default' => true, 'type' => 'bool'],
-            'extension_audit_max_age_days' => ['default' => 30, 'type' => 'int'],
+            'extension_audit_max_age_days' => ['type' => 'int'],
             'extension_auto_scan_after_update' => ['default' => true, 'type' => 'bool'],
             'extension_source_type' => ['default' => 'github', 'type' => 'string'],
             'extension_update_check_interval' => ['default' => 86400, 'type' => 'int'],
 
             // Content Security Policy
-            'csp_enabled' => ['default' => true, 'type' => 'bool'],
+            'csp_enabled' => ['type' => 'bool'],
             'csp_mode' => ['type' => 'string'],
             'csp_admin_mode' => ['type' => 'string'],
-            'csp_log_violations' => ['default' => true, 'type' => 'bool'],
+            'csp_log_violations' => ['type' => 'bool'],
             'csp_trusted_domains' => ['default' => '', 'type' => 'string'],
             'csp_denied_domains' => ['default' => '', 'type' => 'string'],
             'csp_custom_directives' => ['default' => '', 'type' => 'string'],
             'csp_custom_directives_mode' => ['type' => 'string'],
-            'csp_blocklist_check_enabled' => ['default' => true, 'type' => 'bool'],
+            'csp_blocklist_check_enabled' => ['type' => 'bool'],
             'csp_blocklist_action' => ['type' => 'string'],
-            'csp_blocklist_enabled_categories' => ['default' => '', 'type' => 'string'],
-            'csp_exclude_dev_tools' => ['default' => true, 'type' => 'bool'],
+            'csp_blocklist_enabled_categories' => ['type' => 'string'],
+            'csp_exclude_dev_tools' => ['type' => 'bool'],
             // Embed services (#1206); keep the defaults in step with config/csp/embeds.php
             'csp_embed_x' => ['default' => false, 'type' => 'bool'],
             'csp_embed_google_maps_api' => ['default' => false, 'type' => 'bool'],
