@@ -39,6 +39,7 @@ use App\Enums\LoginIdentifierMode;
 use App\Helpers\AdminModeHelper;
 use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Http\Requests\Admin\Settings\Security\AdminSecurityLoginUpdateRequest;
+use App\Settings\RecommendedSecuritySettings;
 
 class AdminSecurityLoginController extends AdminLoggedInController
 {
@@ -80,7 +81,7 @@ class AdminSecurityLoginController extends AdminLoggedInController
         $settings = [
             'login_attempt_limit_enabled' => filter_var($this->securitySettingRepository->get('login_attempt_limit_enabled', false), FILTER_VALIDATE_BOOLEAN),
             'login_attempt_max_attempts' => (int) $this->securitySettingRepository->get('login_attempt_max_attempts', 5),
-            'login_attempt_max_attempts_ip' => (int) $this->securitySettingRepository->get('login_attempt_max_attempts_ip', 10),
+            'login_attempt_max_attempts_ip' => (int) $this->securitySettingRepository->get('login_attempt_max_attempts_ip', RecommendedSecuritySettings::int('login_attempt_max_attempts_ip')),
             'login_attempt_time_window' => (int) $this->securitySettingRepository->get('login_attempt_time_window', 15),
             'login_attempt_lockout_duration' => (int) $this->securitySettingRepository->get('login_attempt_lockout_duration', 30),
             'login_attempt_lockout_notification_enabled' => filter_var($this->securitySettingRepository->get('login_attempt_lockout_notification_enabled', true), FILTER_VALIDATE_BOOLEAN),
@@ -102,8 +103,8 @@ class AdminSecurityLoginController extends AdminLoggedInController
         $twoFaAttemptWindow = (int) $this->securitySettingRepository->get('two_fa_attempt_window', 15);
         $twoFaLockoutDuration = (int) $this->securitySettingRepository->get('two_fa_lockout_duration', 30);
         $twoFaLockoutNotificationEnabled = (bool) $this->securitySettingRepository->get('two_fa_lockout_notification_enabled', true);
-        $twoFaRecoveryCodesCount = (int) $this->securitySettingRepository->get('two_fa_recovery_codes_count', 5);
-        $twoFaRecoveryCodeRegenerateInterval = (int) $this->securitySettingRepository->get('two_fa_recovery_code_regenerate_interval', 24);
+        $twoFaRecoveryCodesCount = (int) $this->securitySettingRepository->get('two_fa_recovery_codes_count', RecommendedSecuritySettings::int('two_fa_recovery_codes_count'));
+        $twoFaRecoveryCodeRegenerateInterval = (int) $this->securitySettingRepository->get('two_fa_recovery_code_regenerate_interval', RecommendedSecuritySettings::int('two_fa_recovery_code_regenerate_interval'));
 
         $this->viewParams['settings'] = $settings;
         $this->viewParams['loginNotificationMode'] = $loginNotificationMode;

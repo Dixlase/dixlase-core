@@ -35,13 +35,11 @@
 namespace Database\Seeders;
 
 use App\Enums\CaptchaProvider;
-use App\Enums\CspBlocklistAction;
-use App\Enums\CspMode;
 use App\Enums\ExtensionSecurityLevel;
 use App\Enums\ExtensionSecurityPreset;
-use App\Enums\LogLevel;
 use App\Enums\SecurityAction;
 use App\Models\GlobalSetting;
+use App\Settings\RecommendedSecuritySettings;
 use Illuminate\Database\Seeder;
 
 class SecuritySettingsTableSeeder extends Seeder
@@ -54,65 +52,65 @@ class SecuritySettingsTableSeeder extends Seeder
         // System error notification settings
         GlobalSetting::updateOrCreate(
             ['name' => 'notification_enabled'],
-            ['value' => '1']
+            ['value' => RecommendedSecuritySettings::value('notification_enabled')]
         );
 
         GlobalSetting::updateOrCreate(
             ['name' => 'notification_log_levels'],
-            ['value' => implode(',', LogLevel::getDefaultNotificationLevels())]
+            ['value' => RecommendedSecuritySettings::value('notification_log_levels')]
         );
 
         // Default password policy settings (moved from MembersSettingsSeeder)
         GlobalSetting::updateOrCreate(
             ['name' => 'password_min_length'],
-            ['value' => '8']
+            ['value' => RecommendedSecuritySettings::value('password_min_length')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'password_require_uppercase'],
-            ['value' => '1']
+            ['value' => RecommendedSecuritySettings::value('password_require_uppercase')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'password_require_number'],
-            ['value' => '1']
+            ['value' => RecommendedSecuritySettings::value('password_require_number')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'password_require_symbol'],
-            ['value' => '1']
+            ['value' => RecommendedSecuritySettings::value('password_require_symbol')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'password_reset_enabled'],
-            ['value' => '0']
+            ['value' => RecommendedSecuritySettings::value('password_reset_enabled')]
         );
         // Password security settings
         GlobalSetting::updateOrCreate(
             ['name' => 'pwned_password_check_enabled'],
-            ['value' => '1']
+            ['value' => RecommendedSecuritySettings::value('pwned_password_check_enabled')]
         );
 
         // Default login attempt limit settings (moved from MembersSettingsSeeder)
         GlobalSetting::updateOrCreate(
             ['name' => 'login_attempt_limit_enabled'],
-            ['value' => '1']
+            ['value' => RecommendedSecuritySettings::value('login_attempt_limit_enabled')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'login_attempt_max_attempts'],
-            ['value' => '5']
+            ['value' => RecommendedSecuritySettings::value('login_attempt_max_attempts')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'login_attempt_max_attempts_ip'],
-            ['value' => '10']
+            ['value' => RecommendedSecuritySettings::value('login_attempt_max_attempts_ip')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'login_attempt_time_window'],
-            ['value' => '15']
+            ['value' => RecommendedSecuritySettings::value('login_attempt_time_window')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'login_attempt_lockout_duration'],
-            ['value' => '30']
+            ['value' => RecommendedSecuritySettings::value('login_attempt_lockout_duration')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'login_attempt_lockout_notification_enabled'],
-            ['value' => '1']
+            ['value' => RecommendedSecuritySettings::value('login_attempt_lockout_notification_enabled')]
         );
 
         // Login notification settings (moved from MembersSettingsSeeder)
@@ -140,41 +138,41 @@ class SecuritySettingsTableSeeder extends Seeder
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'two_fa_passkey_max_devices'],
-            ['value' => '3'] // Maximum passkey registrations (1-5)
+            ['value' => RecommendedSecuritySettings::value('two_fa_passkey_max_devices')] // Maximum passkey registrations (1-5)
         );
 
         // Two-factor authentication detailed settings (moved from MembersSettingsSeeder)
         GlobalSetting::updateOrCreate(
             ['name' => 'two_fa_expire_minutes'],
-            ['value' => '5']
+            ['value' => RecommendedSecuritySettings::value('two_fa_expire_minutes')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'two_fa_resend_interval_seconds'],
-            ['value' => '60']
+            ['value' => RecommendedSecuritySettings::value('two_fa_resend_interval_seconds')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'two_fa_max_attempts'],
-            ['value' => '5']
+            ['value' => RecommendedSecuritySettings::value('two_fa_max_attempts')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'two_fa_attempt_window'],
-            ['value' => '15']
+            ['value' => RecommendedSecuritySettings::value('two_fa_attempt_window')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'two_fa_lockout_duration'],
-            ['value' => '30']
+            ['value' => RecommendedSecuritySettings::value('two_fa_lockout_duration')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'two_fa_lockout_notification_enabled'],
-            ['value' => '1']
+            ['value' => RecommendedSecuritySettings::value('two_fa_lockout_notification_enabled')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'two_fa_recovery_codes_count'],
-            ['value' => '5']
+            ['value' => RecommendedSecuritySettings::value('two_fa_recovery_codes_count')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'two_fa_recovery_code_regenerate_interval'],
-            ['value' => '24']
+            ['value' => RecommendedSecuritySettings::value('two_fa_recovery_code_regenerate_interval')]
         );
         GlobalSetting::updateOrCreate(
             ['name' => 'two_fa_verification_timeout'],
@@ -425,19 +423,19 @@ class SecuritySettingsTableSeeder extends Seeder
         // CSP enabled/disabled
         GlobalSetting::updateOrCreate(
             ['name' => 'csp_enabled'],
-            ['value' => '1']
+            ['value' => RecommendedSecuritySettings::value('csp_enabled')]
         );
 
         // CSP mode (0: development, 1: standard, 2: strict)
         GlobalSetting::updateOrCreate(
             ['name' => 'csp_mode'],
-            ['value' => (string) CspMode::default()->value]
+            ['value' => RecommendedSecuritySettings::value('csp_mode')]
         );
 
         // Log CSP violations
         GlobalSetting::updateOrCreate(
             ['name' => 'csp_log_violations'],
-            ['value' => '1']
+            ['value' => RecommendedSecuritySettings::value('csp_log_violations')]
         );
 
         // Trusted domains (newline-separated)
@@ -462,25 +460,25 @@ class SecuritySettingsTableSeeder extends Seeder
         // CSP blocklist detection enabled/disabled
         GlobalSetting::updateOrCreate(
             ['name' => 'csp_blocklist_check_enabled'],
-            ['value' => '0']
+            ['value' => RecommendedSecuritySettings::value('csp_blocklist_check_enabled')]
         );
 
         // Action on CSP blocklist detection (0: warning, 1: block)
         GlobalSetting::updateOrCreate(
             ['name' => 'csp_blocklist_action'],
-            ['value' => (string) CspBlocklistAction::default()->value]
+            ['value' => RecommendedSecuritySettings::value('csp_blocklist_action')]
         );
 
         // CSP blocklist enabled categories (comma-separated)
         GlobalSetting::updateOrCreate(
             ['name' => 'csp_blocklist_enabled_categories'],
-            ['value' => '']
+            ['value' => RecommendedSecuritySettings::value('csp_blocklist_enabled_categories')]
         );
 
         // Exclude development tool-related CSP violations (Vite dev server, Windsurf/MCP browser preview, etc.)
         GlobalSetting::updateOrCreate(
             ['name' => 'csp_exclude_dev_tools'],
-            ['value' => '1']
+            ['value' => RecommendedSecuritySettings::value('csp_exclude_dev_tools')]
         );
     }
 }

@@ -198,7 +198,7 @@ class CspBlocklistService
     public function getEnabledCategories(): array
     {
         try {
-            $enabled = \App\Models\SecuritySetting::get('csp_blocklist_enabled_categories', '');
+            $enabled = \App\Models\SecuritySetting::get('csp_blocklist_enabled_categories', \App\Settings\RecommendedSecuritySettings::value('csp_blocklist_enabled_categories'));
             if (empty($enabled)) {
                 return [];
             }
@@ -249,7 +249,7 @@ class CspBlocklistService
     public function isBlocklistCheckEnabled(): bool
     {
         try {
-            return (bool) \App\Models\SecuritySetting::get('csp_blocklist_check_enabled', false);
+            return (bool) \App\Models\SecuritySetting::get('csp_blocklist_check_enabled', \App\Settings\RecommendedSecuritySettings::bool('csp_blocklist_check_enabled'));
         } catch (\Exception $e) {
             return false;
         }

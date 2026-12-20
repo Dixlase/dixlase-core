@@ -5,6 +5,13 @@ import laravel from 'laravel-vite-plugin';
 import liveReload from 'vite-plugin-live-reload'
 import tailwindcss from '@tailwindcss/vite';
 
+// The directory of this file. Vite's `configLoader: 'native'`, which Vite
+// plans to make the default, does not provide CommonJS's `__dirname`, so the
+// build would fail on a fresh install the day that default changes (#1303).
+// `import.meta.dirname` is the ES module form (Node 20.11+; `engines` asks for
+// 20.19+).
+const rootDir = import.meta.dirname;
+
 /**
  * The bundled webfonts whose licence has to travel with the files.
  *
@@ -49,11 +56,11 @@ function bundledFontLicenses() {
         name: 'dixlase-bundled-font-licenses',
         apply: 'build',
         closeBundle() {
-            const outDir = path.resolve(__dirname, 'public/assets/build/licenses');
+            const outDir = path.resolve(rootDir, 'public/assets/build/licenses');
             fs.mkdirSync(outDir, { recursive: true });
 
             for (const entry of BUNDLED_FONT_LICENSES) {
-                const source = path.resolve(__dirname, 'node_modules', entry.package, entry.from);
+                const source = path.resolve(rootDir, 'node_modules', entry.package, entry.from);
 
                 if (! fs.existsSync(source)) {
                     this.error(
@@ -117,33 +124,33 @@ export default defineConfig(({ command }) => ({
         }),
         liveReload([
             // コアファイル
-            __dirname + '/app/**/*.php',
-            __dirname + '/config/**/*.php',
-            __dirname + '/database/**/*.php',
-            __dirname + '/lang/**/*.php',
-            __dirname + '/routes/**/*.php',
-            __dirname + '/stubs/**/*.stub',
-            __dirname + '/resources/src/**/*.php',
-            __dirname + '/resources/src/**/*.scss',
-            __dirname + '/resources/src/**/*.js',
+            rootDir + '/app/**/*.php',
+            rootDir + '/config/**/*.php',
+            rootDir + '/database/**/*.php',
+            rootDir + '/lang/**/*.php',
+            rootDir + '/routes/**/*.php',
+            rootDir + '/stubs/**/*.stub',
+            rootDir + '/resources/src/**/*.php',
+            rootDir + '/resources/src/**/*.scss',
+            rootDir + '/resources/src/**/*.js',
             // プラグイン
-            __dirname + '/plugins/**/**/*.php',
-            __dirname + '/plugins/**/**/*.js',
-            __dirname + '/plugins/**/**/*.scss',
+            rootDir + '/plugins/**/**/*.php',
+            rootDir + '/plugins/**/**/*.js',
+            rootDir + '/plugins/**/**/*.scss',
             // テーマ
-            __dirname + '/themes/**/**/*.php',
-            __dirname + '/themes/**/**/*.js',
-            __dirname + '/themes/**/**/*.scss',
+            rootDir + '/themes/**/**/*.php',
+            rootDir + '/themes/**/**/*.js',
+            rootDir + '/themes/**/**/*.scss',
             // ストレージ内のコンテンツファイル（Blade, HTML, Markdown）
-            __dirname + '/storage/app/private/plugins/**/*.blade.php',
-            __dirname + '/storage/app/private/plugins/**/*.html',
-            __dirname + '/storage/app/private/plugins/**/*.md',
-            __dirname + '/storage/app/private/themes/**/*.blade.php',
-            __dirname + '/storage/app/private/themes/**/*.html',
-            __dirname + '/storage/app/private/themes/**/*.md',
-            __dirname + '/storage/app/private/front/**/*.blade.php',
-            __dirname + '/storage/app/private/front/**/*.html',
-            __dirname + '/storage/app/private/front/**/*.md',
+            rootDir + '/storage/app/private/plugins/**/*.blade.php',
+            rootDir + '/storage/app/private/plugins/**/*.html',
+            rootDir + '/storage/app/private/plugins/**/*.md',
+            rootDir + '/storage/app/private/themes/**/*.blade.php',
+            rootDir + '/storage/app/private/themes/**/*.html',
+            rootDir + '/storage/app/private/themes/**/*.md',
+            rootDir + '/storage/app/private/front/**/*.blade.php',
+            rootDir + '/storage/app/private/front/**/*.html',
+            rootDir + '/storage/app/private/front/**/*.md',
         ], {
             // Laravel が動的にコンパイルする中間ファイル群を除外
             // （ブラウザがメニュー遷移中にこれらが書き換わると、
@@ -187,18 +194,18 @@ export default defineConfig(({ command }) => ({
                 moduleSideEffects: true,
             },
             input: {
-                tailwind: path.resolve(__dirname, 'resources/src/common/css/tailwind.css'),
-                admin_js: path.resolve(__dirname, 'resources/src/admin/js/app.js'),
-                admin_css: path.resolve(__dirname, 'resources/src/admin/scss/style.scss'),
-                common_js: path.resolve(__dirname, 'resources/src/common/js/app.js'),
-                common_css: path.resolve(__dirname, 'resources/src/common/scss/style.scss'),
-                'auth-dark-mode': path.resolve(__dirname, 'resources/src/auth/js/dark-mode.js'),
-                'install-dark-mode-init': path.resolve(__dirname, 'resources/src/install/js/dark-mode-init.js'),
-                install_js: path.resolve(__dirname, 'resources/src/install/js/app.js'),
-                install_css: path.resolve(__dirname, 'resources/src/install/scss/style.scss'),
-                'mail-server-dark-mode': path.resolve(__dirname, 'resources/src/components/mail-server/js/dark-mode.js'),
-                'mail-server-verification-success': path.resolve(__dirname, 'resources/src/components/mail-server/js/verification-success.js'),
-                'mail-server-verification-error': path.resolve(__dirname, 'resources/src/components/mail-server/js/verification-error.js'),
+                tailwind: path.resolve(rootDir, 'resources/src/common/css/tailwind.css'),
+                admin_js: path.resolve(rootDir, 'resources/src/admin/js/app.js'),
+                admin_css: path.resolve(rootDir, 'resources/src/admin/scss/style.scss'),
+                common_js: path.resolve(rootDir, 'resources/src/common/js/app.js'),
+                common_css: path.resolve(rootDir, 'resources/src/common/scss/style.scss'),
+                'auth-dark-mode': path.resolve(rootDir, 'resources/src/auth/js/dark-mode.js'),
+                'install-dark-mode-init': path.resolve(rootDir, 'resources/src/install/js/dark-mode-init.js'),
+                install_js: path.resolve(rootDir, 'resources/src/install/js/app.js'),
+                install_css: path.resolve(rootDir, 'resources/src/install/scss/style.scss'),
+                'mail-server-dark-mode': path.resolve(rootDir, 'resources/src/components/mail-server/js/dark-mode.js'),
+                'mail-server-verification-success': path.resolve(rootDir, 'resources/src/components/mail-server/js/verification-success.js'),
+                'mail-server-verification-error': path.resolve(rootDir, 'resources/src/components/mail-server/js/verification-error.js'),
             },
             output: {
                 // Content-hash JS/CSS entry and chunk filenames so each
@@ -317,7 +324,7 @@ export default defineConfig(({ command }) => ({
     },
     resolve: {
         alias: {
-            '@': path.resolve(__dirname, 'resources/src'),
+            '@': path.resolve(rootDir, 'resources/src'),
         },
     },
 }));
