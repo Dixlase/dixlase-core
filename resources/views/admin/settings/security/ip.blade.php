@@ -40,8 +40,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     enableAllowedFrontIPs: '{{ old('enable_allowed_front_ips', $settings['enable_allowed_front_ips']) ? '1' : '0' }}',
     enableBlockedFrontIps: '{{ old('enable_blocked_front_ips', $settings['enable_blocked_front_ips']) ? '1' : '0' }}'
 }">
+    @if($modeData['isReadOnly'] ?? false)
+        <x-admin.mode-readonly-banner />
+    @endif
+
     <form id="security-ip-form" method="POST" action="{{ route('admin.settings.security.ip.update') }}">
         @csrf
+        <fieldset {{ ($modeData['isReadOnly'] ?? false) ? 'disabled' : '' }}>
         
         <!-- IPアクセス制御設定 -->
         <section>
@@ -220,12 +225,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             </section>
         </section>
 
+        </fieldset>
     </form>
 </div>
 </div>
 @endsection
 
 @section('save')
+@if($modeData['isEditable'] ?? true)
     <x-admin.save-button
         id_confirmation="confirmationModal"
         :label="__('common.save')"
@@ -235,4 +242,5 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         :cancel_label="__('common.cancel')"
         form="security-ip-form"
     />
+@endif
 @endsection

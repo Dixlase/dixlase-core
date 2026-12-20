@@ -148,8 +148,8 @@ Dixlaseの管理画面は「かんたんモード」と「詳細モード」の2
 | `settings.security.session` | **Hidden** | 自動設定: デフォルト値が維持されます |
 | `settings.security.csp` | **Hidden** | 自動設定: ON・標準モード・警告のみで動作します |
 | `settings.security.extensions` | **ReadOnly** | セキュリティプリセットの表示のみです |
-| `settings.security.ip` | **Hidden** | 自動設定値なし（無効） |
-| `settings.security.integrity` | **Hidden** | 自動設定値なし |
+| `settings.security.ip` | **ReadOnly** | 自動設定値なし。有効なリストを表示 |
+| `settings.security.integrity` | **ReadOnly** | 自動設定値なし。結果を表示 |
 | `settings.security.environment` | **Hidden** | 自動設定: 本番環境・デバッグOFFが適用されます |
 
 #### 全体設定 > テーマ・プラグイン管理
@@ -372,15 +372,15 @@ Dixlaseの管理画面は「かんたんモード」と「詳細モード」の2
 
 ---
 
-### セキュリティ > IPアクセス制御 (`settings.security.ip`) — Hidden
+### セキュリティ > IPアクセス制御 (`settings.security.ip`) — ReadOnly
 
-自動設定値はありません（無効状態を維持します）。誤設定による自己ロックアウトを防ぐため、詳細モードでのみ設定できます。
+自動設定値はありません。詳細モードで入れた制限は切り替えたあとも効き続けるので、画面は表示したまま、有効なリストを見せ、フォームは無効にします。誤設定による自己ロックアウトを防ぐため、変更は詳細モードでのみできます。
 
 ---
 
-### セキュリティ > ファイル整合性チェック (`settings.security.integrity`) — Hidden
+### セキュリティ > ファイル整合性チェック (`settings.security.integrity`) — ReadOnly
 
-自動設定値はありません。現時点では自動実行機能がないため、非表示のみです。
+自動設定値はありません。結果とコアのマニフェスト検証は表示します。スキャン、警告の確認、ベースラインの作り直し、結果の削除には詳細モードが要ります。
 
 ---
 
@@ -447,8 +447,6 @@ Dixlaseの管理画面は「かんたんモード」と「詳細モード」の2
 | メディア設定 | MIME実体検証 | 有効 |
 | メディア設定 | SVGサニタイズ | 有効 |
 | メディア設定 | ZIPセキュリティチェック | 有効 |
-| IPアクセス制御 | — | 無効（設定なし） |
-| ファイル整合性チェック | — | 設定値なし |
 | データベース管理 | — | 自動クリーンアップなし |
 | API管理 | — | API無効 |
 

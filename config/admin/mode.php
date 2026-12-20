@@ -114,8 +114,10 @@ return [
         'settings.security.session' => MenuVisibility::Hidden,
         'settings.security.csp' => MenuVisibility::Hidden,
         'settings.security.extensions' => MenuVisibility::Hidden,
-        'settings.security.ip' => MenuVisibility::Hidden,
-        'settings.security.integrity' => MenuVisibility::Hidden,
+        // Shown read-only: a restriction set in advanced mode keeps
+        // applying, so the admin has to be able to see it.
+        'settings.security.ip' => MenuVisibility::ReadOnly,
+        'settings.security.integrity' => MenuVisibility::ReadOnly,
         'settings.security.environment' => MenuVisibility::Hidden,
 
         // Global settings > Theme management

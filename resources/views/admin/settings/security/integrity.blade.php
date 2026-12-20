@@ -34,12 +34,17 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 @php
     // See components/admin/save-button.blade.php for the CheckMenuAccess contract.
-    $viewOnly = ! ($menuEditable ?? true);
+    // Simple mode shows this menu read-only; CheckMenuEdit refuses its actions.
+    $readOnly = $modeData['isReadOnly'] ?? false;
+    $viewOnly = ! ($menuEditable ?? true) || $readOnly;
     $tooltipText = $viewOnly ? __('common.view_only_action_disabled') : '';
 @endphp
 
 @section('content')
 <div class="mx-auto">
+    @if($readOnly)
+        <x-admin.mode-readonly-banner />
+    @endif
 
     {{-- Core signed-manifest check (latest result of dls:core:verify) --}}
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 p-6 mb-6">
