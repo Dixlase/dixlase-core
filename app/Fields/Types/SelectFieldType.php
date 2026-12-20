@@ -38,12 +38,12 @@ use App\DTO\Fields\FieldDefinition;
 use Illuminate\Validation\Rule;
 
 /**
- * One value out of the `choices` option (value => label)
+ * One value out of the `choices` option, picked from a select box
  *
- * The stored and API value is the choice's value, never its label, so a
- * label can be reworded without touching stored content.
+ * Every select starts on an empty "Choose…" option, a required one too, so
+ * nothing is chosen until the editor picks a value.
  */
-class SelectFieldType extends AbstractCoreFieldType
+class SelectFieldType extends AbstractChoiceFieldType
 {
     public function key(): string
     {
@@ -52,7 +52,7 @@ class SelectFieldType extends AbstractCoreFieldType
 
     public function rules(FieldDefinition $field): array
     {
-        return ['string', Rule::in(array_map('strval', array_keys($this->choices($field))))];
+        return ['string', Rule::in($this->choiceValues($field))];
     }
 
     public function fromInput(mixed $input, FieldDefinition $field): mixed
@@ -71,15 +71,5 @@ class SelectFieldType extends AbstractCoreFieldType
         // A choice removed from the definition after it was stored is no
         // longer a value this field can hold.
         return array_key_exists($stored, $this->choices($field)) ? $stored : null;
-    }
-
-    /**
-     * @return array<string, string>
-     */
-    public function choices(FieldDefinition $field): array
-    {
-        $choices = $field->option('choices', []);
-
-        return is_array($choices) ? $choices : [];
     }
 }

@@ -38,7 +38,9 @@ return [
         'textarea' => 'Multi-line text',
         'number' => 'Number',
         'toggle' => 'On / off',
-        'select' => 'Choice',
+        'select' => 'Select box',
+        'radio' => 'Radio buttons',
+        'checkboxes' => 'Checkboxes',
         'date' => 'Date',
         'datetime' => 'Date and time',
         'url' => 'URL',
@@ -60,4 +62,6 @@ return [
         ],
     ],
     'select_placeholder' => 'Choose…',
+    'radio_none' => 'None',
+    'stale_choice' => 'The saved value ":value" is no longer one of the choices. Choose again.',
 ];

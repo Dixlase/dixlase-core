@@ -49,6 +49,8 @@ $fields = array_map(FieldDefinition::fromArray(...), json_decode($json, true));
 | `number` | `min`, `max`, `step`, `integer` | int, or int/float without `integer` |
 | `toggle` | — | bool |
 | `select` | `choices` (value => label) | the choice's value; a value no longer in `choices` reads as null |
+| `radio` | `choices` (value => label) | as `select` |
+| `checkboxes` | `choices` (value => label) | a list of the chosen values, in the order of `choices`; values no longer in `choices` are dropped |
 | `date` | `min`, `max` (`Y-m-d`) | `Y-m-d` |
 | `datetime` | — | ISO 8601 in UTC; the editor types a wall clock in the site's display timezone |
 | `url` | `max_length`, `placeholder` | string, `http` or `https` only |
@@ -105,13 +107,30 @@ In a Blade form:
 
 ```blade
 @foreach ($fields as $field)
-    <x-form-field :field="$field" :value="$registry->get($field->type)->fromStorage($stored[$field->key] ?? null, $field)" />
+    <x-form-field
+        :field="$field"
+        :value="$registry->get($field->type)->fromStorage($stored[$field->key] ?? null, $field)"
+        :stored="$stored[$field->key] ?? null"
+    />
 @endforeach
 ```
 
 `<x-form-field>` draws the label, the type's input, the help text and the errors. The
 input is named `fields[<key>]` unless `name` is passed. A field whose type is no longer
 offered draws nothing, and `apiValues()` leaves it out.
+
+`stored` is optional. A choice field uses it to tell the editor that a stored value is no
+longer one of its choices and has to be chosen again. Until the content is saved, the stored
+value stays as it is; it reads as null meanwhile.
+
+### Choice types
+
+`select`, `radio` and `checkboxes` share the `choices` option. The stored and API value is a
+choice's value, never its label, so a label can be reworded without touching stored content.
+Each starts with nothing chosen, a required one too: a select on an empty "Choose…" option,
+radio buttons with none checked. An optional radio field adds a "None" button so a choice can
+be taken back. Nothing checked in `checkboxes` is stored as null, and `required` means at
+least one.
 
 ## 4. Adding a type from an extension
 

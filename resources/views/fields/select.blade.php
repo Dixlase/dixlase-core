@@ -30,14 +30,13 @@ You should have received a copy of the GNU Affero General Public License
 along with this program. If not, see <https://www.gnu.org/licenses/>.
 --}}
 
-{{-- The select field type's input. Variables: see FieldTypeInterface::view(). --}}
+{{-- The select field type's input. Variables: see FieldTypeInterface::view().
+     Every select starts on an empty option, a required one too: the browser
+     would otherwise preselect the first choice, and a save without looking
+     would store it. `required` refuses the empty option. --}}
 @php
-    $choices = $field->option('choices', []);
-    $choices = is_array($choices) ? $choices : [];
-    // An optional select needs a way back to "nothing chosen".
-    if (! $field->required) {
-        $choices = ['' => __('components/form-field.select_placeholder')] + $choices;
-    }
+    $choices = app(\App\Fields\Types\SelectFieldType::class)->choices($field);
+    $choices = ['' => __('components/form-field.select_placeholder')] + $choices;
 @endphp
 <x-form-select
     :id="$id"

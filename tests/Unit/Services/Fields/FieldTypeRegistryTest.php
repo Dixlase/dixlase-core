@@ -73,7 +73,7 @@ class FieldTypeRegistryTest extends TestCase
     public function test_it_lists_the_core_types_in_order(): void
     {
         $this->assertSame(
-            ['text', 'textarea', 'number', 'toggle', 'select', 'date', 'datetime', 'url', 'image', 'video', 'document'],
+            ['text', 'textarea', 'number', 'toggle', 'select', 'radio', 'checkboxes', 'date', 'datetime', 'url', 'image', 'video', 'document'],
             array_keys(app(FieldTypeRegistry::class)->all()),
         );
         $this->assertSame([], app(FieldTypeRegistry::class)->leftOut());

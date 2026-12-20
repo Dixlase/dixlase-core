@@ -54,6 +54,7 @@ class FormFieldComponentTest extends TestCase
             ['number', ['min' => 1], 3, 'type="number"'],
             ['toggle', [], true, 'type="checkbox"'],
             ['select', ['choices' => ['s' => 'Small']], 's', '<select'],
+            ['radio', ['choices' => ['s' => 'Small']], 's', 'type="radio"'],
             ['date', [], '2026-11-22', 'type="date"'],
             ['datetime', [], '2026-11-22T00:30:00+00:00', 'type="datetime-local"'],
             ['url', [], 'https://example.com', 'type="url"'],
@@ -87,6 +88,52 @@ class FormFieldComponentTest extends TestCase
         $html = $this->render(new FieldDefinition('size', 'select', 'Size', ['choices' => ['s' => 'Small']]));
 
         $this->assertStringContainsString('value=""', $html);
+    }
+
+    public function test_a_required_select_starts_on_an_empty_option(): void
+    {
+        $html = $this->render(new FieldDefinition('size', 'select', 'Size', ['choices' => ['s' => 'Small', 'l' => 'Large']], required: true));
+
+        $this->assertMatchesRegularExpression('/<option value=""\s*selected/', $html);
+        $this->assertStringContainsString('required', $html);
+        $this->assertDoesNotMatchRegularExpression('/value="s"\s*selected/', $html);
+    }
+
+    public function test_radio_buttons_start_with_none_checked(): void
+    {
+        $required = $this->render(new FieldDefinition('size', 'radio', 'Size', ['choices' => ['s' => 'Small', 'l' => 'Large']], required: true));
+
+        $this->assertSame(2, substr_count($required, 'type="radio"'));
+        $this->assertStringNotContainsString('checked', $required);
+        $this->assertStringContainsString('id="field-fields-size"', $required);
+
+        // An optional one can be taken back with "None".
+        $optional = $this->render(new FieldDefinition('size', 'radio', 'Size', ['choices' => ['s' => 'Small']]), 's');
+
+        $this->assertSame(2, substr_count($optional, 'type="radio"'));
+        $this->assertStringContainsString(__('components/form-field.radio_none'), $optional);
+        $this->assertMatchesRegularExpression('/value="s"[^>]*checked/', $optional);
+    }
+
+    public function test_checkboxes_send_a_list_and_check_the_chosen(): void
+    {
+        $html = $this->render(new FieldDefinition('tags', 'checkboxes', 'Tags', ['choices' => ['a' => 'A', 'b' => 'B']]), ['b']);
+
+        $this->assertSame(2, substr_count($html, 'name="fields[tags][]"'));
+        $this->assertMatchesRegularExpression('/value="b"[^>]*checked/', $html);
+        $this->assertDoesNotMatchRegularExpression('/value="a"[^>]*checked/', $html);
+    }
+
+    public function test_a_stored_value_that_is_no_longer_a_choice_is_reported(): void
+    {
+        view()->share('errors', new ViewErrorBag());
+        $field = new FieldDefinition('size', 'select', 'Size', ['choices' => ['s' => 'Small']]);
+
+        $html = Blade::render('<x-form-field :field="$field" :value="null" stored="gone" />', ['field' => $field]);
+        $this->assertStringContainsString(e(__('components/form-field.stale_choice', ['value' => 'gone'])), $html);
+
+        $html = Blade::render('<x-form-field :field="$field" value="s" stored="s" />', ['field' => $field]);
+        $this->assertStringNotContainsString('fa-triangle-exclamation', $html);
     }
 
     public function test_an_unknown_type_draws_nothing(): void

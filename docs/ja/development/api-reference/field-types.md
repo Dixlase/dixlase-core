@@ -49,6 +49,8 @@ $fields = array_map(FieldDefinition::fromArray(...), json_decode($json, true));
 | `number` | `min`、`max`、`step`、`integer` | int。`integer` がなければ int か float |
 | `toggle` | — | bool |
 | `select` | `choices`（値 => ラベル） | 選んだ値。`choices` からなくなった値は null として読む |
+| `radio` | `choices`（値 => ラベル） | `select` と同じ |
+| `checkboxes` | `choices`（値 => ラベル） | 選んだ値のリスト。並びは `choices` の順。`choices` からなくなった値は外す |
 | `date` | `min`、`max`（`Y-m-d`） | `Y-m-d` |
 | `datetime` | — | UTC の ISO 8601。入力はサイトの表示タイムゾーンの時刻 |
 | `url` | `max_length`、`placeholder` | 文字列。`http` と `https` だけ |
@@ -103,13 +105,30 @@ Blade のフォームでは次のように書きます。
 
 ```blade
 @foreach ($fields as $field)
-    <x-form-field :field="$field" :value="$registry->get($field->type)->fromStorage($stored[$field->key] ?? null, $field)" />
+    <x-form-field
+        :field="$field"
+        :value="$registry->get($field->type)->fromStorage($stored[$field->key] ?? null, $field)"
+        :stored="$stored[$field->key] ?? null"
+    />
 @endforeach
 ```
 
 `<x-form-field>` は、ラベル、種類ごとの入力欄、説明、エラーを描きます。`name` を渡さなければ
 入力欄の名前は `fields[<key>]` です。種類がもう提供されていないフィールドは何も描かず、
 `apiValues()` からも外れます。
+
+`stored` は省略できます。選択肢の種類はこれを使い、保存された値がもう選択肢にないことを
+編集者に伝え、選び直してもらいます。保存し直すまで、保存された値はそのまま残ります。
+その間は null として読みます。
+
+### 選択肢の種類
+
+`select`、`radio`、`checkboxes` は `choices` の設定を共有します。保存する値と API の値は
+選択肢の値で、ラベルではありません。そのため、保存済みの内容に触れずにラベルを直せます。
+どれも、必須のものも含めて、何も選んでいない状態から始まります。セレクトボックスは空の
+「選んでください」から、ラジオボタンはどれにも印がない状態からです。必須でないラジオボタンには
+「選択しない」が加わり、選んだものを取り消せます。`checkboxes` で何もチェックしないと null を
+保存します。`required` は 1 つ以上を意味します。
 
 ## 4. 拡張機能から種類を足す
 

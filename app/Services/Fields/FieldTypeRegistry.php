@@ -38,11 +38,13 @@ namespace App\Services\Fields;
 
 use App\Contracts\PluginIntegration\FieldTypeInterface;
 use App\DTO\Fields\FieldDefinition;
+use App\Fields\Types\CheckboxesFieldType;
 use App\Fields\Types\DateFieldType;
 use App\Fields\Types\DateTimeFieldType;
 use App\Fields\Types\DocumentFieldType;
 use App\Fields\Types\ImageFieldType;
 use App\Fields\Types\NumberFieldType;
+use App\Fields\Types\RadioFieldType;
 use App\Fields\Types\SelectFieldType;
 use App\Fields\Types\TextareaFieldType;
 use App\Fields\Types\TextFieldType;
@@ -78,6 +80,8 @@ class FieldTypeRegistry
         NumberFieldType::class,
         ToggleFieldType::class,
         SelectFieldType::class,
+        RadioFieldType::class,
+        CheckboxesFieldType::class,
         DateFieldType::class,
         DateTimeFieldType::class,
         UrlFieldType::class,

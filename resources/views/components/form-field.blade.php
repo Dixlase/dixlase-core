@@ -42,12 +42,19 @@ draws, the help text and the errors.
 `name` defaults to fields[<key>]. `value` is the PHP value
 (FieldTypeInterface::fromStorage()); after a failed validation the flashed
 input wins, as with every other form component.
+
+`stored` is optional: the value as it is stored, before fromStorage(). A
+choice field (select, radio, checkboxes) uses it to say when a stored value
+is no longer one of its choices, so the editor knows to choose again.
+
+  <x-form-field :field="$definition" :value="$value" :stored="$storedValue" />
 --}}
 @props([
     'field',
     'value' => null,
     'name' => null,
     'id' => null,
+    'stored' => null,
 ])
 
 @php
@@ -58,12 +65,21 @@ input wins, as with every other form component.
     $inputId = $id ?? 'field-'.str_replace('.', '-', $dotName);
     $helpId = $field->help ? $inputId.'-help' : null;
     $currentValue = old($dotName, $value);
+    $staleValues = $fieldType instanceof \App\Fields\Types\AbstractChoiceFieldType
+        ? $fieldType->staleValues($stored, $field)
+        : [];
 @endphp
 
 @if ($fieldType)
     <div {{ $attributes->merge(['class' => 'mb-4']) }}>
         <x-form-label :for="$inputId" :text="$field->label" :required="$field->required" />
         @include($fieldType->view(), ['field' => $field, 'name' => $inputName, 'id' => $inputId, 'value' => $currentValue, 'describedBy' => $helpId])
+
+        @foreach ($staleValues as $staleValue)
+            <p class="text-sm text-amber-700 dark:text-amber-400 mt-1">
+                <i class="fas fa-triangle-exclamation mr-1" aria-hidden="true"></i>{{ __('components/form-field.stale_choice', ['value' => $staleValue]) }}
+            </p>
+        @endforeach
 
         @if ($field->help)
             <x-form-help-text :id="$helpId" :text="e($field->help)" />

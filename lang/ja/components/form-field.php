@@ -38,7 +38,9 @@ return [
         'textarea' => '複数行のテキスト',
         'number' => '数値',
         'toggle' => 'オン / オフ',
-        'select' => '選択肢',
+        'select' => 'セレクトボックス',
+        'radio' => 'ラジオボタン',
+        'checkboxes' => 'チェックボックス',
         'date' => '日付',
         'datetime' => '日時',
         'url' => 'URL',
@@ -60,4 +62,6 @@ return [
         ],
     ],
     'select_placeholder' => '選んでください',
+    'radio_none' => '選択しない',
+    'stale_choice' => '保存されていた値「:value」は、いまは選択肢にありません。選び直してください。',
 ];

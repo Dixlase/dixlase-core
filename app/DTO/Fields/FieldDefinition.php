@@ -53,7 +53,8 @@ use JsonSerializable;
  *
  *   text, textarea, url  min_length, max_length, placeholder (textarea: rows)
  *   number               min, max, step, integer (bool)
- *   select               choices (value => label)
+ *   select, radio        choices (value => label)
+ *   checkboxes           choices (value => label)
  *   date                 min, max (Y-m-d)
  */
 final readonly class FieldDefinition implements JsonSerializable

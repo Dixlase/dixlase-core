@@ -22,6 +22,7 @@
 namespace Tests\Unit\Fields;
 
 use App\DTO\Fields\FieldDefinition;
+use App\Fields\Types\AbstractChoiceFieldType;
 use App\Services\Fields\FieldTypeRegistry;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Validator;
@@ -138,6 +139,62 @@ class CoreFieldTypesTest extends TestCase
         $field = new FieldDefinition('size', 'select', 'Size', ['choices' => ['s' => 'Small']]);
 
         $this->assertSame(['size' => null], $this->registry->apiValues([$field], ['size' => 'l']));
+    }
+
+    public function test_radio_holds_one_listed_choice_like_a_select(): void
+    {
+        $field = new FieldDefinition('size', 'radio', 'Size', ['choices' => ['s' => 'Small', 'l' => 'Large']]);
+
+        $this->assertTrue($this->passes($field, 'l'));
+        $this->assertFalse($this->passes($field, 'Large'));
+        $this->assertSame(['stored' => 's', 'api' => 's'], $this->roundTrip($field, 's'));
+        $this->assertSame(['size' => null], $this->registry->apiValues([$field], ['size' => 'm']));
+    }
+
+    public function test_required_choice_fields_refuse_nothing_chosen(): void
+    {
+        foreach (['select', 'radio', 'checkboxes'] as $type) {
+            $field = new FieldDefinition('size', $type, 'Size', ['choices' => ['s' => 'Small']], required: true);
+
+            $this->assertFalse($this->passes($field, null), $type);
+            $this->assertFalse($this->passes($field, ''), $type);
+        }
+
+        $field = new FieldDefinition('size', 'checkboxes', 'Size', ['choices' => ['s' => 'Small']], required: true);
+        $this->assertFalse($this->passes($field, []));
+        $this->assertTrue($this->passes($field, ['s']));
+    }
+
+    public function test_checkboxes_hold_listed_choices_in_choice_order(): void
+    {
+        $field = new FieldDefinition('tags', 'checkboxes', 'Tags', ['choices' => ['a' => 'A', 'b' => 'B', 'c' => 'C']]);
+
+        $this->assertTrue($this->passes($field, ['c', 'a']));
+        $this->assertFalse($this->passes($field, ['a', 'x']));
+        $this->assertFalse($this->passes($field, 'a'));
+        $this->assertTrue($this->passes($field, null));
+        $this->assertSame(['stored' => ['a', 'c'], 'api' => ['a', 'c']], $this->roundTrip($field, ['c', 'a', 'c']));
+        $this->assertSame(['stored' => null, 'api' => null], $this->roundTrip($field, null));
+    }
+
+    public function test_checkboxes_drop_stored_choices_that_were_removed(): void
+    {
+        $field = new FieldDefinition('tags', 'checkboxes', 'Tags', ['choices' => ['a' => 'A', 'b' => 'B']]);
+
+        $this->assertSame(['tags' => ['b']], $this->registry->apiValues([$field], ['tags' => ['gone', 'b']]));
+        $this->assertSame(['tags' => null], $this->registry->apiValues([$field], ['tags' => ['gone']]));
+        $this->assertSame(['tags' => null], $this->registry->apiValues([$field], ['tags' => 'a']));
+    }
+
+    public function test_choice_types_name_their_stale_values(): void
+    {
+        $field = new FieldDefinition('tags', 'checkboxes', 'Tags', ['choices' => ['a' => 'A', 1 => 'One']]);
+        $type = $this->registry->get('checkboxes');
+
+        $this->assertInstanceOf(AbstractChoiceFieldType::class, $type);
+        $this->assertSame(['gone'], $type->staleValues(['a', 'gone', '1', 'gone', ''], $field));
+        $this->assertSame([], $type->staleValues(null, $field));
+        $this->assertSame(['x'], $this->registry->get('select')->staleValues('x', $field));
     }
 
     public function test_date_validates_format_and_bounds(): void
