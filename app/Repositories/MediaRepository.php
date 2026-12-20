@@ -109,8 +109,10 @@ class MediaRepository implements MediaRepositoryInterface
             $this->applyTypeFilter($query, $filters['type']);
         }
 
-        // Tag filter
-        if (! empty($filters['tag'])) {
+        // Tag filter: one tag, or files without any
+        if (! empty($filters['untagged'])) {
+            $query->doesntHave('tags');
+        } elseif (! empty($filters['tag'])) {
             $this->applyTagFilter($query, (int) $filters['tag']);
         }
 
@@ -271,7 +273,9 @@ class MediaRepository implements MediaRepositoryInterface
             $this->applyTypeFilter($query, $filters['type']);
         }
 
-        if (! empty($filters['tag'])) {
+        if (! empty($filters['untagged'])) {
+            $query->doesntHave('tags');
+        } elseif (! empty($filters['tag'])) {
             $this->applyTagFilter($query, (int) $filters['tag']);
         }
 
