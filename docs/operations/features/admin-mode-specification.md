@@ -146,8 +146,8 @@ The Dixlase admin panel has two operating modes: "Simple Mode" and "Advanced Mod
 | `settings.security.session` | **Hidden** | Auto-configured: default values are maintained |
 | `settings.security.csp` | **Hidden** | Auto-configured: ON, standard mode, warn-only |
 | `settings.security.extensions` | **ReadOnly** | Security preset display only |
-| `settings.security.ip` | **Hidden** | No auto-configured values (disabled) |
-| `settings.security.integrity` | **Hidden** | No auto-configured values |
+| `settings.security.ip` | **ReadOnly** | No auto-configured values; the lists in force are shown |
+| `settings.security.integrity` | **ReadOnly** | No auto-configured values; results are shown |
 | `settings.security.environment` | **Hidden** | Auto-configured: production environment, debug OFF |
 
 #### Global Settings > Themes & Plugin Management
@@ -370,15 +370,15 @@ The following is displayed in read-only mode:
 
 ---
 
-### Security > IP Access Control (`settings.security.ip`) --- Hidden
+### Security > IP Access Control (`settings.security.ip`) --- ReadOnly
 
-No auto-configured values (remains disabled). Can only be configured in Advanced Mode to prevent self-lockout from misconfiguration.
+No auto-configured values. A restriction set in Advanced Mode keeps applying after the switch, so the screen stays visible and shows the lists in force, with the form disabled. It can only be changed in Advanced Mode, to prevent self-lockout from misconfiguration.
 
 ---
 
-### Security > File Integrity Check (`settings.security.integrity`) --- Hidden
+### Security > File Integrity Check (`settings.security.integrity`) --- ReadOnly
 
-No auto-configured values. Hidden only, as there is currently no auto-execution feature.
+No auto-configured values. The results and the core manifest check are shown; scanning, acknowledging alerts, regenerating the baseline and deleting results need Advanced Mode.
 
 ---
 
@@ -443,8 +443,6 @@ Summary of auto-configured values for items set to Hidden in Simple Mode.
 | Media Settings | MIME content validation | Enabled |
 | Media Settings | SVG sanitization | Enabled |
 | Media Settings | ZIP security check | Enabled |
-| IP Access Control | --- | Disabled (no settings) |
-| File Integrity Check | --- | No configured values |
 | Database Management | --- | No automatic cleanup |
 | API Management | --- | API disabled |
 

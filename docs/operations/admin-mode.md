@@ -50,7 +50,6 @@ These settings are hidden and auto-configured. Switch to Advanced Mode to change
 | CSP (Content Security Policy) | ON, standard mode, warn-only |
 | Error notifications | ON, critical level and above |
 | Environment | Production, debug OFF |
-| IP access control | Disabled |
 | Admin panel URL | Read-only (guided to Advanced Mode) |
 | Member role permissions | Default template maintained |
 | Database cleanup | Manual only in Advanced Mode |
@@ -64,6 +63,8 @@ You can see these settings but cannot change them.
 |---------|--------------|
 | Security overview | Summary of all security settings |
 | Extension security | Current security preset |
+| IP access control | The allow and block lists in force. A restriction set in Advanced Mode keeps applying |
+| File integrity | Scan results and the core manifest check (no scan or baseline change) |
 | Log management | View audit and file logs (no export) |
 | System information | Server environment, PHP, database info |
 
