@@ -35,6 +35,7 @@ use App\Models\Member;
 use App\Models\Site;
 use App\Models\SiteSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
@@ -296,6 +297,57 @@ class MediaTagTest extends TestCase
         $response->assertDontSee('other.png');
         // The search form's tag select keeps the narrowing
         $response->assertSee('value="'.$tag->id.'" selected', false);
+    }
+
+    public function test_a_card_lists_the_tags_of_its_file_each_linking_to_the_filter(): void
+    {
+        $media = $this->makeMedia('tagged.png');
+        $blog = MediaTag::create(['name' => 'blog']);
+        $script = MediaTag::create(['name' => '<script>alert(1)</script>']);
+        $media->tags()->attach([$blog->id, $script->id]);
+
+        $response = $this->actingAs($this->admin, 'member')
+            ->get(route('admin.media.index'))
+            ->assertOk();
+
+        $response->assertSee('class="media-card__tags"', false);
+        foreach ([$blog, $script] as $tag) {
+            $response->assertSee('href="'.route('admin.media.index', ['tag' => $tag->id]).'"', false);
+            $response->assertSee('<span>'.e($tag->name).'</span>', false);
+        }
+        $response->assertDontSee('<script>alert(1)</script>', false);
+    }
+
+    public function test_a_card_of_a_file_without_tags_has_no_tag_list(): void
+    {
+        $this->makeMedia('loose.png');
+        MediaTag::create(['name' => 'blog']);
+
+        $this->actingAs($this->admin, 'member')
+            ->get(route('admin.media.index'))
+            ->assertOk()
+            ->assertSee('loose.png')
+            ->assertDontSee('media-card__tags', false);
+    }
+
+    public function test_the_library_loads_the_tags_of_all_cards_in_one_query(): void
+    {
+        $tag = MediaTag::create(['name' => 'blog']);
+        foreach (['a.png', 'b.png', 'c.png'] as $name) {
+            $this->makeMedia($name)->tags()->attach($tag);
+        }
+
+        DB::enableQueryLog();
+        $this->actingAs($this->admin, 'member')
+            ->get(route('admin.media.index'))
+            ->assertOk();
+
+        // Only the relation's own query selects the pivot columns
+        $tagQueries = array_filter(
+            DB::getQueryLog(),
+            fn (array $query): bool => str_contains($query['query'], 'pivot_media_id'),
+        );
+        $this->assertCount(1, $tagQueries);
     }
 
     public function test_the_library_narrows_to_files_without_tags(): void
