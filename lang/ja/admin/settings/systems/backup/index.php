@@ -27,6 +27,14 @@ return [
         'cancel_label' => 'キャンセル',
     ],
 
+    // Backup running in the background (#1323)
+    'run' => [
+        'title' => 'バックアップを作成しています',
+        'message' => 'このページを離れてもかまいません。終わるまで、一覧は自動で再読み込みされます。',
+        'already_running' => 'バックアップはすでに作成中です。終わるまでお待ちください。',
+        'lost' => '処理が結果を残さずに止まりました。storage/logs/backup.log を確認してください。',
+    ],
+
     // 復元
     'restore_modal' => [
         'title' => 'バックアップから復元',

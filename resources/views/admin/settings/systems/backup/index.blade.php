@@ -32,6 +32,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         {{ __('admin/settings/systems/backup/index.description') }}
     </p>
 
+    {{-- A backup is being created in the background; the page reloads until it is done (#1323) --}}
+    @if($backupRun !== null)
+        <div class="mb-6 p-4 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-200" role="status">
+            <p class="font-medium">
+                <i class="fas fa-spinner fa-spin mr-2" aria-hidden="true"></i>{{ __('admin/settings/systems/backup/index.run.title') }}
+            </p>
+            <p class="mt-1 text-sm">{{ __('admin/settings/systems/backup/index.run.message') }}</p>
+        </div>
+    @endif
+
     {{-- Create new button --}}
     <div class="mb-6">
         <x-form-button
@@ -39,7 +49,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             variant="primary"
             :label="__('admin/settings/systems/backup/index.create_button')"
             icon="fas fa-plus"
-            :disabled="$viewOnly"
+            :disabled="$viewOnly || $backupRun !== null"
             :title="$tooltipText"
             @click="$openModal('createBackupModal')"
         />

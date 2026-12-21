@@ -27,6 +27,14 @@ return [
         'cancel_label' => 'Cancel',
     ],
 
+    // Backup running in the background (#1323)
+    'run' => [
+        'title' => 'A backup is being created',
+        'message' => 'You can leave this page. The list reloads by itself until the backup is done.',
+        'already_running' => 'A backup is already being created. Wait until it finishes.',
+        'lost' => 'the process stopped without reporting a result. See storage/logs/backup.log.',
+    ],
+
     // 復元
     'restore_modal' => [
         'title' => 'Restore From Backup',

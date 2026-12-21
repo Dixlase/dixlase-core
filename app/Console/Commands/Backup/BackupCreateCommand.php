@@ -23,6 +23,7 @@ namespace App\Console\Commands\Backup;
 
 use App\Contracts\Backup\BackupServiceInterface;
 use App\DTO\Backup\BackupResultDTO;
+use App\Services\Backup\AdminBackupRun;
 use App\Services\Backup\BackupSchedule;
 use App\Services\Backup\BackupScheduleMonitor;
 use Illuminate\Console\Command;
@@ -59,7 +60,9 @@ class BackupCreateCommand extends Command
                             {--targets= : Comma-separated targets (database,media,private,custom,logs,core_source,plugins_all,themes_all). Defaults to database,media,private,custom.}
                             {--retention= : Retention period in days. Leave empty to keep indefinitely.}
                             {--format=text : Output format: text, or json for one machine-readable object on stdout.}
-                            {--scheduled : Run as the scheduled backup: use the schedule settings and report a failure to the administrators.}';
+                            {--scheduled : Run as the scheduled backup: use the schedule settings and report a failure to the administrators.}
+                            {--admin-run : Started by the admin panel: report the result to the backup list.}
+                            {--applied-by= : Member id recorded as the actor (the admin panel passes it).}';
 
     protected $description = 'Create a new backup';
 
@@ -67,7 +70,12 @@ class BackupCreateCommand extends Command
         BackupServiceInterface $backupService,
         BackupSchedule $schedule,
         BackupScheduleMonitor $monitor,
+        AdminBackupRun $adminRun,
     ): int {
+        $fromAdmin = (bool) $this->option('admin-run');
+        if ($fromAdmin) {
+            $adminRun->markRunning((int) getmypid());
+        }
         $scheduled = (bool) $this->option('scheduled');
 
         $format = strtolower((string) $this->option('format'));
@@ -112,6 +120,9 @@ class BackupCreateCommand extends Command
         if ($scheduled) {
             $options['trigger'] = 'scheduled';
         }
+        if (is_numeric($this->option('applied-by'))) {
+            $options['applied_by'] = (int) $this->option('applied-by');
+        }
 
         $this->progress('Creating backup with targets: '.implode(', ', $targets), $json);
         if (isset($options['retention_days'])) {
@@ -121,10 +132,14 @@ class BackupCreateCommand extends Command
         try {
             $result = $backupService->backup($targets, $options);
         } catch (\Throwable $e) {
-            if (! $json && ! $scheduled) {
+            if (! $json && ! $scheduled && ! $fromAdmin) {
                 throw $e;
             }
             $result = BackupResultDTO::failure($e->getMessage());
+        }
+
+        if ($fromAdmin) {
+            $adminRun->finish($result);
         }
 
         if ($scheduled) {
