@@ -4,6 +4,7 @@ namespace Tests\Unit\Services\Backup;
 
 use App\Contracts\Backup\BackupServiceInterface;
 use App\Contracts\Backup\RestoreServiceInterface;
+use App\DTO\Backup\BackupResultDTO;
 use App\DTO\Backup\RestoreResultDTO;
 use App\Models\BackupRecord;
 use App\Models\RestoreRecord;
@@ -162,6 +163,55 @@ class CoreRestoreServiceTest extends TestCase
         } finally {
             @unlink($testFile);
         }
+    }
+
+    /**
+     * #1321: no snapshot, no restore. Nothing is overwritten, and the
+     * attempt shows up as failed in the history.
+     */
+    public function test_restore_stops_when_the_safety_snapshot_fails(): void
+    {
+        $file = base_path($this->customDirRelative).'/keep.txt';
+        file_put_contents($file, 'backed up');
+        $backup = BackupRecord::findOrFail($this->backupService->backup([BackupServiceInterface::TARGET_CUSTOM])->backupRecordId);
+        file_put_contents($file, 'current');
+
+        $service = $this->restoreServiceWithFailingSnapshot();
+        $result = $service->restore($backup);
+
+        $this->assertFalse($result->success);
+        $this->assertStringContainsString('disk full', (string) $result->error);
+        $this->assertSame('current', file_get_contents($file));
+
+        $record = RestoreRecord::sole();
+        $this->assertSame(RestoreRecord::STATUS_FAILED, $record->status);
+        $this->assertStringContainsString('disk full', (string) $record->error);
+        $this->assertFalse($record->canRollback());
+    }
+
+    public function test_restore_without_a_snapshot_still_works_when_asked_for(): void
+    {
+        $file = base_path($this->customDirRelative).'/keep.txt';
+        file_put_contents($file, 'backed up');
+        $backup = BackupRecord::findOrFail($this->backupService->backup([BackupServiceInterface::TARGET_CUSTOM])->backupRecordId);
+        file_put_contents($file, 'current');
+
+        $result = $this->restoreServiceWithFailingSnapshot()->restore($backup, [], ['skip_pre_restore_backup' => true]);
+
+        $this->assertTrue($result->success, (string) $result->error);
+        $this->assertSame('backed up', file_get_contents($file));
+    }
+
+    private function restoreServiceWithFailingSnapshot(): CoreRestoreService
+    {
+        $failing = $this->createStub(BackupServiceInterface::class);
+        $failing->method('backup')->willReturn(BackupResultDTO::failure('disk full'));
+
+        return new CoreRestoreService(
+            new CoreFileVerificationService(),
+            $failing,
+            app(\App\Services\Core\CoreVendorManager::class),
+        );
     }
 
     /**
