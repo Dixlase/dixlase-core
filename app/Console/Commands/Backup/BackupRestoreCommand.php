@@ -26,6 +26,7 @@ use App\Models\BackupRecord;
 use App\Models\CoreVersionHistory;
 use App\Models\RestoreRecord;
 use App\Services\Backup\BackupArchiveSigner;
+use App\Services\Backup\BackupVersionCheck;
 use App\Services\Backup\CoreRestoreService;
 use App\Services\Core\CoreVendorManager;
 use Illuminate\Console\Command;
@@ -54,7 +55,7 @@ class BackupRestoreCommand extends Command
 
     protected $description = 'Restore from a backup (destructive operation)';
 
-    public function handle(CoreRestoreService $restoreService, CoreVendorManager $vendorManager, BackupArchiveSigner $signer): int
+    public function handle(CoreRestoreService $restoreService, CoreVendorManager $vendorManager, BackupArchiveSigner $signer, BackupVersionCheck $versionCheck): int
     {
         if ($this->option('rollback-of') !== null) {
             return $this->rollbackRestore($restoreService, $signer, (int) $this->option('rollback-of'));
@@ -96,6 +97,13 @@ class BackupRestoreCommand extends Command
         $this->line('Targets: '.implode(', ', empty($targets) ? ($backup->targets ?? []) : $targets));
         $this->line('Snapshot: '.($this->option('no-snapshot') ? 'DISABLED' : 'enabled (auto)'));
         $this->line('Vendor:  '.($dependencyRollback ? 're-fetch from old release (maintenance mode)' : 'unchanged'));
+
+        $this->line('Core version: '.($versionCheck->versionOf($backup) ?? 'unknown'));
+        $mismatch = $versionCheck->mismatch($backup, $targets);
+        if ($mismatch !== null) {
+            $this->warn("This backup was taken on v{$mismatch['backup']}, but this site runs v{$mismatch['site']}, and only one of database and core_source is restored.");
+            $this->warn('The schema and the code will not match afterwards. A restore runs no migrations; after restoring an older database, run `php artisan migrate`.');
+        }
 
         $signatureStatus = $signer->check($backup);
         $this->line('Signature: '.$signatureStatus);

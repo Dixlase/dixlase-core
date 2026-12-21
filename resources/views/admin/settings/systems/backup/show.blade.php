@@ -87,6 +87,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             <dd><x-ui-datetime :value="$record->retention_until" format="full" :empty-label="__('admin/settings/systems/backup/index.detail.retention_none')" /></dd>
         </div>
         <div>
+            <dt class="text-gray-500 dark:text-gray-400">{{ __('admin/settings/systems/backup/index.detail.core_version') }}</dt>
+            <dd class="font-mono">{{ $coreVersion !== null ? 'v' . $coreVersion : '-' }}</dd>
+        </div>
+        <div>
             <dt class="text-gray-500 dark:text-gray-400">{{ __('admin/settings/systems/backup/index.detail.duration') }}</dt>
             <dd class="font-mono">{{ isset($record->metadata['duration_seconds']) ? $record->metadata['duration_seconds'] . ' s' : '-' }}</dd>
         </div>

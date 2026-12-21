@@ -35,6 +35,7 @@ return [
         'cancel_label' => 'キャンセル',
         'unverified_message' => 'このバックアップの署名を確かめられません。:reason 出どころが分かっている場合に限って復元してください。このまま復元すると、監査ログに残ります。続けますか？',
         'unverified_confirm_label' => 'このまま復元',
+        'version_warning' => '注意: このバックアップは Dixlase v:backup で取ったもので、このサイトは v:site で動いています。データベースとコアソースの片方しか入っていないため、復元すると両者のバージョンが合わなくなり、サイトが正しく動かなくなることがあります。アップデートを取り消すときは、両方が入ったバックアップを使ってください。',
     ],
 
     // 削除
@@ -135,6 +136,7 @@ return [
         'signature' => '署名',
         'retention' => '保持期限',
         'retention_none' => '無期限で保持',
+        'core_version' => 'Dixlase のバージョン',
         'duration' => '所要時間',
         'file_missing' => 'このバックアップのアーカイブファイルはディスク上に存在しません。',
         'note_label' => 'メモ',
