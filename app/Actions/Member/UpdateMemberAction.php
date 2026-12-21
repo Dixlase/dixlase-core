@@ -43,7 +43,9 @@ use App\DTO\Action\ActionResult;
 use App\Enums\Permission;
 use App\Facades\Audit;
 use App\Models\Member;
+use App\Services\Member\MemberEmailChangeNotifier;
 use App\Services\Member\MemberHierarchyGuard;
+use App\Services\Member\MemberSessionService;
 use App\Services\PasswordService;
 use Illuminate\Support\Facades\DB;
 
@@ -119,7 +121,18 @@ class UpdateMemberAction extends AbstractAction
 
         $wasActive = $this->member->canAuthenticate();
 
+        $previousEmail = (string) $this->member->getAttribute('email');
+
         $this->member->update($data);
+
+        // The same two steps as on the member's own profile (#1145): this form
+        // reaches the same credentials, one's own included.
+        if (isset($data['password'])) {
+            app(MemberSessionService::class)->endAfterPasswordChange($this->member);
+        }
+        if ($previousEmail !== '' && $previousEmail !== (string) $this->member->getAttribute('email')) {
+            MemberEmailChangeNotifier::notify($this->member, $previousEmail, pending: false);
+        }
 
         // Deactivating an account ends its access now: drop its sessions and
         // its remember-me token. (EnsureMemberCanAuthenticate would also catch
