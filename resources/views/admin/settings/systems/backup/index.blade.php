@@ -69,7 +69,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         <th class="px-4 py-2 text-left">{{ __('admin/settings/systems/backup/index.table.targets') }}</th>
                         <th class="px-4 py-2 text-right">{{ __('admin/settings/systems/backup/index.table.size') }}</th>
                         <th class="px-4 py-2 text-left">{{ __('admin/settings/systems/backup/index.table.status') }}</th>
-                        <th class="px-4 py-2 text-left">{{ __('admin/settings/systems/backup/index.table.verification') }}</th>
+                        <th class="px-4 py-2 text-left">{{ __('admin/settings/systems/backup/index.table.signature') }}</th>
                         <th class="px-4 py-2 text-left">{{ __('admin/settings/systems/backup/index.table.hash') }}</th>
                         <th class="px-4 py-2 text-right">{{ __('admin/settings/systems/backup/index.table.actions') }}</th>
                     </tr>
@@ -106,19 +106,17 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                 @endif
                             </td>
                             <td class="px-4 py-2">
-                                @if($record->verification_status === 'valid')
-                                    <span class="text-green-600 dark:text-green-400" title="{{ __('admin/settings/systems/backup/index.verifications.valid') }}">
-                                        <i class="fas fa-shield-check"></i>
-                                    </span>
-                                @elseif($record->verification_status === 'invalid')
-                                    <span class="text-red-600 dark:text-red-400" title="{{ __('admin/settings/systems/backup/index.verifications.invalid') }}">
-                                        <i class="fas fa-exclamation-triangle"></i>
-                                    </span>
-                                @else
-                                    <span class="text-gray-400 dark:text-gray-500" title="{{ __('admin/settings/systems/backup/index.verifications.unchecked') }}">
-                                        <i class="fas fa-question-circle"></i>
-                                    </span>
-                                @endif
+                                @php
+                                    $rowSignature = $signatureStatuses[$record->id] ?? 'not_checked';
+                                    [$signatureIcon, $signatureColor] = match ($rowSignature) {
+                                        'valid' => ['fa-check-circle', 'text-green-600 dark:text-green-400'],
+                                        'not_checked' => ['fa-minus-circle', 'text-gray-400 dark:text-gray-500'],
+                                        default => ['fa-exclamation-triangle', 'text-yellow-600 dark:text-yellow-400'],
+                                    };
+                                @endphp
+                                <span class="whitespace-nowrap {{ $signatureColor }}" title="{{ __('admin/settings/systems/backup/index.signature_statuses.' . $rowSignature) }}">
+                                    <i class="fas {{ $signatureIcon }} mr-1" aria-hidden="true"></i>{{ __('admin/settings/systems/backup/index.signature_labels.' . $rowSignature) }}
+                                </span>
                             </td>
                             <td class="px-4 py-2 font-mono text-xs text-gray-500 dark:text-gray-400">
                                 {{ $record->hash ? substr($record->hash, 0, 12) . '...' : '-' }}
