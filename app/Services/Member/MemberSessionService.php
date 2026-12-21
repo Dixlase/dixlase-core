@@ -41,6 +41,7 @@ use App\Models\Member;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
@@ -136,6 +137,46 @@ final class MemberSessionService
         ]);
 
         return true;
+    }
+
+    /**
+     * End a member's sessions because their password changed (#1145).
+     *
+     * A changed password is the usual first response to a suspected
+     * compromise, so nothing that was signed in with the old one stays
+     * signed in. When the member changed it themselves, the session they are
+     * using goes on under a new id: a copied cookie carries the same id as
+     * the original, so deleting only the other rows would leave it working.
+     * The remember-me token is cleared, or a remembered device would sign
+     * straight back in.
+     *
+     * @return int how many other sessions ended
+     */
+    public function endAfterPasswordChange(Member $member): int
+    {
+        if (request()->hasSession() && (string) Auth::guard('member')->id() === (string) $member->getKey()) {
+            // Deletes the row of the old id now; the row of the new one is
+            // written when the request ends.
+            request()->session()->regenerate(true);
+        }
+
+        $ended = 0;
+        if ($this->isAvailable()) {
+            // Expired rows go too: they carry the old password's sign-in.
+            $ended = DB::table(self::TABLE)->where('member_id', $member->getKey())->delete();
+        }
+
+        $member->forceFill(['remember_token' => null])->saveQuietly();
+
+        if ($ended > 0) {
+            MemberSecurityAudit::record(AuditLog::ACTION_SESSION_DESTROYED, $member, [
+                'sessions' => $ended,
+                'reason' => 'password_changed',
+                'remember_token_cleared' => true,
+            ]);
+        }
+
+        return $ended;
     }
 
     /**

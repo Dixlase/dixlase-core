@@ -41,6 +41,7 @@ return [
     'display_name_help' => 'Name displayed in the admin bar and profile. If left empty, the account name will be used.',
     'password_change_only' => 'Password (Enter only if changing)',
     'updated' => 'Profile has been updated.',
+    'password_updated' => 'Your password has been changed. Every other session has been logged out.',
     'two_fa_updated' => 'Two-factor authentication settings have been updated.',
     'login_notification_global_setting_help' => 'This setting is controlled by the global member settings.',
     'single_method_available' => 'Available Authentication Method',
