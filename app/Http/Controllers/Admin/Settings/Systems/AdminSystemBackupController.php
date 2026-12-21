@@ -23,6 +23,7 @@ namespace App\Http\Controllers\Admin\Settings\Systems;
 
 use App\Contracts\Backup\BackupServiceInterface;
 use App\Contracts\Backup\RestoreServiceInterface;
+use App\Helpers\AdminHelper;
 use App\Helpers\AdminModeHelper;
 use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Http\Requests\Admin\Settings\Systems\AdminSystemBackupCreateRequest;
@@ -30,6 +31,7 @@ use App\Http\Requests\Admin\Settings\Systems\AdminSystemBackupSettingsRequest;
 use App\Models\BackupRecord;
 use App\Models\RestoreRecord;
 use App\Models\SiteSetting;
+use App\Services\Backup\AdminBackupRun;
 use App\Services\Backup\BackupArchiveSigner;
 use App\Services\Backup\BackupSchedule;
 use App\Services\Backup\CoreRestoreService;
@@ -72,10 +74,13 @@ class AdminSystemBackupController extends AdminLoggedInController
      */
     private const PER_PAGE_OPTIONS = [25, 50, 100, 200];
 
+    /** How often the list reloads while a backup is being created */
+    private const RUN_REFRESH_SECONDS = 5;
+
     /**
      * Backup list/creation screen
      */
-    public function index(Request $request)
+    public function index(Request $request, AdminBackupRun $run)
     {
         $perPage = (int) $request->input('per_page', self::PER_PAGE_OPTIONS[0]);
         if (! in_array($perPage, self::PER_PAGE_OPTIONS, true)) {
@@ -97,7 +102,16 @@ class AdminSystemBackupController extends AdminLoggedInController
         $this->viewParams['defaultRetentionDays'] = $this->resolveDefaultRetentionDays();
         $this->viewParams['modeData'] = AdminModeHelper::getViewModeData('settings.systems.backup');
 
-        return view('admin::settings.systems.backup.index', $this->viewParams);
+        $running = $run->running();
+        $this->viewParams['backupRun'] = $running;
+        if ($running === null && ($finished = $run->pullResult()) !== null) {
+            $this->flashRunResult($finished);
+        }
+
+        $response = response()->view('admin::settings.systems.backup.index', $this->viewParams);
+
+        // The list reloads itself until the detached backup is done.
+        return $running === null ? $response : $response->header('Refresh', (string) self::RUN_REFRESH_SECONDS);
     }
 
     /**
@@ -247,13 +261,29 @@ class AdminSystemBackupController extends AdminLoggedInController
     /**
      * Execute backup
      */
-    public function create(AdminSystemBackupCreateRequest $request): RedirectResponse
+    public function create(AdminSystemBackupCreateRequest $request, AdminBackupRun $run): RedirectResponse
     {
         $validated = $request->validated();
 
         $options = [];
         if (! empty($validated['retention_days'])) {
             $options['retention_days'] = (int) $validated['retention_days'];
+        }
+
+        // Archiving a large media library outlasts the web server's timeout,
+        // so the backup runs detached and the list shows how it goes (#1323).
+        // Where no process can be started it is created here, as before.
+        $phpBinary = $this->backgroundPhpBinary();
+        if ($phpBinary !== null) {
+            if (! $run->tryStart($validated['targets'])) {
+                return redirect()
+                    ->route('admin.settings.systems.backup.index')
+                    ->with('warning', __('admin/settings/systems/backup/index.run.already_running'));
+            }
+
+            $this->spawnDetachedProcess($this->backupCommand($phpBinary, $validated['targets'], $options['retention_days'] ?? null));
+
+            return redirect()->route('admin.settings.systems.backup.index');
         }
 
         $result = $this->backupService->backup($validated['targets'], $options);
@@ -270,6 +300,73 @@ class AdminSystemBackupController extends AdminLoggedInController
                 'size' => $this->formatBytes($result->fileSize ?? 0),
                 'duration' => round($result->duration ?? 0, 2),
             ]));
+    }
+
+    /**
+     * The PHP CLI to run a detached command with, or null when this server
+     * cannot start one.
+     */
+    protected function backgroundPhpBinary(): ?string
+    {
+        if (! function_exists('exec')) {
+            return null;
+        }
+
+        // Under PHP-FPM, PHP_BINARY points at the FPM binary.
+        return (new PhpExecutableFinder())->find(false) ?: null;
+    }
+
+    /**
+     * @param  string[]  $targets
+     */
+    private function backupCommand(string $phpBinary, array $targets, ?int $retentionDays): string
+    {
+        $arguments = ['--admin-run', '--targets='.implode(',', $targets)];
+        if ($retentionDays !== null) {
+            $arguments[] = '--retention='.$retentionDays;
+        }
+        // Recorded in the audit log; the detached process has no session.
+        $memberId = AdminHelper::getMember()?->id;
+        if ($memberId !== null) {
+            $arguments[] = '--applied-by='.$memberId;
+        }
+
+        return sprintf(
+            'nohup %s %s dls:backup:create %s --no-interaction >> %s 2>&1 &',
+            escapeshellarg($phpBinary),
+            escapeshellarg(base_path('artisan')),
+            implode(' ', array_map('escapeshellarg', $arguments)),
+            escapeshellarg(storage_path('logs/backup.log'))
+        );
+    }
+
+    /**
+     * Separate so that tests can see the command without running it.
+     */
+    protected function spawnDetachedProcess(string $command): void
+    {
+        exec($command);
+    }
+
+    /**
+     * Show the outcome of a detached backup on the page being rendered.
+     *
+     * @param  array{success: bool, file_size: int, duration: float, error: ?string}  $result
+     */
+    private function flashRunResult(array $result): void
+    {
+        if ($result['success']) {
+            session()->now('success', __('admin/settings/systems/backup/index.flash.create_success', [
+                'size' => $this->formatBytes($result['file_size']),
+                'duration' => round($result['duration'], 2),
+            ]));
+
+            return;
+        }
+
+        session()->now('error', __('admin/settings/systems/backup/index.flash.create_failed', [
+            'error' => $result['error'] ?? __('admin/settings/systems/backup/index.run.lost'),
+        ]));
     }
 
     /**

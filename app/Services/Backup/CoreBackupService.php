@@ -131,6 +131,8 @@ class CoreBackupService implements BackupServiceInterface
         }
 
         $type = $this->determineType($targets);
+        // A detached run has no session; it names the member instead (#1323).
+        $actor = auth()->user() ?? (isset($options['applied_by']) ? \App\Models\Member::find($options['applied_by']) : null);
 
         Event::dispatch(DixlaseEvents::BACKUP_STARTED, [
             'type' => $type,
@@ -173,7 +175,7 @@ class CoreBackupService implements BackupServiceInterface
                 'action' => AuditLog::ACTION_BACKUP_CREATED,
                 'category' => AuditLog::CATEGORY_SYSTEM,
                 'severity' => AuditLog::SEVERITY_NOTICE,
-                'actor' => auth()->user(),
+                'actor' => $actor,
                 'target' => $record,
                 'context' => [
                     'type' => $type,
@@ -207,7 +209,7 @@ class CoreBackupService implements BackupServiceInterface
                 'action' => AuditLog::ACTION_BACKUP_FAILED,
                 'category' => AuditLog::CATEGORY_SYSTEM,
                 'severity' => AuditLog::SEVERITY_WARNING,
-                'actor' => auth()->user(),
+                'actor' => $actor,
                 'context' => [
                     'type' => $type,
                     'targets' => $targets,
