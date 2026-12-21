@@ -28,6 +28,7 @@ use App\Events\DixlaseEvents;
 use App\Facades\Audit;
 use App\Models\AuditLog;
 use App\Models\BackupRecord;
+use App\Services\Core\CoreUpdater;
 use App\Support\Install\InstallLogFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -821,6 +822,8 @@ class CoreBackupService implements BackupServiceInterface
                 'duration_seconds' => $durationSeconds,
                 // Who asked for it: 'scheduled' for the daily schedule.
                 'trigger' => isset($options['trigger']) ? (string) $options['trigger'] : null,
+                // Compared before a restore (#1322).
+                BackupVersionCheck::METADATA_KEY => CoreUpdater::readVersionFromDisk(),
             ], fn ($value) => $value !== null),
             'note' => isset($options['note']) ? (string) $options['note'] : null,
         ]);

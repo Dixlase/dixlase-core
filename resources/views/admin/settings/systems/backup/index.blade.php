@@ -264,6 +264,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 // integrity key is refused unless the confirmation says so (#635).
                 $signatureStatus = $signatureStatuses[$record->id] ?? 'not_checked';
                 $signatureRefused = ! in_array($signatureStatus, ['valid', 'not_checked'], true);
+                $restoreMessage = $signatureRefused
+                    ? __('admin/settings/systems/backup/index.restore_modal.unverified_message', ['reason' => __('admin/settings/systems/backup/index.signature_statuses.' . $signatureStatus)])
+                    : __('admin/settings/systems/backup/index.restore_modal.message');
+                // Only one of database and core source, from another core version (#1322).
+                if (isset($versionMismatches[$record->id])) {
+                    $restoreMessage = __('admin/settings/systems/backup/index.restore_modal.version_warning', $versionMismatches[$record->id]) . ' ' . $restoreMessage;
+                }
             @endphp
             <form id="restoreBackupForm{{ $record->id }}"
                   action="{{ route('admin.settings.systems.backup.restore', $record) }}"
@@ -278,9 +285,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             <x-ui-modal
                 id="restoreBackupModal{{ $record->id }}"
                 :title="__('admin/settings/systems/backup/index.restore_modal.title')"
-                :message="$signatureRefused
-                    ? __('admin/settings/systems/backup/index.restore_modal.unverified_message', ['reason' => __('admin/settings/systems/backup/index.signature_statuses.' . $signatureStatus)])
-                    : __('admin/settings/systems/backup/index.restore_modal.message')"
+                :message="$restoreMessage"
                 :confirm-label="$signatureRefused
                     ? __('admin/settings/systems/backup/index.restore_modal.unverified_confirm_label')
                     : __('admin/settings/systems/backup/index.restore_modal.confirm_label')"

@@ -32,6 +32,7 @@ use App\Models\RestoreRecord;
 use App\Models\SiteSetting;
 use App\Services\Backup\BackupArchiveSigner;
 use App\Services\Backup\BackupSchedule;
+use App\Services\Backup\BackupVersionCheck;
 use App\Services\Backup\CoreRestoreService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -90,6 +91,7 @@ class AdminSystemBackupController extends AdminLoggedInController
 
         $this->viewParams['records'] = $records;
         $this->viewParams['signatureStatuses'] = $this->signatureStatuses($records->getCollection()->all());
+        $this->viewParams['versionMismatches'] = $this->versionMismatches($records->getCollection()->all());
         $this->viewParams['perPageOptions'] = self::PER_PAGE_OPTIONS;
         $this->viewParams['currentPerPage'] = $perPage;
         $this->viewParams['availableTargets'] = $this->backupService->getAvailableTargets();
@@ -107,6 +109,7 @@ class AdminSystemBackupController extends AdminLoggedInController
     {
         $this->viewParams['record'] = $backup;
         $this->viewParams['signatureStatus'] = app(BackupArchiveSigner::class)->check($backup);
+        $this->viewParams['coreVersion'] = app(BackupVersionCheck::class)->versionOf($backup);
         $this->viewParams['fileExists'] = $backup->file_path && file_exists($backup->file_path);
         $this->viewParams['modeData'] = AdminModeHelper::getViewModeData('settings.systems.backup');
 
@@ -363,6 +366,26 @@ class AdminSystemBackupController extends AdminLoggedInController
         }
 
         return $statuses;
+    }
+
+    /**
+     * Records whose restore would mix core versions, keyed by id (#1322).
+     *
+     * @param  array<int, BackupRecord>  $records
+     * @return array<int, array{backup: string, site: string}>
+     */
+    private function versionMismatches(array $records): array
+    {
+        $check = app(BackupVersionCheck::class);
+        $mismatches = [];
+        foreach ($records as $record) {
+            $mismatch = $check->mismatch($record);
+            if ($mismatch !== null) {
+                $mismatches[$record->id] = $mismatch;
+            }
+        }
+
+        return $mismatches;
     }
 
     /**

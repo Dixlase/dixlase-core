@@ -35,6 +35,7 @@ return [
         'cancel_label' => 'Cancel',
         'unverified_message' => 'The signature of this backup could not be verified: :reason Restore it only if you know where it came from. Restoring it anyway is recorded in the audit log. Continue?',
         'unverified_confirm_label' => 'Restore Anyway',
+        'version_warning' => 'Warning: this backup was taken on Dixlase v:backup, but this site runs v:site. It holds only one of the database and the core source, so after the restore the two will not match and the site may not work correctly. To undo an update, use a backup that holds both.',
     ],
 
     // 削除
@@ -137,6 +138,7 @@ return [
         'signature' => 'Signature',
         'retention' => 'Retention until',
         'retention_none' => 'Kept indefinitely',
+        'core_version' => 'Dixlase version',
         'duration' => 'Duration',
         'file_missing' => 'The archive file for this backup is no longer on disk.',
         'note_label' => 'Note',
