@@ -47,15 +47,15 @@ class MailServerValidatorService
     public static function isMailServerConfigured(): bool
     {
         $requiredSettings = [
-            'MAIL_MAILER',
-            'MAIL_HOST',
-            'MAIL_PORT',
-            'MAIL_FROM_ADDRESS',
+            'mail_mailer',
+            'mail_host',
+            'mail_port',
+            'mail_from_address',
         ];
 
         foreach ($requiredSettings as $setting) {
-            $value = env($setting);
-            if (empty($value)) {
+            // Through config, not env(): env() is null once config is cached.
+            if (empty(config("mail.environment.{$setting}"))) {
                 Log::info("Mail server not configured: {$setting} is empty");
 
                 return false;

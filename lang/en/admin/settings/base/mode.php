@@ -34,7 +34,7 @@
 
 return [
     'heading' => 'Mode Settings',
-    'description' => 'Switch the admin panel display mode. In Simple Mode, you can customize the visibility level of each menu.',
+    'description' => 'Switch the admin panel display mode. Simple Mode shows only the main menus and automatically sets specialized settings to the recommended values.',
 
     // Mode selection
     'mode_selection' => 'Mode Selection',
@@ -95,7 +95,7 @@ return [
     ],
 
     // Advanced mode info
-    'advanced_info' => 'In Advanced Mode, all menus and settings are displayed. Menu visibility customization is only available in Simple Mode.',
+    'advanced_info' => 'In Advanced Mode, all menus and settings are displayed. Setting values are not changed automatically, so adjust them yourself as needed.',
 
     // Save
     'settings_updated' => 'Mode settings have been updated.',

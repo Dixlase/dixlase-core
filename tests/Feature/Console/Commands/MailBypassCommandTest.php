@@ -21,6 +21,7 @@
 
 namespace Tests\Feature\Console\Commands;
 
+use App\Services\MailBypassService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -40,5 +41,28 @@ class MailBypassCommandTest extends TestCase
         ])
             ->expectsConfirmation(__('admin/command/mail-bypass.confirm_enable'), 'yes')
             ->assertExitCode(0);
+    }
+
+    public function test_a_password_reset_without_an_email_is_refused(): void
+    {
+        foreach (['password_reset', 'all'] as $scope) {
+            $this->artisan('security:mail-bypass', [
+                'action' => 'enable',
+                '--scope' => $scope,
+                '--reason' => 'test',
+            ])
+                ->expectsOutput(__('admin/command/mail-bypass.password_reset_not_supported'))
+                ->assertExitCode(1);
+        }
+
+        $this->assertFalse(MailBypassService::isActive());
+    }
+
+    public function test_the_remaining_time_is_a_whole_number_of_minutes(): void
+    {
+        MailBypassService::enable(30, 'two_fa', 'test');
+        $this->travel(90)->seconds();
+
+        $this->assertSame(29, MailBypassService::getStatus()['remaining_minutes']);
     }
 }

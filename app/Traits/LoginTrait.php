@@ -391,6 +391,7 @@ trait LoginTrait
                     'user_id' => $user->id,
                     'context' => $this->getContext(),
                     'mail_server_tested' => \App\Services\MailServerValidatorService::isMailServerTested(),
+                    'mail_bypass_active' => \App\Services\MailBypassService::shouldSkipTwoFaMail(),
                     'has_usable_recovery_code' => $twoFactor->hasUsableRecoveryCode($user),
                 ]);
             }

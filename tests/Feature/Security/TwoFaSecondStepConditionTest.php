@@ -43,6 +43,7 @@ use App\Models\Member;
 use App\Models\MemberTwoFaRecoveryCode;
 use App\Models\SecuritySetting;
 use App\Models\SiteSetting;
+use App\Services\MailBypassService;
 use App\Services\TwoFa\TwoFaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -215,5 +216,37 @@ class TwoFaSecondStepConditionTest extends TestCase
 
         $this->assertFalse($service->hasUsableRecoveryCode($this->admin));
         $this->assertFalse($service->canChallenge($this->admin));
+    }
+
+    public function test_the_mail_bypass_lets_an_account_without_a_recovery_code_in(): void
+    {
+        $this->setMailTested(true);
+        MailBypassService::enable(30, 'two_fa', 'test');
+
+        $this->attemptLogin();
+
+        $this->assertAuthenticatedAs($this->admin, 'member');
+    }
+
+    public function test_the_mail_bypass_still_asks_for_a_recovery_code(): void
+    {
+        $this->setMailTested(true);
+        $this->giveRecoveryCode();
+        MailBypassService::enable(30, 'two_fa', 'test');
+
+        $this->attemptLogin();
+
+        $this->assertSecondStepAsked();
+    }
+
+    public function test_the_second_step_returns_when_the_mail_bypass_ends(): void
+    {
+        $this->setMailTested(true);
+        MailBypassService::enable(30, 'two_fa', 'test');
+
+        $this->travel(31)->minutes();
+        $this->attemptLogin();
+
+        $this->assertSecondStepAsked();
     }
 }

@@ -170,6 +170,34 @@ class MailTestResetWarningTest extends TestCase
         $this->assertFalse((bool) SiteSetting::getValue('mail_send_tested', false));
     }
 
+    public function test_saving_unchanged_settings_keeps_the_tests(): void
+    {
+        $this->prepareAdminRequest();
+        foreach (['mail_connection_tested', 'mail_send_tested', 'mail_receive_tested'] as $key) {
+            SiteSetting::setValue($key, 1);
+        }
+
+        // What a cached configuration carries; env() does not know these.
+        $settings = [
+            'mail_mailer' => 'smtp',
+            'mail_host' => 'smtp.cached.test',
+            'mail_port' => '1025',
+            'mail_username' => 'cached-user',
+            'mail_password' => 'cached-password',
+            'mail_encryption' => 'tls',
+            'mail_from_address' => 'cached-from@example.org',
+        ];
+        config(['mail.environment' => $settings]);
+
+        $this->actingAs($this->admin, 'member')
+            ->post(route('admin.settings.base.mail.update'), [...$settings, 'system_admin_email' => 'ops@example.org'])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success')
+            ->assertSessionMissing('warning');
+
+        $this->assertTrue((bool) SiteSetting::getValue('mail_send_tested', false));
+    }
+
     private function prepareAdminRequest(): void
     {
         $envPath = base_path('.env');

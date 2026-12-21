@@ -36,8 +36,12 @@
 
 namespace App\Services;
 
+use App\Models\Member;
+use App\Models\SecuritySetting;
 use App\Rules\NotPwnedPassword;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
 
 /**
@@ -106,6 +110,39 @@ class PasswordService
         return Hash::needsRehash($hashedPassword);
     }
 
+    /**
+     * Replace the password of an account that is being taken back
+     *
+     * @param  object  $user  User or member model
+     * @param  string  $newPassword  Plain text password
+     */
+    public static function replacePassword(object $user, string $newPassword): void
+    {
+        $attributes = [
+            'password' => Hash::make($newPassword),
+            'remember_token' => Str::random(60),
+        ];
+
+        // An address change that was never confirmed is dropped: whoever
+        // resets the password proves control of the current address, not of
+        // the pending one.
+        if ($user instanceof Member && $user->getAttribute('pending_email') !== null) {
+            $attributes['pending_email'] = null;
+        }
+
+        $user->forceFill($attributes)->save();
+
+        // A reset is how an account is taken back, so every existing session
+        // ends with it. Rotating remember_token alone left those sessions
+        // signed in.
+        $isMember = $user instanceof Member;
+        $sessionTable = $isMember ? 'members_sessions' : 'users_sessions';
+        $idColumn = $isMember ? 'member_id' : 'user_id';
+        if (DB::getSchemaBuilder()->hasTable($sessionTable)) {
+            DB::table($sessionTable)->where($idColumn, $user->getKey())->delete();
+        }
+    }
+
     // =================================================================
     // Validation related
     // =================================================================
@@ -158,7 +195,7 @@ class PasswordService
 
         // Compromised password check (automatically retrieved from security settings)
         $checkPwned = filter_var(
-            \App\Models\SecuritySetting::get('pwned_password_check_enabled', false),
+            SecuritySetting::get('pwned_password_check_enabled', false),
             FILTER_VALIDATE_BOOLEAN
         );
 
@@ -167,6 +204,22 @@ class PasswordService
         }
 
         return $rules;
+    }
+
+    /**
+     * Build the password rules a member has to meet, from the security settings
+     *
+     * @return array Validation rules array
+     */
+    public static function memberPasswordRules(): array
+    {
+        return self::buildPasswordRules(
+            (int) SecuritySetting::getValue('password_min_length', 8),
+            (bool) SecuritySetting::getValue('password_require_uppercase', true),
+            (bool) SecuritySetting::getValue('password_require_lowercase', true),
+            (bool) SecuritySetting::getValue('password_require_number', true),
+            (bool) SecuritySetting::getValue('password_require_symbol', false),
+        );
     }
 
     /**
