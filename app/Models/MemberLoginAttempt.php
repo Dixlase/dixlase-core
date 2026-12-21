@@ -173,6 +173,27 @@ class MemberLoginAttempt extends Model
     }
 
     /**
+     * Clear the failures recorded under every name an account can sign in with
+     *
+     * A failure is recorded under what was typed, so clearing the e-mail
+     * address alone leaves those made with the account name.
+     *
+     * @return int Number of deleted records
+     */
+    public static function clearFailedAttemptsForAccount(Model $account): int
+    {
+        // getAttributes(), because not every account model has all three.
+        $names = array_filter(array_intersect_key(
+            $account->getAttributes(),
+            array_flip(['email', 'pending_email', 'account_name'])
+        ));
+
+        return static::whereIn('identifier', array_values($names))
+            ->where('successful', false)
+            ->delete();
+    }
+
+    /**
      * Delete old login attempt records (for cleanup)
      */
     public static function cleanupOldAttempts(int $daysOld = 30): int

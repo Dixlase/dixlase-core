@@ -156,6 +156,27 @@ class MemberSecurityAuditTest extends TestCase
         $this->assertSame(1, $row->context['login_attempts']);
     }
 
+    public function test_unlocking_clears_failures_made_with_any_login_name(): void
+    {
+        $this->staff->forceFill(['pending_email' => 'pending@example.test'])->save();
+        foreach ([$this->staff->email, 'pending@example.test', $this->staff->account_name] as $name) {
+            MemberLoginAttempt::recordAttempt($name, '127.0.0.1');
+        }
+        MemberLoginAttempt::recordAttempt($this->staff->account_name, '127.0.0.1', null, true);
+        MemberLoginAttempt::recordAttempt($this->owner->email, '127.0.0.1');
+
+        $this->actingAs($this->owner, 'member')
+            ->post(route('admin.members.unlock-lockout', $this->staff))
+            ->assertRedirect();
+
+        $this->assertSame(3, $this->onlyRow(AuditLog::ACTION_LOCKOUT_RELEASED)->context['login_attempts']);
+        $this->assertSame(
+            [$this->owner->email],
+            MemberLoginAttempt::where('successful', false)->pluck('identifier')->all()
+        );
+        $this->assertSame(1, MemberLoginAttempt::where('successful', true)->count());
+    }
+
     public function test_revoking_another_members_passkeys_is_recorded(): void
     {
         $first = $this->passkey($this->staff, 'phone');

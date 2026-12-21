@@ -22,6 +22,7 @@
 namespace Tests\Unit;
 
 use App\Helpers\LoginLockoutHelper;
+use App\Models\Member;
 use App\Models\MemberLoginAttempt;
 use App\Models\SecuritySetting;
 use App\Services\AdminLoginLockoutService;
@@ -269,5 +270,17 @@ class AdminLoginLockoutServiceTest extends TestCase
 
         // 失敗試行がクリアされることを確認
         $this->assertEquals(0, MemberLoginAttempt::getFailedAttemptsCount($email, 15));
+    }
+
+    public function test_a_successful_login_clears_failures_made_with_the_account_name(): void
+    {
+        $member = Member::factory()->create(['account_name' => 'typo-prone']);
+        MemberLoginAttempt::recordAttempt('typo-prone', '192.168.1.1');
+        MemberLoginAttempt::recordAttempt($member->email, '192.168.1.1');
+        MemberLoginAttempt::recordAttempt('someone-else', '192.168.1.1');
+
+        $this->service->handleSuccessfulLogin($member->email);
+
+        $this->assertSame(['someone-else'], MemberLoginAttempt::where('successful', false)->pluck('identifier')->all());
     }
 }
