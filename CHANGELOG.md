@@ -43,6 +43,43 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.3.7] — 2026-12-21
+
+Version 0.3.7 is named by the maintainer; it collects every change since 0.3.6 (#1304, #1307, #1308,
+#1309, #1311, #1313). It removes the field-type system from the Plugin API. As an exception to the
+policy above, the maintainer ships this removal in a patch release and keeps `dixlase_api` at 0.1, while
+core is in beta: no official extension uses the removed elements.
+
+### Plugin API — Breaking
+
+- The field-type system is removed: `FieldTypeInterface`, `FieldDefinition`, `FieldTypeRegistry`, the
+  field types under `app/Fields`, `<x-form-field>` and `BlockDescriptor::configFields()`.
+  `BlockDescriptor::$configSchema` is a plain array again. **Migration:** an extension that uses field
+  types carries its own classes and views, and reads `$configSchema` as an array. Content events and the
+  `fields` of an API resource stay (#1307)
+
+### Changed
+
+- The security values recommended in simple mode are defined in one place, which the installer, the
+  automatic configuration and the setting defaults all read. On a new install, password reset is on, a
+  member gets 10 recovery codes, and blocklist checking is on for every category (warning only). The mode
+  screen says that simple mode overwrites these values on every save (#1308)
+
+### Fixed
+
+- On a site that runs a release's `vendor/`, the edit screens with unpublished file changes and the
+  screens that show a revision diff no longer answer 500. `sebastian/diff` is now a runtime dependency
+  (#1313)
+- Simple mode shows IP access control and file integrity read-only instead of hiding them, so a
+  restriction set in advanced mode can be seen while it is in force (#1309)
+- The frontend build of a new install no longer prints two warnings, about `__dirname` in
+  `vite.config.js` and the install script of `@parcel/watcher` (#1304)
+
+### Development
+
+- The `superAdmin()` state of `MemberFactory` can be used; it named an enum case that does not exist
+  (#1311)
+
 ## [0.3.6] — 2026-12-20
 
 Version 0.3.6 is named by the maintainer; it collects every change since 0.3.5 (#1280, #1282, #1284,
