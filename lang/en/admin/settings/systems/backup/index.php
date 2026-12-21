@@ -166,6 +166,4 @@ return [
         'target_invalid' => 'The selected backup target is invalid.',
         'retention_invalid' => 'Retention period must be a positive integer between 1 and 3650 days.',
     ],
-
-    'placeholder' => 'This page is under construction. The full UI will be available in an upcoming release.',
 ];

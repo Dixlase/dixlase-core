@@ -56,7 +56,7 @@ class BackupCreateCommand extends Command
     private const FORMAT_JSON = 'json';
 
     protected $signature = 'dls:backup:create
-                            {--targets= : Comma-separated targets (database,media,private,custom,logs). Defaults to all except logs.}
+                            {--targets= : Comma-separated targets (database,media,private,custom,logs,core_source,plugins_all,themes_all). Defaults to database,media,private,custom.}
                             {--retention= : Retention period in days. Leave empty to keep indefinitely.}
                             {--format=text : Output format: text, or json for one machine-readable object on stdout.}
                             {--scheduled : Run as the scheduled backup: use the schedule settings and report a failure to the administrators.}';

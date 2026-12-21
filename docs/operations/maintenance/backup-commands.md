@@ -12,7 +12,7 @@ php artisan dls:backup:create --targets=database,media,private --retention=30
 
 | Option | Meaning |
 | --- | --- |
-| `--targets=` | Comma-separated targets: `database`, `media`, `private`, `custom`, `logs`. Defaults to all except `logs`. |
+| `--targets=` | Comma-separated targets: `database`, `media`, `private`, `custom`, `logs`, `core_source`, `plugins_all`, `themes_all`. Defaults to `database`, `media`, `private` and `custom`. |
 | `--retention=` | Retention period in days. Leave empty to keep the backup indefinitely. |
 | `--format=` | `text` (the default) or `json`. |
 
