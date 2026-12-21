@@ -39,6 +39,7 @@ namespace App\Services\TwoFa;
 use App\Enums\TwoFaMethod;
 use App\Helpers\TwoFaHelper;
 use App\Services\EmailAuthenticationService;
+use App\Services\MailBypassService;
 use App\Services\MailServerValidatorService;
 use Illuminate\Support\Facades\Log;
 
@@ -141,13 +142,18 @@ class TwoFaService
      * holds a recovery code that can be used. The mail state alone does not
      * describe it: a recovery code needs no mail server.
      *
+     * While `security:mail-bypass` is active the e-mailed code counts as
+     * unavailable, whatever the recorded tests say.
+     *
      * @param  mixed  $user  User model
      * @return bool Whether a second step can be completed
      */
     public function canChallenge($user): bool
     {
-        return MailServerValidatorService::isMailServerTested()
-            || $this->hasUsableRecoveryCode($user);
+        $canSendCode = MailServerValidatorService::isMailServerTested()
+            && ! MailBypassService::shouldSkipTwoFaMail();
+
+        return $canSendCode || $this->hasUsableRecoveryCode($user);
     }
 
     /**

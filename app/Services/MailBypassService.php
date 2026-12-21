@@ -42,15 +42,18 @@ use Illuminate\Support\Facades\Log;
  *
  * Mail sending emergency bypass service (break glass)
  *
- * Temporarily bypass mail-dependent features when SMTP server fails
+ * Temporarily treats the e-mailed two-factor code as unavailable when the SMTP
+ * server fails. TwoFaService::canChallenge() reads it: an account with a usable
+ * recovery code is asked for it, an account without one signs in with the
+ * password alone.
  *
- * Target features:
- * - 2FA (skip email authentication)
- * - Password reset (skip email sending and allow direct reset)
+ * Resetting a password without an e-mail is deliberately not offered here. The
+ * reset screen is public, so skipping the e-mail would let anyone take over an
+ * account; `security:reset-password` does it from the command line instead.
  *
  * Features:
  * - Time-limited (max 120 minutes)
- * - Specifiable scope (two_fa, password_reset, all)
+ * - Scope: two_fa
  * - Always recorded in audit log
  * - Automatic expiration
  */
@@ -154,14 +157,6 @@ class MailBypassService
     }
 
     /**
-     * Check if password reset email should be skipped
-     */
-    public static function shouldSkipPasswordResetMail(): bool
-    {
-        return self::isActive('password_reset');
-    }
-
-    /**
      * Get bypass status
      */
     public static function getStatus(): array
@@ -181,7 +176,7 @@ class MailBypassService
         }
 
         $expiresAt = \Carbon\Carbon::parse($data['expires_at']);
-        $remainingMinutes = max(0, now()->diffInMinutes($expiresAt, false));
+        $remainingMinutes = (int) ceil(max(0, now()->diffInMinutes($expiresAt, false)));
 
         return [
             'active' => true,
