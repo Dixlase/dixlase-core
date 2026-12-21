@@ -40,8 +40,8 @@ use Illuminate\Console\Command;
 /**
  * Emergency mail sending bypass command (break glass)
  *
- * When SMTP server fails, bypass mail-dependent features (Two-FA, password reset, etc.)
- * Emergency recovery feature to temporarily bypass
+ * When the SMTP server fails, temporarily treats the e-mailed two-factor code as
+ * unavailable. See MailBypassService for what that changes at login.
  */
 class MailBypassCommand extends Command
 {
@@ -53,7 +53,7 @@ class MailBypassCommand extends Command
     protected $signature = 'security:mail-bypass
                             {action=status : Action to perform (enable, disable, status)}
                             {--minutes=30 : Duration in minutes (max 120)}
-                            {--scope=two_fa : Scope of bypass (two_fa, password_reset, all)}
+                            {--scope=two_fa : Scope of bypass (two_fa)}
                             {--reason= : Reason for enabling bypass (required)}';
 
     /**
@@ -87,8 +87,15 @@ class MailBypassCommand extends Command
         $scope = $this->option('scope');
         $reason = $this->option('reason');
 
-        // Validate scope
-        if (! in_array($scope, ['two_fa', 'password_reset', 'all'])) {
+        // Validate scope. A password reset without an e-mail is not offered:
+        // the reset screen is public.
+        if (in_array($scope, ['password_reset', 'all'], true)) {
+            $this->error(__('admin/command/mail-bypass.password_reset_not_supported'));
+
+            return self::FAILURE;
+        }
+
+        if ($scope !== 'two_fa') {
             $this->error(__('admin/command/mail-bypass.invalid_scope', ['scope' => $scope]));
 
             return self::FAILURE;
@@ -208,12 +215,7 @@ class MailBypassCommand extends Command
             $this->newLine();
             $this->warn(__('admin/command/mail-bypass.affected_features'));
 
-            if ($status['scope'] === 'all' || $status['scope'] === 'two_fa') {
-                $this->line('  - '.__('admin/command/mail-bypass.feature_two_fa'));
-            }
-            if ($status['scope'] === 'all' || $status['scope'] === 'password_reset') {
-                $this->line('  - '.__('admin/command/mail-bypass.feature_password_reset'));
-            }
+            $this->line('  - '.__('admin/command/mail-bypass.feature_two_fa'));
         } else {
             $this->info(__('admin/command/mail-bypass.status_inactive'));
         }

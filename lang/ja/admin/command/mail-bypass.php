@@ -33,16 +33,17 @@
  */
 
 return [
-    'invalid_scope' => '無効なスコープ: :scope（two_fa, password_reset, all を指定してください）',
+    'invalid_scope' => '無効なスコープ: :scope（two_fa を指定してください）',
+    'password_reset_not_supported' => 'メールなしでのパスワード再設定は、Web からはできません。代わりに、サーバーで「php artisan security:reset-password」を実行してください。',
     'reason_prompt' => 'バイパスを有効にする理由を入力してください',
     'reason_required' => '理由の入力は必須です。',
-    'warning' => '⚠️ 警告: メールバイパスはセキュリティリスクを伴います。',
+    'warning' => '⚠️ 警告: バイパスが有効な間、使えるリカバリーコードがないメンバーは、パスワードだけでログインできます。',
     'confirm_details' => '設定内容: :minutes 分間、スコープ: :scope、理由: :reason',
     'confirm_enable' => 'メールバイパスを有効にしますか？',
     'cancelled' => '操作がキャンセルされました。',
     'enabled' => '✅ メールバイパスが有効になりました（:minutes 分間、:expires_at まで）',
     'enable_failed' => 'メールバイパスの有効化に失敗しました。',
-    'security_notice' => '⚠️ メール依存機能が一時的に無効化されています。復旧後は必ず無効化してください。',
+    'security_notice' => '⚠️ バイパスが有効な間、2段階認証のコードはメールで送られません。メールが復旧したら、すぐに無効化してください。',
     'not_active' => 'メールバイパスは現在アクティブではありません。',
     'disabled' => '✅ メールバイパスが無効になりました。',
     'status_title' => '【メールバイパス状態】',
@@ -58,7 +59,6 @@ return [
     'enabled_at' => '有効化日時',
     'affected_features' => '影響を受ける機能:',
     'feature_two_fa' => '多要素認証（メール認証）',
-    'feature_password_reset' => 'パスワードリセット',
     'invalid_action' => '無効なアクション: :action',
     'valid_actions' => '有効なアクション:',
     'action_enable' => 'バイパスを有効化',
