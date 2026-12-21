@@ -129,6 +129,35 @@ class BackupSigningAdminTest extends TestCase
             ->assertDontSee('name="allow_unverified_signature"', false);
     }
 
+    /** #1320: the column used to read "Unchecked" for every backup */
+    public function test_the_list_shows_the_signature_state_of_each_backup(): void
+    {
+        $unsigned = $this->unsignedBackupUnderKey();
+
+        $this->get(route('admin.settings.systems.backup.index'))
+            ->assertOk()
+            ->assertSee(__('admin/settings/systems/backup/index.signature_labels.unsigned'))
+            ->assertDontSee(__('admin/settings/systems/backup/index.signature_labels.valid'));
+
+        $unsigned->delete();
+        app(CoreBackupService::class)->backup([BackupServiceInterface::TARGET_CUSTOM]);
+
+        $this->get(route('admin.settings.systems.backup.index'))
+            ->assertOk()
+            ->assertSee(__('admin/settings/systems/backup/index.signature_labels.valid'))
+            ->assertDontSee(__('admin/settings/systems/backup/index.signature_labels.unsigned'));
+    }
+
+    public function test_the_list_command_shows_the_signature_state(): void
+    {
+        $this->unsignedBackupUnderKey();
+
+        $this->artisan('dls:backup:list')
+            ->expectsOutputToContain('unsigned')
+            ->doesntExpectOutputToContain('unchecked')
+            ->assertSuccessful();
+    }
+
     public function test_the_detail_screen_shows_the_signature_state(): void
     {
         $backup = $this->unsignedBackupUnderKey();

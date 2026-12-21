@@ -53,7 +53,7 @@ return [
         'targets' => '対象',
         'size' => 'サイズ',
         'status' => 'ステータス',
-        'verification' => '検証',
+        'signature' => '署名',
         'hash' => 'ハッシュ',
         'actions' => '操作',
         'path' => '保存先パス',
@@ -97,11 +97,13 @@ return [
         'deleted' => '削除済み',
     ],
 
-    // 検証ステータス
-    'verifications' => [
-        'unchecked' => '未検証',
-        'valid' => '有効',
-        'invalid' => '無効',
+    // Short labels of the signature states, for the list (#1320)
+    'signature_labels' => [
+        'valid' => '署名あり',
+        'unsigned' => '署名なし',
+        'invalid' => '不一致',
+        'key_unavailable' => '鍵なし',
+        'not_checked' => '未確認',
     ],
 
     // アクションボタン
