@@ -216,6 +216,41 @@ class PasskeyCeremonyTest extends TestCase
         $this->register($member, $authenticator, 'Again');
     }
 
+    public function test_the_registration_options_name_the_relying_party(): void
+    {
+        // Browsers refuse navigator.credentials.create() without rp.name.
+        $options = app(TwoFaPasskeyService::class)->generateRegistrationChallenge($this->member());
+
+        $this->assertNotEmpty($options['rp']['name'] ?? null);
+    }
+
+    public function test_a_passkey_that_returns_its_user_handle_can_sign_in(): void
+    {
+        $member = $this->member();
+        $authenticator = $this->authenticator();
+        $this->register($member, $authenticator, 'Key');
+
+        $this->assertTrue($this->login($member, $authenticator, 1, userHandle: $member->getPasskeyUserHandle()));
+        $this->assertFalse($this->login($member, $authenticator, 2, userHandle: 'someone-else'));
+    }
+
+    public function test_a_passkey_registered_with_a_binary_user_handle_can_still_sign_in(): void
+    {
+        // laravel/passkeys 0.2 issued the handle as raw bytes, 0.3 issues it hex
+        // encoded. A discoverable passkey keeps returning the one it was created with.
+        $member = $this->member();
+        $authenticator = $this->authenticator();
+        $passkey = $this->register($member, $authenticator, 'Old key');
+
+        $oldHandle = hex2bin($member->getPasskeyUserHandle());
+        $credential = $passkey->credential;
+        $this->assertSame($this->b64url($member->getPasskeyUserHandle()), $credential['userHandle']);
+        $credential['userHandle'] = $this->b64url($oldHandle);
+        $passkey->forceFill(['credential' => $credential])->save();
+
+        $this->assertTrue($this->login($member, $authenticator, 1, userHandle: $oldHandle));
+    }
+
     // ------------------------------------------------------------------
     // Software authenticator
     // ------------------------------------------------------------------
@@ -296,15 +331,15 @@ class PasskeyCeremonyTest extends TestCase
         ], $name);
     }
 
-    private function login(Member $member, array $authenticator, int $counter, bool $tamper = false, string $origin = self::ORIGIN): bool
+    private function login(Member $member, array $authenticator, int $counter, bool $tamper = false, string $origin = self::ORIGIN, ?string $userHandle = null): bool
     {
         $service = app(TwoFaPasskeyService::class);
         $challenge = $service->generateLoginChallenge($member)['publicKey']['challenge'];
 
-        return $service->verifyLoginChallenge($member, $this->assertion($authenticator, $challenge, $counter, $tamper, $origin));
+        return $service->verifyLoginChallenge($member, $this->assertion($authenticator, $challenge, $counter, $tamper, $origin, $userHandle));
     }
 
-    private function assertion(array $authenticator, string $challenge, int $counter, bool $tamper = false, string $origin = self::ORIGIN): array
+    private function assertion(array $authenticator, string $challenge, int $counter, bool $tamper = false, string $origin = self::ORIGIN, ?string $userHandle = null): array
     {
         $clientData = json_encode([
             'type' => 'webauthn.get',
@@ -329,6 +364,7 @@ class PasskeyCeremonyTest extends TestCase
                 'clientDataJSON' => $this->b64url($clientData),
                 'authenticatorData' => $this->b64url($authData),
                 'signature' => $this->b64url($signature),
+                ...($userHandle !== null ? ['userHandle' => $this->b64url($userHandle)] : []),
             ],
         ];
     }
