@@ -103,8 +103,13 @@ class AdminLoginLockoutService
         $behaviorService = app(\App\Services\LoginBehaviorService::class);
         $behaviorService->recordLoginAttempt($identifier, $request, true);
 
-        // Clear failed attempt records
+        // Clear failed attempt records, whichever name they were made with
         LoginLockoutHelper::clearFailedAttempts($identifier);
+
+        $member = \App\Models\Member::where('email', $identifier)->first();
+        if ($member !== null) {
+            \App\Models\MemberLoginAttempt::clearFailedAttemptsForAccount($member);
+        }
     }
 
     /**
