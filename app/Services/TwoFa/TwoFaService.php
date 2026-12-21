@@ -364,14 +364,6 @@ class TwoFaService
             ];
         }
 
-        // Check attempt limit
-        if ($this->attemptService->hasReachedMaxAttempts($user)) {
-            return [
-                'locked_out' => true,
-                'remaining_minutes' => $this->attemptService->getRemainingLockoutTime($user),
-            ];
-        }
-
         return [
             'locked_out' => false,
             'remaining_attempts' => $this->attemptService->getRemainingAttempts($user),

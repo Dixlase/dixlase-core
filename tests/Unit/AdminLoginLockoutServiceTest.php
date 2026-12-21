@@ -132,6 +132,74 @@ class AdminLoginLockoutServiceTest extends TestCase
         $this->assertFalse($this->service->isIpLockedOut($ip));
     }
 
+    private function recordFailures(string $identifier, string $ip, int $times): void
+    {
+        for ($i = 0; $i < $times; $i++) {
+            MemberLoginAttempt::recordAttempt($identifier, $ip, null, false);
+        }
+    }
+
+    public function test_the_lockout_lasts_for_the_duration_and_not_for_the_time_window(): void
+    {
+        $this->freezeTime();
+        $this->recordFailures('test@example.com', '192.168.1.1', 5);
+
+        $this->travel(29)->minutes();
+        $this->assertTrue($this->service->isLockedOut('test@example.com'));
+        $this->assertSame(1, $this->service->getLockoutRemainingMinutes('test@example.com'));
+
+        $this->travel(1)->minutes();
+        $this->assertFalse($this->service->isLockedOut('test@example.com'));
+        $this->assertSame(0, $this->service->getLockoutRemainingMinutes('test@example.com'));
+    }
+
+    public function test_a_lockout_shorter_than_the_time_window_ends_with_its_duration(): void
+    {
+        SecuritySetting::setValue('login_attempt_lockout_duration', 5);
+        $this->freezeTime();
+        $this->recordFailures('test@example.com', '192.168.1.1', 5);
+
+        $this->travel(5)->minutes();
+
+        $this->assertFalse($this->service->isLockedOut('test@example.com'));
+    }
+
+    public function test_failures_spread_wider_than_the_time_window_do_not_lock_out(): void
+    {
+        $this->freezeTime();
+        $this->recordFailures('test@example.com', '192.168.1.1', 3);
+        $this->travel(16)->minutes();
+        $this->recordFailures('test@example.com', '192.168.1.1', 4);
+
+        $this->assertFalse($this->service->isLockedOut('test@example.com'));
+    }
+
+    public function test_the_ip_lockout_lasts_for_the_duration(): void
+    {
+        SecuritySetting::setValue('login_attempt_max_attempts_ip', 3);
+        $this->freezeTime();
+        foreach (['a', 'b', 'c'] as $name) {
+            $this->recordFailures("{$name}@example.com", '192.168.1.1', 1);
+        }
+
+        $this->travel(29)->minutes();
+        $this->assertTrue($this->service->isIpLockedOut('192.168.1.1'));
+        $this->assertFalse($this->service->isIpLockedOut('192.168.1.2'));
+
+        $this->travel(1)->minutes();
+        $this->assertFalse($this->service->isIpLockedOut('192.168.1.1'));
+    }
+
+    public function test_an_ip_limit_that_is_not_stored_is_twice_the_account_limit(): void
+    {
+        $settings = [...LoginLockoutHelper::getLockoutSettings(), 'max_attempts_ip' => 0];
+
+        $this->assertFalse(LoginLockoutHelper::isIpAddressLockedOut('192.168.1.1', $settings));
+
+        $this->recordFailures('test@example.com', '192.168.1.1', 10);
+        $this->assertTrue(LoginLockoutHelper::isIpAddressLockedOut('192.168.1.1', $settings));
+    }
+
     public function test_lockout_remaining_minutes_calculation()
     {
         $email = 'test@example.com';

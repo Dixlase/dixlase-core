@@ -130,6 +130,50 @@ class MemberLoginAttempt extends Model
     }
 
     /**
+     * Get the time the lockout of an identifier ends, or null when not locked out
+     */
+    public static function getLockedUntil(string $identifier, int $maxAttempts, int $timeWindowMinutes, int $lockoutMinutes): ?Carbon
+    {
+        return self::lockedUntil('identifier', $identifier, $maxAttempts, $timeWindowMinutes, $lockoutMinutes);
+    }
+
+    /**
+     * Get the time the lockout of an IP address ends, or null when not locked out
+     */
+    public static function getIpLockedUntil(string $ipAddress, int $maxAttempts, int $timeWindowMinutes, int $lockoutMinutes): ?Carbon
+    {
+        return self::lockedUntil('ip_address', $ipAddress, $maxAttempts, $timeWindowMinutes, $lockoutMinutes);
+    }
+
+    /**
+     * The time window decides whether the limit was reached; the lockout
+     * duration, counted from the last failure, decides how long it holds. The
+     * window is therefore measured back from the last failure, not from now:
+     * measured from now, a lockout longer than the window would end with it.
+     */
+    private static function lockedUntil(string $column, string $value, int $maxAttempts, int $timeWindowMinutes, int $lockoutMinutes): ?Carbon
+    {
+        $failures = static::where($column, $value)->where('successful', false);
+
+        $lastFailure = (clone $failures)->max('attempted_at');
+        if ($lastFailure === null) {
+            return null;
+        }
+
+        $last = Carbon::parse($lastFailure);
+        $lockedUntil = $last->copy()->addMinutes($lockoutMinutes);
+        if (Carbon::now()->greaterThanOrEqualTo($lockedUntil)) {
+            return null;
+        }
+
+        $count = (clone $failures)
+            ->whereBetween('attempted_at', [$last->copy()->subMinutes($timeWindowMinutes), $last])
+            ->count();
+
+        return $count >= $maxAttempts ? $lockedUntil : null;
+    }
+
+    /**
      * Get the last failed attempt time
      */
     public static function getLastFailedAttempt(string $identifier): ?Carbon

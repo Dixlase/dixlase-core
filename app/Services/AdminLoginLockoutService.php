@@ -37,7 +37,6 @@
 namespace App\Services;
 
 use App\Helpers\LoginLockoutHelper;
-use App\Models\SecuritySetting;
 use Illuminate\Http\Request;
 
 class AdminLoginLockoutService
@@ -68,12 +67,7 @@ class AdminLoginLockoutService
             return false;
         }
 
-        $failedAttempts = \App\Models\MemberLoginAttempt::getFailedAttemptsCount(
-            $identifier,
-            $settings['time_window']
-        );
-
-        return $failedAttempts >= $settings['max_attempts'];
+        return LoginLockoutHelper::isIdentifierLockedOut($identifier, $settings);
     }
 
     /**
@@ -86,15 +80,7 @@ class AdminLoginLockoutService
             return false;
         }
 
-        $failedAttempts = \App\Models\MemberLoginAttempt::getFailedAttemptsCountByIp(
-            $ipAddress,
-            $settings['time_window']
-        );
-
-        // Get maximum attempts for IP (from security settings)
-        $maxAttemptsForIp = SecuritySetting::get('login_attempt_max_attempts_ip', $settings['max_attempts'] * 2);
-
-        return $failedAttempts >= $maxAttemptsForIp;
+        return LoginLockoutHelper::isIpAddressLockedOut($ipAddress, $settings);
     }
 
     /**
