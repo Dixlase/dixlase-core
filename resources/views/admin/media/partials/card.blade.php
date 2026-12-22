@@ -84,6 +84,22 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             <x-ui-datetime :value="$file->created_at" format="Y/m/d" class="media-card__date" />
         </div>
 
+        @if($file->tags->isNotEmpty())
+            <ul class="media-card__tags" aria-label="{{ __('admin/media/tags.label') }}">
+                @foreach($file->tags as $tag)
+                    <li>
+                        <a href="{{ route('admin.media.index', ['tag' => $tag->id]) }}"
+                           class="media-card__tag"
+                           title="{{ __('admin/media/tags.list.show_files', ['name' => $tag->name]) }}"
+                           aria-label="{{ __('admin/media/tags.list.show_files', ['name' => $tag->name]) }}">
+                            <i class="fas fa-tag" aria-hidden="true"></i>
+                            <span>{{ $tag->name }}</span>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+
         <div class="media-card__actions">
             <button type="button" 
                     class="action-btn action-btn--copy"
