@@ -34,8 +34,19 @@ Alpine.data('mediaSettings', (zipEnabled = true, allowed = '') => {
     });
 
     return {
-        showZipSettings: Boolean(zipEnabled),
+        // Kept as '1' / '0', the form the shared toggle writes.
+        showZipSettings: zipEnabled ? '1' : '0',
         riskyTypes,
+
+        zipSettingsOpen() {
+            return this.showZipSettings === '1';
+        },
+
+        // While the check is off, the values stay visible but greyed out;
+        // the inputs are read-only rather than disabled so they still submit.
+        zipSettingsClass() {
+            return this.zipSettingsOpen() ? '' : 'opacity-50 cursor-not-allowed';
+        },
 
         get hasRiskyTypes() {
             return RISKY_TYPES.some((ext) => this.riskyTypes[ext]);
