@@ -140,23 +140,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
     @if($isSimpleMode)
     <!-- 管理画面URL表示セクション（簡単モード：読み取り専用） -->
-    <section aria-labelledby="admin-url-heading" x-data="{
-        fullUrl: '{{ $protocol }}{{ $hostAndPort }}/{{ $adminUrl }}',
-        copied: false,
-        copyUrl() {
-            navigator.clipboard.writeText(this.fullUrl);
-            this.copied = true;
-            setTimeout(() => { this.copied = false; }, 2000);
-        }
-    }">
+    <section aria-labelledby="admin-url-heading" x-data="installAdminUrl('', '', '', '{{ $protocol }}{{ $hostAndPort }}/{{ $adminUrl }}')">
         <h2 id="admin-url-heading" class="sr-only">{{ __('install/step2.admin_url_configuration') }}</h2>
 
         <div>
             <x-form-label :text="__('install/step2.admin_url')" />
             <div class="flex items-center">
-                <span class="p-2 bg-gray-200 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 text-sm" x-text="fullUrl"></span>
+                <span class="p-2 bg-gray-200 dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-700 dark:text-gray-300 text-sm" x-text="fullUrl()"></span>
                 <button type="button" @click="copyUrl()" class="ml-2 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition">
-                    <i class="far" :class="copied ? 'fa-check-circle text-green-500 dark:text-green-400' : 'fa-copy'"></i>
+                    <i class="far" :class="copyIconClass()"></i>
                 </button>
             </div>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">{{ __('install/step2.admin_url_auto_generated') }}</p>
@@ -178,24 +170,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             $prefixOptions = array_combine($adminUrlPrefixes, $adminUrlPrefixes);
         @endphp
 
-        <div x-data="{
-            prefix: '{{ $currentPrefix }}',
-            suffix: '{{ $currentSuffix }}',
-            baseUrl: '{{ $protocol }}{{ $hostAndPort }}',
-            get fullUrl() { return this.baseUrl + '/' + this.prefix + '-' + this.suffix; },
-            copied: false,
-            copyUrl() {
-                navigator.clipboard.writeText(this.fullUrl);
-                this.copied = true;
-                setTimeout(() => { this.copied = false; }, 2000);
-            }
-        }">
+        <div x-data="installAdminUrl('{{ $protocol }}{{ $hostAndPort }}', '{{ $currentPrefix }}', '{{ $currentSuffix }}')">
             <x-form-label for="admin_url_suffix" :text="__('install/step2.admin_url')" :required="true" />
             <div class="flex items-center">
                 <span id="admin_base_url" class="p-2 bg-gray-200 dark:bg-gray-700 border border-r-0 border-gray-300 dark:border-gray-600 rounded-l-lg text-gray-700 dark:text-gray-300 text-sm whitespace-nowrap">{{ $protocol }}{{ $hostAndPort }}/</span>
                 <select id="admin_url_prefix" name="admin_url_prefix"
                     x-init="prefix = $el.value"
-                    @change="prefix = $event.target.value"
+                    @change="pickPrefix($event)"
                     class="p-2 bg-gray-50 dark:bg-gray-800 border border-l-0 border-r-0 border-gray-300 dark:border-gray-500 text-sm dark:text-white focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
                     @foreach($prefixOptions as $val => $label)
                         <option value="{{ $val }}" {{ $currentPrefix === $val ? 'selected' : '' }}>{{ $label }}</option>
@@ -213,9 +194,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 />
             </div>
             <p class="text-sm text-gray-500 dark:text-gray-400 mt-2">
-                URL: <span x-text="fullUrl"></span>
+                URL: <span x-text="fullUrl()"></span>
                 <button type="button" @click="copyUrl()" class="ml-1 text-gray-400 dark:text-gray-500 hover:text-gray-600 dark:hover:text-gray-300 transition">
-                    <i class="far" :class="copied ? 'fa-check-circle text-green-500 dark:text-green-400' : 'fa-copy'"></i>
+                    <i class="far" :class="copyIconClass()"></i>
                 </button>
             </p>
             <x-form-error field="admin_url_prefix" />
