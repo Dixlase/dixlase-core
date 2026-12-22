@@ -12,7 +12,7 @@ php artisan dls:backup:create --targets=database,media,private --retention=30
 
 | オプション | 意味 |
 | --- | --- |
-| `--targets=` | 対象をカンマ区切りで指定します: `database`、`media`、`private`、`custom`、`logs`。省略すると `logs` 以外のすべてです。 |
+| `--targets=` | 対象をカンマ区切りで指定します: `database`、`media`、`private`、`custom`、`logs`、`core_source`、`plugins_all`、`themes_all`。省略すると `database`、`media`、`private`、`custom` の4つです。 |
 | `--retention=` | 保持日数です。空にすると無期限に残します。 |
 | `--format=` | `text`(既定)または `json` です。 |
 

@@ -160,7 +160,9 @@ class AdminBaseMailController extends AdminLoggedInController
                 // Check if mail settings have changed
                 $mailSettingsChanged = false;
                 foreach (array_keys($envData) as $key) {
-                    $currentValue = env(strtoupper($key));
+                    // Through config, not env(): env() is null once config is
+                    // cached, and every save would look like a change.
+                    $currentValue = config("mail.environment.{$key}");
                     $currentValue = $currentValue === null ? '' : (string) $currentValue;
                     $newValue = $envData[$key] === null ? '' : (string) $envData[$key];
                     if ($currentValue !== $newValue) {

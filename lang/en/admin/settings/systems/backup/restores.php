@@ -66,6 +66,4 @@ return [
         'rollback_code_started' => 'Undoing this restore replaces the site\'s code, so it runs in the background and the site is in maintenance until it finishes. The page will return automatically.',
         'rollback_unavailable' => 'This restore cannot be rolled back.',
     ],
-
-    'placeholder' => 'This page is under construction. The full UI will be available in an upcoming release.',
 ];

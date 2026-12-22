@@ -287,12 +287,15 @@ What an administrator can take away, and how fast it takes effect:
 | End one session | Member Management → *Active sessions*, or a member's edit page | Deletes that session and clears the member's remember-me token, so the device cannot sign straight back in. The member's other sessions stay signed in, but their remember-me cookies stop working |
 | Force logout of a member | A member's edit page | Deletes every session of that member and clears their remember-me token |
 | Force logout of all members | Member Management | The same for every member at or below your role, except yourself |
+| Change a password | Your own profile, or a member's edit page | Deletes every other session of that member and clears their remember-me token. When you change your own password, the session you are using goes on under a new session ID, so a copy of its cookie stops working too |
 | Send a verification email | A member's edit page | Marks the member's address unconfirmed and deletes every session of that member. Their remember-me token is kept, but the admin panel stays closed to them until they confirm the address again |
 | Delete one API key / all API keys | Global Settings → System → API Management | Deletes the key rows of this site. Network keys (shared by several sites, created with `dls:api:create-network-key`) are not touched; there is no screen or command to delete them yet |
 
 **It takes effect on the next request, on every instance.** Admin sessions are stored in the database on an installed site (the session driver is set per request, whatever `SESSION_DRIVER` says), and API keys are looked up in the database on every request. Neither goes through a cache, so there is no grace period: any instance that shares the database refuses a revoked session or key at once. A browser that is mid-request finishes that request.
 
-Each action writes an audit row: `session_destroyed`, `forced_logout`, `email_verification_reset`, `api_key_revoked` or `api_keys_revoked_all`. Rows name sessions by a keyed hash and keys by id and name — never by the session id or key material.
+Each action writes an audit row: `session_destroyed`, `forced_logout`, `email_verification_reset`, `api_key_revoked` or `api_keys_revoked_all`. Rows name sessions by a keyed hash and keys by id and name — never by the session id or key material. A password change writes one `session_destroyed` row with the number of sessions it ended, when there were any.
+
+**A changed email address is reported to the previous one.** The notice says when and from which IP address the change was made, and what to do if it was not you. It is sent whether the change waits for the new address to be confirmed or applies at once, and from a member's edit page as well as from the profile. It is sent even where the mail server has not been tested, so it can only arrive if that server works; a failure to send is logged and does not stop the change.
 
 ## Re-authentication for sensitive operations
 

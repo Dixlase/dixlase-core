@@ -38,6 +38,7 @@ use App\Enums\Locale;
 use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Http\Requests\Admin\Profile\ProfileBasicUpdateRequest;
 use App\Services\MailServerValidatorService;
+use App\Services\Member\MemberEmailChangeNotifier;
 use Illuminate\Support\Facades\Auth;
 
 class AdminProfileBasicController extends AdminLoggedInController
@@ -105,6 +106,10 @@ class AdminProfileBasicController extends AdminLoggedInController
         }
 
         $member->update($updateData);
+
+        if ($emailChanged) {
+            MemberEmailChangeNotifier::notify($member, (string) $before['email'], pending: $isMailServerTested);
+        }
 
         // Send verification email when email address is changed
         if ($emailChanged && $isMailServerTested) {

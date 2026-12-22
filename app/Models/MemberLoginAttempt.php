@@ -130,6 +130,50 @@ class MemberLoginAttempt extends Model
     }
 
     /**
+     * Get the time the lockout of an identifier ends, or null when not locked out
+     */
+    public static function getLockedUntil(string $identifier, int $maxAttempts, int $timeWindowMinutes, int $lockoutMinutes): ?Carbon
+    {
+        return self::lockedUntil('identifier', $identifier, $maxAttempts, $timeWindowMinutes, $lockoutMinutes);
+    }
+
+    /**
+     * Get the time the lockout of an IP address ends, or null when not locked out
+     */
+    public static function getIpLockedUntil(string $ipAddress, int $maxAttempts, int $timeWindowMinutes, int $lockoutMinutes): ?Carbon
+    {
+        return self::lockedUntil('ip_address', $ipAddress, $maxAttempts, $timeWindowMinutes, $lockoutMinutes);
+    }
+
+    /**
+     * The time window decides whether the limit was reached; the lockout
+     * duration, counted from the last failure, decides how long it holds. The
+     * window is therefore measured back from the last failure, not from now:
+     * measured from now, a lockout longer than the window would end with it.
+     */
+    private static function lockedUntil(string $column, string $value, int $maxAttempts, int $timeWindowMinutes, int $lockoutMinutes): ?Carbon
+    {
+        $failures = static::where($column, $value)->where('successful', false);
+
+        $lastFailure = (clone $failures)->max('attempted_at');
+        if ($lastFailure === null) {
+            return null;
+        }
+
+        $last = Carbon::parse($lastFailure);
+        $lockedUntil = $last->copy()->addMinutes($lockoutMinutes);
+        if (Carbon::now()->greaterThanOrEqualTo($lockedUntil)) {
+            return null;
+        }
+
+        $count = (clone $failures)
+            ->whereBetween('attempted_at', [$last->copy()->subMinutes($timeWindowMinutes), $last])
+            ->count();
+
+        return $count >= $maxAttempts ? $lockedUntil : null;
+    }
+
+    /**
      * Get the last failed attempt time
      */
     public static function getLastFailedAttempt(string $identifier): ?Carbon
@@ -168,6 +212,27 @@ class MemberLoginAttempt extends Model
     public static function clearFailedAttempts(string $identifier): void
     {
         static::where('identifier', $identifier)
+            ->where('successful', false)
+            ->delete();
+    }
+
+    /**
+     * Clear the failures recorded under every name an account can sign in with
+     *
+     * A failure is recorded under what was typed, so clearing the e-mail
+     * address alone leaves those made with the account name.
+     *
+     * @return int Number of deleted records
+     */
+    public static function clearFailedAttemptsForAccount(Model $account): int
+    {
+        // getAttributes(), because not every account model has all three.
+        $names = array_filter(array_intersect_key(
+            $account->getAttributes(),
+            array_flip(['email', 'pending_email', 'account_name'])
+        ));
+
+        return static::whereIn('identifier', array_values($names))
             ->where('successful', false)
             ->delete();
     }

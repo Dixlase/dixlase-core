@@ -64,6 +64,19 @@ return [
         ],
     ],
 
+    'email-change-notice' => [
+        'subject' => 'Your email address is being changed',
+        'greeting' => 'Hello :name!',
+        'message_pending' => 'A change of the email address of your admin account was requested. It takes effect once the new address is confirmed; until then this address stays in use.',
+        'message_applied' => 'The email address of your admin account was changed. This address is no longer used for the account.',
+        'datetime' => 'Date/Time:',
+        'ip_address' => 'IP Address:',
+        'expected' => 'If you did this, no action is required.',
+        'unexpected_pending' => 'If this was not you, someone else is using your account. Reset your password now with "Forgot your password?" on the login screen: that cancels the change and ends every session. Then tell your site administrator.',
+        'unexpected_applied' => 'If this was not you, someone else may be using your account. Contact your site administrator right away: password reset emails no longer reach this address.',
+        'regards' => 'Regards,',
+    ],
+
     'verify-email' => [
         'member' => [
             'subject' => 'Verify Email Address',

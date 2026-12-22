@@ -33,16 +33,17 @@
  */
 
 return [
-    'invalid_scope' => 'Invalid scope: :scope (use two_fa, password_reset, or all)',
+    'invalid_scope' => 'Invalid scope: :scope (use two_fa)',
+    'password_reset_not_supported' => 'Resetting a password without an e-mail is not available from the web. Use "php artisan security:reset-password" on the server instead.',
     'reason_prompt' => 'Enter the reason for enabling bypass',
     'reason_required' => 'Reason is required.',
-    'warning' => '⚠️ Warning: Mail bypass poses a security risk.',
+    'warning' => '⚠️ Warning: While the bypass is active, members without a usable recovery code can sign in with the password alone.',
     'confirm_details' => 'Settings: :minutes minutes, scope: :scope, reason: :reason',
     'confirm_enable' => 'Enable mail bypass?',
     'cancelled' => 'Operation cancelled.',
     'enabled' => '✅ Mail bypass enabled (:minutes minutes, until :expires_at)',
     'enable_failed' => 'Failed to enable mail bypass.',
-    'security_notice' => '⚠️ Mail-dependent features are temporarily disabled. Make sure to disable after recovery.',
+    'security_notice' => '⚠️ Two-factor codes are not sent by e-mail while the bypass is active. Disable it as soon as mail works again.',
     'not_active' => 'Mail bypass is not currently active.',
     'disabled' => '✅ Mail bypass has been disabled.',
     'status_title' => '【Mail Bypass Status】',
@@ -58,7 +59,6 @@ return [
     'enabled_at' => 'Enabled at',
     'affected_features' => 'Affected features:',
     'feature_two_fa' => 'Two-factor authentication (email)',
-    'feature_password_reset' => 'Password reset',
     'invalid_action' => 'Invalid action: :action',
     'valid_actions' => 'Valid actions:',
     'action_enable' => 'Enable bypass',

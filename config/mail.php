@@ -145,4 +145,27 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Mail Settings As Written In The Environment
+    |--------------------------------------------------------------------------
+    |
+    | The values above fall back to defaults, so they cannot tell whether a
+    | setting was given at all. These are the same settings without defaults,
+    | for the code that asks "is mail configured?" or "did it change?". They
+    | are read here because env() returns null at run time once the
+    | configuration is cached.
+    |
+    */
+
+    'environment' => [
+        'mail_mailer' => env('MAIL_MAILER'),
+        'mail_host' => env('MAIL_HOST'),
+        'mail_port' => env('MAIL_PORT'),
+        'mail_username' => env('MAIL_USERNAME'),
+        'mail_password' => env('MAIL_PASSWORD'),
+        'mail_encryption' => env('MAIL_ENCRYPTION'),
+        'mail_from_address' => env('MAIL_FROM_ADDRESS'),
+    ],
+
 ];

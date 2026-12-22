@@ -22,6 +22,7 @@
 namespace App\Console\Commands\Backup;
 
 use App\Models\BackupRecord;
+use App\Services\Backup\BackupArchiveSigner;
 use Illuminate\Console\Command;
 
 /**
@@ -40,7 +41,7 @@ class BackupListCommand extends Command
 
     protected $description = 'List backup records';
 
-    public function handle(): int
+    public function handle(BackupArchiveSigner $signer): int
     {
         $query = BackupRecord::query()->orderByDesc('created_at');
 
@@ -56,18 +57,18 @@ class BackupListCommand extends Command
             return self::SUCCESS;
         }
 
-        $rows = $records->map(fn ($r) => [
+        $rows = $records->map(fn (BackupRecord $r) => [
             'id' => $r->id,
             'created' => $r->created_at?->format('Y-m-d H:i:s') ?? '-',
             'type' => $r->type,
             'targets' => implode(',', $r->targets ?? []),
             'size' => $this->formatBytes((int) $r->file_size),
             'status' => $r->status,
-            'verification' => $r->verification_status,
+            'signature' => $signer->check($r),
         ])->toArray();
 
         $this->table(
-            ['ID', 'Created', 'Type', 'Targets', 'Size', 'Status', 'Verification'],
+            ['ID', 'Created', 'Type', 'Targets', 'Size', 'Status', 'Signature'],
             $rows,
         );
 

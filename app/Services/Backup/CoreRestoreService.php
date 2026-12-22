@@ -236,10 +236,12 @@ class CoreRestoreService implements RestoreServiceInterface
                     'id' => $backup->id,
                 ]),
             ]);
-            if ($snapshot->success) {
-                $preRestoreBackupId = $snapshot->backupRecordId;
+            if (! $snapshot->success) {
+                $zip->close();
+
+                return $this->refuseWithoutSnapshot($backup, $targets, (string) $snapshot->error);
             }
-            // Snapshot failure is not fatal (log only)
+            $preRestoreBackupId = $snapshot->backupRecordId;
         }
 
         // Create RestoreRecord
@@ -348,6 +350,47 @@ class CoreRestoreService implements RestoreServiceInterface
 
             return RestoreResultDTO::failure($e->getMessage(), $restoreRecord->id);
         }
+    }
+
+    /**
+     * Stop a restore whose safety snapshot could not be taken (#1321).
+     *
+     * Nothing has been overwritten yet. Going on would replace the current
+     * state with no way back, although the confirmation promised a snapshot.
+     * The attempt is recorded as a failed restore, because a restore that
+     * runs detached has no other way to tell the operator.
+     *
+     * @param  string[]  $targets
+     */
+    private function refuseWithoutSnapshot(BackupRecord $backup, array $targets, string $reason): RestoreResultDTO
+    {
+        $error = 'The safety snapshot could not be taken, so nothing was restored: '.$reason
+            .' (To restore without one, run: php artisan dls:backup:restore '.$backup->id.' --no-snapshot)';
+
+        $restoreRecord = $this->createRestoreRecord($backup, null, $targets);
+        $restoreRecord->markAsFailed($error);
+
+        Event::dispatch(DixlaseEvents::BACKUP_RESTORE_FAILED, [
+            'backup_record_id' => $backup->id,
+            'restore_record_id' => $restoreRecord->id,
+            'path' => $backup->file_path,
+            'error' => $error,
+        ]);
+
+        Audit::log([
+            'action' => AuditLog::ACTION_BACKUP_RESTORE_FAILED,
+            'category' => AuditLog::CATEGORY_SYSTEM,
+            'severity' => AuditLog::SEVERITY_WARNING,
+            'actor' => auth()->user(),
+            'target' => $restoreRecord,
+            'context' => [
+                'backup_record_id' => $backup->id,
+                'targets' => $targets,
+                'error' => $error,
+            ],
+        ]);
+
+        return RestoreResultDTO::failure($error, $restoreRecord->id);
     }
 
     /**

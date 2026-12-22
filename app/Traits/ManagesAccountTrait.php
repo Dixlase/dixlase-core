@@ -173,9 +173,7 @@ trait ManagesAccountTrait
     ) {
         $twoFaAttempts = $twoFaAttemptModelClass::where($modelIdColumn, $model->id)->delete();
         // Delete only failed attempt records (keep successful records for statistics)
-        $loginAttempts = $loginAttemptModelClass::where('identifier', $model->email)
-            ->where('successful', false)
-            ->delete();
+        $loginAttempts = $loginAttemptModelClass::clearFailedAttemptsForAccount($model);
 
         MemberSecurityAudit::record(AuditLog::ACTION_LOCKOUT_RELEASED, $model, [
             'two_fa_attempts' => $twoFaAttempts,

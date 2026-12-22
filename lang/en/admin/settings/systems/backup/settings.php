@@ -66,6 +66,4 @@ return [
         'schedule_targets_required' => 'Please select at least one target for the scheduled backup.',
         'schedule_frequency_invalid' => 'The selected frequency is invalid.',
     ],
-
-    'placeholder' => 'This page is under construction. The full UI will be available in an upcoming release.',
 ];

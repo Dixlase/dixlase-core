@@ -32,6 +32,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         {{ __('admin/settings/systems/backup/index.description') }}
     </p>
 
+    {{-- A backup is being created in the background; the page reloads until it is done (#1323) --}}
+    @if($backupRun !== null)
+        <div class="mb-6 p-4 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900/20 text-blue-800 dark:text-blue-200" role="status">
+            <p class="font-medium">
+                <i class="fas fa-spinner fa-spin mr-2" aria-hidden="true"></i>{{ __('admin/settings/systems/backup/index.run.title') }}
+            </p>
+            <p class="mt-1 text-sm">{{ __('admin/settings/systems/backup/index.run.message') }}</p>
+        </div>
+    @endif
+
     {{-- Create new button --}}
     <div class="mb-6">
         <x-form-button
@@ -39,7 +49,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             variant="primary"
             :label="__('admin/settings/systems/backup/index.create_button')"
             icon="fas fa-plus"
-            :disabled="$viewOnly"
+            :disabled="$viewOnly || $backupRun !== null"
             :title="$tooltipText"
             @click="$openModal('createBackupModal')"
         />
@@ -69,7 +79,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         <th class="px-4 py-2 text-left">{{ __('admin/settings/systems/backup/index.table.targets') }}</th>
                         <th class="px-4 py-2 text-right">{{ __('admin/settings/systems/backup/index.table.size') }}</th>
                         <th class="px-4 py-2 text-left">{{ __('admin/settings/systems/backup/index.table.status') }}</th>
-                        <th class="px-4 py-2 text-left">{{ __('admin/settings/systems/backup/index.table.verification') }}</th>
+                        <th class="px-4 py-2 text-left">{{ __('admin/settings/systems/backup/index.table.signature') }}</th>
                         <th class="px-4 py-2 text-left">{{ __('admin/settings/systems/backup/index.table.hash') }}</th>
                         <th class="px-4 py-2 text-right">{{ __('admin/settings/systems/backup/index.table.actions') }}</th>
                     </tr>
@@ -106,19 +116,17 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                 @endif
                             </td>
                             <td class="px-4 py-2">
-                                @if($record->verification_status === 'valid')
-                                    <span class="text-green-600 dark:text-green-400" title="{{ __('admin/settings/systems/backup/index.verifications.valid') }}">
-                                        <i class="fas fa-shield-check"></i>
-                                    </span>
-                                @elseif($record->verification_status === 'invalid')
-                                    <span class="text-red-600 dark:text-red-400" title="{{ __('admin/settings/systems/backup/index.verifications.invalid') }}">
-                                        <i class="fas fa-exclamation-triangle"></i>
-                                    </span>
-                                @else
-                                    <span class="text-gray-400 dark:text-gray-500" title="{{ __('admin/settings/systems/backup/index.verifications.unchecked') }}">
-                                        <i class="fas fa-question-circle"></i>
-                                    </span>
-                                @endif
+                                @php
+                                    $rowSignature = $signatureStatuses[$record->id] ?? 'not_checked';
+                                    [$signatureIcon, $signatureColor] = match ($rowSignature) {
+                                        'valid' => ['fa-check-circle', 'text-green-600 dark:text-green-400'],
+                                        'not_checked' => ['fa-minus-circle', 'text-gray-400 dark:text-gray-500'],
+                                        default => ['fa-exclamation-triangle', 'text-yellow-600 dark:text-yellow-400'],
+                                    };
+                                @endphp
+                                <span class="whitespace-nowrap {{ $signatureColor }}" title="{{ __('admin/settings/systems/backup/index.signature_statuses.' . $rowSignature) }}">
+                                    <i class="fas {{ $signatureIcon }} mr-1" aria-hidden="true"></i>{{ __('admin/settings/systems/backup/index.signature_labels.' . $rowSignature) }}
+                                </span>
                             </td>
                             <td class="px-4 py-2 font-mono text-xs text-gray-500 dark:text-gray-400">
                                 {{ $record->hash ? substr($record->hash, 0, 12) . '...' : '-' }}
@@ -266,6 +274,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 // integrity key is refused unless the confirmation says so (#635).
                 $signatureStatus = $signatureStatuses[$record->id] ?? 'not_checked';
                 $signatureRefused = ! in_array($signatureStatus, ['valid', 'not_checked'], true);
+                $restoreMessage = $signatureRefused
+                    ? __('admin/settings/systems/backup/index.restore_modal.unverified_message', ['reason' => __('admin/settings/systems/backup/index.signature_statuses.' . $signatureStatus)])
+                    : __('admin/settings/systems/backup/index.restore_modal.message');
+                // Only one of database and core source, from another core version (#1322).
+                if (isset($versionMismatches[$record->id])) {
+                    $restoreMessage = __('admin/settings/systems/backup/index.restore_modal.version_warning', $versionMismatches[$record->id]) . ' ' . $restoreMessage;
+                }
             @endphp
             <form id="restoreBackupForm{{ $record->id }}"
                   action="{{ route('admin.settings.systems.backup.restore', $record) }}"
@@ -280,9 +295,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             <x-ui-modal
                 id="restoreBackupModal{{ $record->id }}"
                 :title="__('admin/settings/systems/backup/index.restore_modal.title')"
-                :message="$signatureRefused
-                    ? __('admin/settings/systems/backup/index.restore_modal.unverified_message', ['reason' => __('admin/settings/systems/backup/index.signature_statuses.' . $signatureStatus)])
-                    : __('admin/settings/systems/backup/index.restore_modal.message')"
+                :message="$restoreMessage"
                 :confirm-label="$signatureRefused
                     ? __('admin/settings/systems/backup/index.restore_modal.unverified_confirm_label')
                     : __('admin/settings/systems/backup/index.restore_modal.confirm_label')"
