@@ -44,5 +44,8 @@
         "highlight.js": "^11.11.1",
         "marked": "^18.0.14",
         "sortablejs": "^1.15.7"
+    },
+    "allowScripts": {
+        "@parcel/watcher": false
     }
 }

@@ -41,6 +41,7 @@ return [
 
     'filter' => [
         'all' => 'すべて',
+        'none' => 'タグなし',
         'manage' => 'タグを管理',
         'option' => ':name（:count）',
     ],

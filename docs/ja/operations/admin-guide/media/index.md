@@ -43,6 +43,32 @@ php artisan dls:media:import cover.png --as=3 --json
 - `--json` を付けると、ファイルごとにメディアの `id`・`name`・`type`・`width`・`height`、エディタが挿入するルート相対の `path`、絶対 URL の `url` を出す。失敗したファイルは `error` を出す
 - 1 件でも失敗すると終了コードは 0 以外になる。ほかのファイルは取り込まれる
 
+## コマンドラインからタグを扱う
+
+`dls:media:tag:*` は、タグのページとタグ入力と同じことをするコマンド。`dls:media:import` や記事の取り込みで入ったファイルに、1 件ずつ開かずにタグを付けられる。
+
+```bash
+php artisan dls:media:tag:list
+php artisan dls:media:tag:create "Front page" --as=editor@example.com
+php artisan dls:media:tag:rename "Front page" "Home" --as=editor@example.com
+php artisan dls:media:tag:attach Blog 12 /storage/media/abc123.png --as=editor@example.com --dry-run
+php artisan dls:media:tag:detach Blog 12 --as=editor@example.com
+php artisan dls:media:tag:delete Home --as=editor@example.com
+```
+
+| コマンド | すること |
+| --- | --- |
+| `dls:media:tag:list` | タグと、それぞれのファイル数を一覧にする（`--json` で JSON） |
+| `dls:media:tag:create <name>` | タグを作る |
+| `dls:media:tag:rename <tag> <new-name>` | タグの名前を変える。ファイルには付いたまま |
+| `dls:media:tag:delete <tag>` | タグを消し、ファイルから外す。ファイルは残る。`--force` がなければ確認する |
+| `dls:media:tag:attach <tag> <media>...` | ファイルにタグを付ける。タグがなければ作る |
+| `dls:media:tag:detach <tag> <media>...` | ファイルからタグを外す。タグは残る |
+
+- `list` 以外は `--as`（メンバー ID かメールアドレス）が要る。そのメンバーは有効で、メディアを編集する権限を持っている必要がある。監査ログには、管理画面と同じく、各変更がそのメンバーで記録される
+- ファイルは、メディアの ID か、本文に出てくるパス（`/storage/media/<file>`、または完全な URL）で指定する。どれかに一致するファイルがなければ、それぞれを報告して、何も変えない
+- `attach`・`detach`・`delete` は `--dry-run` を取る。変えずに、変わる内容だけを出す
+
 ## 備考
 
 - アップロードされたファイルはサイトのストレージディレクトリに保存されます。

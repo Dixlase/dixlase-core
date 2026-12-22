@@ -40,6 +40,7 @@ use App\Helpers\AdminModeHelper;
 use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Http\Requests\Admin\Settings\Security\AdminSecurityTwoFaUpdateRequest;
 use App\Models\SiteSetting;
+use App\Settings\RecommendedSecuritySettings;
 
 class AdminSecurityTwoFaController extends AdminLoggedInController
 {
@@ -109,8 +110,8 @@ class AdminSecurityTwoFaController extends AdminLoggedInController
         $twoFaAttemptWindow = (int) $this->securitySettingRepository->get('two_fa_attempt_window', '15');
         $twoFaLockoutDuration = (int) $this->securitySettingRepository->get('two_fa_lockout_duration', '30');
         $twoFaLockoutNotificationEnabled = (bool) $this->securitySettingRepository->get('two_fa_lockout_notification_enabled', '1');
-        $twoFaRecoveryCodesCount = (int) $this->securitySettingRepository->get('two_fa_recovery_codes_count', '10');
-        $twoFaRecoveryCodeRegenerateInterval = (int) $this->securitySettingRepository->get('two_fa_recovery_code_regenerate_interval', '90');
+        $twoFaRecoveryCodesCount = (int) $this->securitySettingRepository->get('two_fa_recovery_codes_count', RecommendedSecuritySettings::value('two_fa_recovery_codes_count'));
+        $twoFaRecoveryCodeRegenerateInterval = (int) $this->securitySettingRepository->get('two_fa_recovery_code_regenerate_interval', RecommendedSecuritySettings::value('two_fa_recovery_code_regenerate_interval'));
 
         // Mail server configuration status
         $isMailServerTested = $this->isMailServerTested();

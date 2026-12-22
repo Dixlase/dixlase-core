@@ -36,11 +36,9 @@ namespace App\Services;
 
 use App\Contracts\Repositories\MediaSettingRepositoryInterface;
 use App\Contracts\Repositories\SecuritySettingRepositoryInterface;
-use App\Enums\CspBlocklistAction;
-use App\Enums\CspMode;
-use App\Enums\LogLevel;
 use App\Helpers\ConfigHelper;
 use App\Helpers\EnvHelper;
+use App\Settings\RecommendedSecuritySettings;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -103,91 +101,43 @@ class AdminModeAutoConfigService
     /**
      * Apply auto-configuration values for password settings
      *
-     * Target: settings.security.password (Hidden)
-     * - password_min_length: 8 characters (NIST recommended minimum)
-     * - password_require_uppercase: enabled (ensures complexity)
-     * - password_require_number: enabled (ensures complexity)
-     * - password_require_symbol: enabled (ensures complexity)
-     * - password_reset_enabled: enabled (ensures convenience)
-     * - pwned_password_check_enabled: enabled (prevents leaked passwords)
+     * Target: settings.security.password. Values: RecommendedSecuritySettings.
      */
     public function applyPasswordDefaults(): void
     {
-        $this->securitySettingRepository->set('password_min_length', '8');
-        $this->securitySettingRepository->set('password_require_uppercase', '1');
-        $this->securitySettingRepository->set('password_require_number', '1');
-        $this->securitySettingRepository->set('password_require_symbol', '1');
-        $this->securitySettingRepository->set('password_reset_enabled', '1');
-        $this->securitySettingRepository->set('pwned_password_check_enabled', '1');
+        $this->applyRecommended('settings.security.password');
     }
 
     /**
      * Apply auto-configuration values for login settings (detailed parameters for attempt limits)
      *
-     * Target: settings.security.login (Partial)
-     * Login notification ON/OFF/conditions can be set by user. Auto-configure the following parameters:
-     * - login_attempt_limit_enabled: enabled (brute force protection)
-     * - login_attempt_max_attempts: 5 times
-     * - login_attempt_max_attempts_ip: 20 times (considers shared IP environments)
-     * - login_attempt_time_window: 15 minutes
-     * - login_attempt_lockout_duration: 30 minutes
-     * - login_attempt_lockout_notification_enabled: enabled (attack detection)
+     * Target: settings.security.login. Values: RecommendedSecuritySettings.
+     * Login notification ON/OFF/conditions stay user-editable.
      */
     public function applyLoginDefaults(): void
     {
-        $this->securitySettingRepository->set('login_attempt_limit_enabled', '1');
-        $this->securitySettingRepository->set('login_attempt_max_attempts', '5');
-        $this->securitySettingRepository->set('login_attempt_max_attempts_ip', '20');
-        $this->securitySettingRepository->set('login_attempt_time_window', '15');
-        $this->securitySettingRepository->set('login_attempt_lockout_duration', '30');
-        $this->securitySettingRepository->set('login_attempt_lockout_notification_enabled', '1');
+        $this->applyRecommended('settings.security.login');
     }
 
     /**
      * Apply auto-config values for two-factor authentication settings (detailed parameters)
      *
-     * Target: settings.security.two-fa (Partial)
-     * 2FA/passkey ON/OFF/conditions can be controlled by user. Auto-configure the following parameters:
-     * - two_fa_passkey_max_devices: 5 devices
-     * - two_fa_expire_minutes: 10 minutes
-     * - two_fa_resend_interval_seconds: 60 seconds (spam prevention)
-     * - two_fa_max_attempts: 5 times
-     * - two_fa_attempt_window: 15 minutes
-     * - two_fa_lockout_duration: 30 minutes
-     * - two_fa_lockout_notification_enabled: enabled (security monitoring)
-     * - two_fa_recovery_codes_count: 10 codes
-     * - two_fa_recovery_code_regenerate_interval: 24 hours (= 1 day, abuse prevention)
+     * Target: settings.security.two-fa. Values: RecommendedSecuritySettings.
+     * 2FA/passkey ON/OFF/conditions stay user-editable.
      */
     public function applyTwoFaDefaults(): void
     {
-        $this->securitySettingRepository->set('two_fa_passkey_max_devices', '5');
-        $this->securitySettingRepository->set('two_fa_expire_minutes', '10');
-        $this->securitySettingRepository->set('two_fa_resend_interval_seconds', '60');
-        $this->securitySettingRepository->set('two_fa_max_attempts', '5');
-        $this->securitySettingRepository->set('two_fa_attempt_window', '15');
-        $this->securitySettingRepository->set('two_fa_lockout_duration', '30');
-        $this->securitySettingRepository->set('two_fa_lockout_notification_enabled', '1');
-        $this->securitySettingRepository->set('two_fa_recovery_codes_count', '10');
-        $this->securitySettingRepository->set('two_fa_recovery_code_regenerate_interval', '1');
+        $this->applyRecommended('settings.security.two-fa');
     }
 
     /**
      * Apply auto-config values for error notification settings
      *
-     * Target: settings.security.notifications (Hidden)
-     * - notification_enabled: enabled (early problem detection)
-     * - notification_log_levels: Critical and above (Emergency=8, Alert=7, Critical=6)
+     * Target: settings.security.notifications. Values: RecommendedSecuritySettings.
      */
     public function applyNotificationDefaults(): void
     {
-        $this->securitySettingRepository->set('notification_enabled', '1');
-
-        $criticalAndAbove = implode(',', [
-            LogLevel::Emergency->value,
-            LogLevel::Alert->value,
-            LogLevel::Critical->value,
-        ]);
-        $this->securitySettingRepository->set('notification_log_levels', $criticalAndAbove);
+        $this->applyRecommended('settings.security.notifications');
     }
 
     /**
@@ -206,24 +156,11 @@ class AdminModeAutoConfigService
     /**
      * Apply auto-configuration values for CSP settings
      *
-     * Target: settings.security.csp (Hidden)
-     * - csp_enabled: ON (security foundation)
-     * - csp_mode: standard mode (development mode not required)
-     * - csp_log_violations: ON (required for investigation)
-     * - csp_exclude_dev_tools: ON (reduce noise)
-     * - csp_blocklist_check_enabled: ON (security monitoring)
-     * - csp_blocklist_action: warning only (avoid risk of blocking legitimate scripts)
-     * - csp_blocklist_enabled_categories: all categories ON
+     * Target: settings.security.csp. Values: RecommendedSecuritySettings.
      */
     public function applyCspDefaults(): void
     {
-        $this->securitySettingRepository->set('csp_enabled', '1');
-        $this->securitySettingRepository->set('csp_mode', (string) CspMode::Standard->value);
-        $this->securitySettingRepository->set('csp_log_violations', '1');
-        $this->securitySettingRepository->set('csp_exclude_dev_tools', '1');
-        $this->securitySettingRepository->set('csp_blocklist_check_enabled', '1');
-        $this->securitySettingRepository->set('csp_blocklist_action', (string) CspBlocklistAction::Warn->value);
-        $this->securitySettingRepository->set('csp_blocklist_enabled_categories', 'tracking,malware,phishing,cryptominer');
+        $this->applyRecommended('settings.security.csp');
     }
 
     /**
@@ -260,12 +197,21 @@ class AdminModeAutoConfigService
     /**
      * Apply auto-configured values for extension security settings
      *
-     * Target: settings.security.extensions (Partial)
-     * Presets and various flags are user-configurable. Auto-configure the following parameters:
-     * - extension_audit_max_age_days: 30 days (fixes audit scan deadline to 1 month)
+     * Target: settings.security.extensions. Values: RecommendedSecuritySettings.
+     * Presets and various flags stay user-editable.
      */
     public function applyExtensionsDefaults(): void
     {
-        $this->securitySettingRepository->set('extension_audit_max_age_days', '30');
+        $this->applyRecommended('settings.security.extensions');
+    }
+
+    /**
+     * Write the recommended values of one menu.
+     */
+    protected function applyRecommended(string $menuKey): void
+    {
+        foreach (RecommendedSecuritySettings::byMenu()[$menuKey] as $key => $value) {
+            $this->securitySettingRepository->set($key, $value);
+        }
     }
 }

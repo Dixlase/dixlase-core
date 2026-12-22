@@ -39,6 +39,7 @@ use App\Enums\LogLevel;
 use App\Helpers\AdminModeHelper;
 use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Models\SiteSetting;
+use App\Settings\RecommendedSecuritySettings;
 
 class AdminSecurityNotificationsController extends AdminLoggedInController
 {
@@ -62,7 +63,7 @@ class AdminSecurityNotificationsController extends AdminLoggedInController
     {
         $settings = [
             'notification_enabled' => filter_var($this->securitySettingRepository->get('notification_enabled', true), FILTER_VALIDATE_BOOLEAN),
-            'notification_log_levels' => array_map('intval', array_filter(explode(',', $this->securitySettingRepository->get('notification_log_levels', implode(',', LogLevel::getDefaultNotificationLevels()))))),
+            'notification_log_levels' => array_map('intval', array_filter(explode(',', $this->securitySettingRepository->get('notification_log_levels', RecommendedSecuritySettings::value('notification_log_levels'))))),
         ];
 
         // Get email test status

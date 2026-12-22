@@ -21,6 +21,7 @@
 
 namespace Tests\Feature\Admin\Media;
 
+use App\Contracts\Repositories\MediaRepositoryInterface;
 use App\Enums\MemberRole;
 use App\Enums\MemberStatus;
 use App\Http\Middleware\CheckInstallationReady;
@@ -34,6 +35,7 @@ use App\Models\Member;
 use App\Models\Site;
 use App\Models\SiteSetting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\View;
@@ -83,6 +85,21 @@ class MediaTagTest extends TestCase
         putenv('INSTALLED=false');
         $_ENV['INSTALLED'] = 'false';
         parent::tearDown();
+    }
+
+    public function test_the_file_type_filter_shows_labels_not_translation_keys(): void
+    {
+        $response = $this->actingAs($this->admin, 'member')
+            ->get(route('admin.media.index'))
+            ->assertOk();
+
+        foreach (['image', 'video', 'audio', 'document'] as $type) {
+            $label = __('admin/media/index.types.'.$type);
+            $this->assertNotSame('admin/media/index.types.'.$type, $label);
+            $response->assertSee('<option value="'.$type.'"', false);
+            $response->assertSeeText($label);
+            $response->assertDontSee('admin.media.types.'.$type, false);
+        }
     }
 
     public function test_the_media_page_sets_the_tags_of_a_file_creating_new_ones(): void
@@ -280,6 +297,108 @@ class MediaTagTest extends TestCase
         $response->assertDontSee('other.png');
         // The search form's tag select keeps the narrowing
         $response->assertSee('value="'.$tag->id.'" selected', false);
+    }
+
+    public function test_a_card_lists_the_tags_of_its_file_each_linking_to_the_filter(): void
+    {
+        $media = $this->makeMedia('tagged.png');
+        $blog = MediaTag::create(['name' => 'blog']);
+        $script = MediaTag::create(['name' => '<script>alert(1)</script>']);
+        $media->tags()->attach([$blog->id, $script->id]);
+
+        $response = $this->actingAs($this->admin, 'member')
+            ->get(route('admin.media.index'))
+            ->assertOk();
+
+        $response->assertSee('class="media-card__tags"', false);
+        foreach ([$blog, $script] as $tag) {
+            $response->assertSee('href="'.route('admin.media.index', ['tag' => $tag->id]).'"', false);
+            $response->assertSee('<span>'.e($tag->name).'</span>', false);
+        }
+        $response->assertDontSee('<script>alert(1)</script>', false);
+    }
+
+    public function test_a_card_of_a_file_without_tags_has_no_tag_list(): void
+    {
+        $this->makeMedia('loose.png');
+        MediaTag::create(['name' => 'blog']);
+
+        $this->actingAs($this->admin, 'member')
+            ->get(route('admin.media.index'))
+            ->assertOk()
+            ->assertSee('loose.png')
+            ->assertDontSee('media-card__tags', false);
+    }
+
+    public function test_the_library_loads_the_tags_of_all_cards_in_one_query(): void
+    {
+        $tag = MediaTag::create(['name' => 'blog']);
+        foreach (['a.png', 'b.png', 'c.png'] as $name) {
+            $this->makeMedia($name)->tags()->attach($tag);
+        }
+
+        DB::enableQueryLog();
+        $this->actingAs($this->admin, 'member')
+            ->get(route('admin.media.index'))
+            ->assertOk();
+
+        // Only the relation's own query selects the pivot columns
+        $tagQueries = array_filter(
+            DB::getQueryLog(),
+            fn (array $query): bool => str_contains($query['query'], 'pivot_media_id'),
+        );
+        $this->assertCount(1, $tagQueries);
+    }
+
+    public function test_the_library_narrows_to_files_without_tags(): void
+    {
+        $tagged = $this->makeMedia('tagged.png');
+        $this->makeMedia('loose.png');
+        $tagged->tags()->attach(MediaTag::create(['name' => 'blog']));
+
+        $response = $this->actingAs($this->admin, 'member')
+            ->get(route('admin.media.index', ['tag' => 'none']))
+            ->assertOk();
+
+        $response->assertSee('loose.png');
+        $response->assertDontSee('tagged.png');
+        // The search form's tag select keeps the narrowing
+        $response->assertSee('value="none" selected', false);
+        $response->assertSeeText(__('admin/media/tags.filter.none'));
+    }
+
+    public function test_the_library_without_a_tag_filter_does_not_select_no_tag(): void
+    {
+        $this->makeMedia('loose.png');
+
+        $this->actingAs($this->admin, 'member')
+            ->get(route('admin.media.index'))
+            ->assertOk()
+            ->assertSee('value="none"', false)
+            ->assertDontSee('value="none" selected', false);
+    }
+
+    public function test_the_selector_api_narrows_to_files_without_tags(): void
+    {
+        $tagged = $this->makeMedia('a.png');
+        $loose = $this->makeMedia('b.png');
+        $tagged->tags()->attach(MediaTag::create(['name' => 'blog']));
+
+        $response = $this->actingAs($this->admin, 'member')
+            ->getJson(route('admin.media.api', ['tag' => 'none']))
+            ->assertOk();
+
+        $this->assertSame([$loose->id], array_column($response->json('media.data'), 'id'));
+    }
+
+    public function test_the_repository_counts_files_without_tags(): void
+    {
+        $tagged = $this->makeMedia('a.png');
+        $this->makeMedia('b.png');
+        $this->makeMedia('c.png');
+        $tagged->tags()->attach(MediaTag::create(['name' => 'blog']));
+
+        $this->assertSame(2, app(MediaRepositoryInterface::class)->count(['untagged' => true]));
     }
 
     public function test_the_tag_page_lists_tags_escaped_with_their_counts(): void

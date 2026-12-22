@@ -87,7 +87,7 @@ final class LicenseValidator
                 'status' => self::STATUS_INVALID_SPDX,
                 'spdx' => $normalized,
                 'reason' => sprintf(
-                    'License value %s does not match the SPDX identifier format. Use a value like "GPL-3.0-or-later", "MIT", or "LicenseRef-YourVendor-Commercial".',
+                    'License value %s does not match the SPDX identifier format. Use a value like "GPL-3.0-only", "MIT", or "LicenseRef-YourVendor-Commercial".',
                     json_encode($normalized, JSON_UNESCAPED_SLASHES),
                 ),
                 'tier' => null,

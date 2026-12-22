@@ -28,6 +28,7 @@ use App\Events\DixlaseEvents;
 use App\Facades\Audit;
 use App\Models\AuditLog;
 use App\Models\BackupRecord;
+use App\Services\Core\CoreUpdater;
 use App\Support\Install\InstallLogFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -131,6 +132,8 @@ class CoreBackupService implements BackupServiceInterface
         }
 
         $type = $this->determineType($targets);
+        // A detached run has no session; it names the member instead (#1323).
+        $actor = auth()->user() ?? (isset($options['applied_by']) ? \App\Models\Member::find($options['applied_by']) : null);
 
         Event::dispatch(DixlaseEvents::BACKUP_STARTED, [
             'type' => $type,
@@ -173,7 +176,7 @@ class CoreBackupService implements BackupServiceInterface
                 'action' => AuditLog::ACTION_BACKUP_CREATED,
                 'category' => AuditLog::CATEGORY_SYSTEM,
                 'severity' => AuditLog::SEVERITY_NOTICE,
-                'actor' => auth()->user(),
+                'actor' => $actor,
                 'target' => $record,
                 'context' => [
                     'type' => $type,
@@ -207,7 +210,7 @@ class CoreBackupService implements BackupServiceInterface
                 'action' => AuditLog::ACTION_BACKUP_FAILED,
                 'category' => AuditLog::CATEGORY_SYSTEM,
                 'severity' => AuditLog::SEVERITY_WARNING,
-                'actor' => auth()->user(),
+                'actor' => $actor,
                 'context' => [
                     'type' => $type,
                     'targets' => $targets,
@@ -821,6 +824,8 @@ class CoreBackupService implements BackupServiceInterface
                 'duration_seconds' => $durationSeconds,
                 // Who asked for it: 'scheduled' for the daily schedule.
                 'trigger' => isset($options['trigger']) ? (string) $options['trigger'] : null,
+                // Compared before a restore (#1322).
+                BackupVersionCheck::METADATA_KEY => CoreUpdater::readVersionFromDisk(),
             ], fn ($value) => $value !== null),
             'note' => isset($options['note']) ? (string) $options['note'] : null,
         ]);

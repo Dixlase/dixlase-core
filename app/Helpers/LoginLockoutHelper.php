@@ -167,66 +167,74 @@ class LoginLockoutHelper
             $lockoutSettings['time_window']
         );
 
-        if ($failedAttempts >= $lockoutSettings['max_attempts']) {
-            // If failure count reaches limit, check lockout period
-            $remainingLockoutMinutes = static::getLockoutRemainingMinutes(
+        if (static::isIdentifierLockedOut($identifier, $lockoutSettings)) {
+            $lockoutInfo['is_locked_out'] = true;
+            $lockoutInfo['lockout_minutes'] = static::getLockoutRemainingMinutes(
                 $identifier,
                 $lockoutSettings['lockout_duration']
             );
 
-            if ($remainingLockoutMinutes === null) {
-                // If no failure records exist (normally should not reach here)
-                $lockoutInfo['is_locked_out'] = false;
-                $lockoutInfo['remaining_attempts'] = $lockoutSettings['max_attempts'];
-                $lockoutInfo['lockout_minutes'] = 0;
-            } elseif ($remainingLockoutMinutes === 0) {
-                // Release lockout if lockout period has ended
-                $lockoutInfo['is_locked_out'] = false;
-                $lockoutInfo['remaining_attempts'] = $lockoutSettings['max_attempts'];
-                $lockoutInfo['lockout_minutes'] = 0;
-            } else {
-                // During lockout period
-                $lockoutInfo['is_locked_out'] = true;
-                $lockoutInfo['lockout_minutes'] = $remainingLockoutMinutes;
+            // Send lockout notification (prevent duplicate sending)
+            if ($lockoutSettings['notification_enabled']) {
+                $notificationKey = 'lockout_notification_sent_'.md5($identifier);
+                $lastNotificationTime = session($notificationKey);
 
-                // Send lockout notification (prevent duplicate sending)
-                if ($lockoutSettings['notification_enabled']) {
-                    $notificationKey = 'lockout_notification_sent_'.md5($identifier);
-                    $lastNotificationTime = session($notificationKey);
-
-                    // Resend only if more than 30 minutes have passed since last notification
-                    if (! $lastNotificationTime || Carbon::parse($lastNotificationTime)->addMinutes(30)->isPast()) {
-                        // Attempt to send notification and record in session only on success
-                        $sent = static::sendLockoutNotification($identifier, $request, $lockoutSettings);
-                        if ($sent) {
-                            session([$notificationKey => Carbon::now()->toDateTimeString()]);
-                        } else {
-                            Log::warning('LoginLockout: Notification failed, not recorded in session', [
-                                'identifier' => $identifier,
-                            ]);
-                        }
+                // Resend only if more than 30 minutes have passed since last notification
+                if (! $lastNotificationTime || Carbon::parse($lastNotificationTime)->addMinutes(30)->isPast()) {
+                    // Attempt to send notification and record in session only on success
+                    $sent = static::sendLockoutNotification($identifier, $request, $lockoutSettings);
+                    if ($sent) {
+                        session([$notificationKey => Carbon::now()->toDateTimeString()]);
                     } else {
+                        Log::warning('LoginLockout: Notification failed, not recorded in session', [
+                            'identifier' => $identifier,
+                        ]);
                     }
-                } else {
                 }
             }
         } else {
-            // Normal state if failure count is below limit
-            $lockoutInfo['is_locked_out'] = false;
-            $lockoutInfo['remaining_attempts'] = $lockoutSettings['max_attempts'] - $failedAttempts;
+            // Below the limit, or the lockout has ended while its failures are
+            // still inside the time window: the next failure locks out again.
+            $lockoutInfo['remaining_attempts'] = max(1, $lockoutSettings['max_attempts'] - $failedAttempts);
             $lockoutInfo['lockout_minutes'] = 0;
         }
 
         // Also check IP address-based lockout
-        $ipFailedAttempts = MemberLoginAttempt::getFailedAttemptsCountByIp(
-            $request->ip(),
-            $lockoutSettings['time_window']
-        );
-        // Use login_attempt_max_attempts_ip settings preferentially, otherwise max_attempts * 2
-        $maxAttemptsForIp = $lockoutSettings['max_attempts_ip'] ?? ($lockoutSettings['max_attempts'] * 2);
-        $lockoutInfo['is_ip_locked_out'] = $ipFailedAttempts >= $maxAttemptsForIp;
+        $lockoutInfo['is_ip_locked_out'] = static::isIpAddressLockedOut((string) $request->ip(), $lockoutSettings);
 
         return $lockoutInfo;
+    }
+
+    /**
+     * Whether an identifier is locked out now
+     *
+     * @param  array  $settings  Result of getLockoutSettings()
+     */
+    public static function isIdentifierLockedOut(string $identifier, array $settings): bool
+    {
+        return MemberLoginAttempt::getLockedUntil(
+            $identifier,
+            $settings['max_attempts'],
+            $settings['time_window'],
+            $settings['lockout_duration']
+        ) !== null;
+    }
+
+    /**
+     * Whether an IP address is locked out now
+     *
+     * Without a limit of its own, an IP address gets twice the account limit.
+     *
+     * @param  array  $settings  Result of getLockoutSettings()
+     */
+    public static function isIpAddressLockedOut(string $ipAddress, array $settings): bool
+    {
+        return MemberLoginAttempt::getIpLockedUntil(
+            $ipAddress,
+            $settings['max_attempts_ip'] ?: $settings['max_attempts'] * 2,
+            $settings['time_window'],
+            $settings['lockout_duration']
+        ) !== null;
     }
 
     /**
@@ -367,8 +375,8 @@ class LoginLockoutHelper
 
         return [
             'is_enabled' => $lockoutSettings['enabled'],
-            'is_locked_out' => $failedAttempts >= $lockoutSettings['max_attempts'],
-            'is_ip_locked_out' => $ipFailedAttempts >= ($lockoutSettings['max_attempts'] * 2),
+            'is_locked_out' => static::isIdentifierLockedOut($identifier, $lockoutSettings),
+            'is_ip_locked_out' => static::isIpAddressLockedOut($ipAddress, $lockoutSettings),
             'failed_attempts' => $failedAttempts,
             'ip_failed_attempts' => $ipFailedAttempts,
             'remaining_attempts' => max(0, $lockoutSettings['max_attempts'] - $failedAttempts),

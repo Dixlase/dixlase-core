@@ -56,7 +56,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     'features' => [
                         __('admin/settings/base/mode.simple_feature_auto'),
                         __('admin/settings/base/mode.simple_feature_clean'),
-                        __('admin/settings/base/mode.simple_feature_customize'),
                     ],
                 ],
                 [

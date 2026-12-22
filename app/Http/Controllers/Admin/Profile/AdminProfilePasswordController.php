@@ -37,6 +37,7 @@ namespace App\Http\Controllers\Admin\Profile;
 use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Http\Requests\Admin\Profile\ProfilePasswordUpdateRequest;
 use App\Models\SecuritySetting;
+use App\Services\Member\MemberSessionService;
 use App\Services\PasswordService;
 use Illuminate\Support\Facades\Auth;
 
@@ -63,7 +64,7 @@ class AdminProfilePasswordController extends AdminLoggedInController
     /**
      * Update password.
      */
-    public function update(ProfilePasswordUpdateRequest $request)
+    public function update(ProfilePasswordUpdateRequest $request, MemberSessionService $sessions)
     {
         $member = Auth::guard('member')->user();
         $validated = $request->validated();
@@ -79,6 +80,10 @@ class AdminProfilePasswordController extends AdminLoggedInController
                 'target' => auth()->user(),
                 'severity' => 'notice',
             ]);
+
+            $sessions->endAfterPasswordChange($member);
+
+            return redirect()->route('admin.profile.password')->with('success', __('admin/profile/common.password_updated'));
         }
 
         return redirect()->route('admin.profile.password')->with('success', __('admin/profile/common.updated'));

@@ -66,6 +66,4 @@ return [
         'schedule_targets_required' => '定期バックアップの対象を1つ以上選択してください。',
         'schedule_frequency_invalid' => '選択した頻度が無効です。',
     ],
-
-    'placeholder' => 'このページは現在構築中です。完全なUIは今後のリリースで提供されます。',
 ];

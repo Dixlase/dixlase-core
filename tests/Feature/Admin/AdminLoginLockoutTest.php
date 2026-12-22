@@ -239,10 +239,10 @@ class AdminLoginLockoutTest extends TestCase
     {
         $timeWindow = 15; // 分
 
-        // 時間ウィンドウ外の古い失敗試行を作成
-        for ($i = 0; $i < 5; $i++) {
+        // 時間ウィンドウ外の古い失敗2回と、最近の失敗2回（合計は上限3回を超える）
+        foreach ([$timeWindow + 5, $timeWindow + 5, 0, 0] as $minutesAgo) {
             $attempt = MemberLoginAttempt::recordAttempt($this->testMember->email, '127.0.0.1', null, false);
-            $attempt->attempted_at = Carbon::now()->subMinutes($timeWindow + 5);
+            $attempt->attempted_at = Carbon::now()->subMinutes($minutesAgo);
             $attempt->save();
         }
 
@@ -253,6 +253,23 @@ class AdminLoginLockoutTest extends TestCase
         ]);
 
         $response->assertRedirect();
+        $this->assertAuthenticated('member');
+    }
+
+    public function test_the_lockout_outlasts_the_time_window_until_its_duration_ends(): void
+    {
+        SecuritySetting::setValue('login_attempt_lockout_duration', 30);
+        for ($i = 0; $i < 3; $i++) {
+            MemberLoginAttempt::recordAttempt($this->testMember->email, '127.0.0.1', null, false);
+        }
+        $credentials = ['login' => $this->testMember->email, 'password' => 'correct-password'];
+
+        $this->travel(20)->minutes();
+        $this->post(route('admin.login.store'), $credentials)->assertSessionHasErrors('login');
+        $this->assertGuest('member');
+
+        $this->travel(11)->minutes();
+        $this->post(route('admin.login.store'), $credentials)->assertRedirect();
         $this->assertAuthenticated('member');
     }
 

@@ -118,7 +118,7 @@ class AdminModeAutoConfigServiceTest extends TestCase
 
         $this->assertEquals('1', $this->securitySettingRepository->get('login_attempt_limit_enabled'));
         $this->assertEquals('5', $this->securitySettingRepository->get('login_attempt_max_attempts'));
-        $this->assertEquals('20', $this->securitySettingRepository->get('login_attempt_max_attempts_ip'));
+        $this->assertEquals('10', $this->securitySettingRepository->get('login_attempt_max_attempts_ip'));
         $this->assertEquals('15', $this->securitySettingRepository->get('login_attempt_time_window'));
         $this->assertEquals('30', $this->securitySettingRepository->get('login_attempt_lockout_duration'));
         $this->assertEquals('1', $this->securitySettingRepository->get('login_attempt_lockout_notification_enabled'));
@@ -132,15 +132,16 @@ class AdminModeAutoConfigServiceTest extends TestCase
     {
         $this->service->applyTwoFaDefaults();
 
-        $this->assertEquals('5', $this->securitySettingRepository->get('two_fa_passkey_max_devices'));
-        $this->assertEquals('10', $this->securitySettingRepository->get('two_fa_expire_minutes'));
+        $this->assertEquals('3', $this->securitySettingRepository->get('two_fa_passkey_max_devices'));
+        $this->assertEquals('5', $this->securitySettingRepository->get('two_fa_expire_minutes'));
         $this->assertEquals('60', $this->securitySettingRepository->get('two_fa_resend_interval_seconds'));
         $this->assertEquals('5', $this->securitySettingRepository->get('two_fa_max_attempts'));
         $this->assertEquals('15', $this->securitySettingRepository->get('two_fa_attempt_window'));
         $this->assertEquals('30', $this->securitySettingRepository->get('two_fa_lockout_duration'));
         $this->assertEquals('1', $this->securitySettingRepository->get('two_fa_lockout_notification_enabled'));
         $this->assertEquals('10', $this->securitySettingRepository->get('two_fa_recovery_codes_count'));
-        $this->assertEquals('1', $this->securitySettingRepository->get('two_fa_recovery_code_regenerate_interval'));
+        // Hours: a day between regenerations.
+        $this->assertEquals('24', $this->securitySettingRepository->get('two_fa_recovery_code_regenerate_interval'));
     }
 
     // ========================================
@@ -153,11 +154,7 @@ class AdminModeAutoConfigServiceTest extends TestCase
 
         $this->assertEquals('1', $this->securitySettingRepository->get('notification_enabled'));
 
-        $expectedLevels = implode(',', [
-            LogLevel::Emergency->value,
-            LogLevel::Alert->value,
-            LogLevel::Critical->value,
-        ]);
+        $expectedLevels = implode(',', LogLevel::getDefaultNotificationLevels());
         $this->assertEquals($expectedLevels, $this->securitySettingRepository->get('notification_log_levels'));
     }
 

@@ -105,9 +105,11 @@ class AdminModeSecurityIndexTest extends TestCase
         $response->assertDontSee(route('admin.settings.security.session'));
         $response->assertDontSee(route('admin.settings.security.notifications'));
         $response->assertDontSee(route('admin.settings.security.csp'));
-        $response->assertDontSee(route('admin.settings.security.ip'));
-        $response->assertDontSee(route('admin.settings.security.integrity'));
         $response->assertDontSee(route('admin.settings.security.extensions'));
+        // IP access control and file integrity are ReadOnly, not Hidden:
+        // a restriction set in advanced mode keeps applying, so they link.
+        $response->assertSee(route('admin.settings.security.ip'));
+        $response->assertSee(route('admin.settings.security.integrity'));
         // environment subpage is currently visible even in Simple mode — keep
         // assertion off until the visibility policy is finalised.
 

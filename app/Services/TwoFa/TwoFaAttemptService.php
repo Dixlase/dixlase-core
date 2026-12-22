@@ -100,7 +100,7 @@ class TwoFaAttemptService
         $lastLockout = $this->getLastLockoutTime($user);
         $unlockAt = $lastLockout->addMinutes($lockoutDuration);
 
-        return Carbon::now()->diffInMinutes($unlockAt, false);
+        return (int) ceil(Carbon::now()->diffInMinutes($unlockAt, false));
     }
 
     /**
@@ -136,26 +136,30 @@ class TwoFaAttemptService
 
     /**
      * Get last lockout time
+     *
+     * The time window is measured back from the last failure, not from now:
+     * measured from now, a lockout longer than the window would end with it.
      */
     protected function getLastLockoutTime(TwoFaInterface $user): ?Carbon
     {
         $maxAttempts = $this->getMaxAttempts();
         $timeWindow = $this->getAttemptWindow();
 
-        // Get failed attempts within time window
-        $attempts = $user->twoFaAttempts()
+        $last = $user->twoFaAttempts()
             ->where('successful', false)
-            ->where('created_at', '>=', Carbon::now()->subMinutes($timeWindow))
-            ->orderBy('created_at', 'desc')
-            ->take($maxAttempts)
-            ->get();
+            ->orderByDesc('created_at')
+            ->first()?->created_at;
 
-        // Return last failure time if maximum attempts reached
-        if ($attempts->count() >= $maxAttempts) {
-            return $attempts->first()->created_at;
+        if ($last === null) {
+            return null;
         }
 
-        return null;
+        $failedAttempts = $user->twoFaAttempts()
+            ->where('successful', false)
+            ->whereBetween('created_at', [$last->copy()->subMinutes($timeWindow), $last])
+            ->count();
+
+        return $failedAttempts >= $maxAttempts ? $last->copy() : null;
     }
 
     /**

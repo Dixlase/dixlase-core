@@ -88,7 +88,7 @@ class MemberFactory extends Factory
     public function superAdmin(): static
     {
         return $this->state(fn (array $attributes) => [
-            'role' => MemberRole::SuperAdmin,
+            'role' => MemberRole::SUPER_ADMIN,
         ]);
     }
 

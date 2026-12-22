@@ -27,6 +27,14 @@ return [
         'cancel_label' => 'キャンセル',
     ],
 
+    // Backup running in the background (#1323)
+    'run' => [
+        'title' => 'バックアップを作成しています',
+        'message' => 'このページを離れてもかまいません。終わるまで、一覧は自動で再読み込みされます。',
+        'already_running' => 'バックアップはすでに作成中です。終わるまでお待ちください。',
+        'lost' => '処理が結果を残さずに止まりました。storage/logs/backup.log を確認してください。',
+    ],
+
     // 復元
     'restore_modal' => [
         'title' => 'バックアップから復元',
@@ -35,6 +43,7 @@ return [
         'cancel_label' => 'キャンセル',
         'unverified_message' => 'このバックアップの署名を確かめられません。:reason 出どころが分かっている場合に限って復元してください。このまま復元すると、監査ログに残ります。続けますか？',
         'unverified_confirm_label' => 'このまま復元',
+        'version_warning' => '注意: このバックアップは Dixlase v:backup で取ったもので、このサイトは v:site で動いています。データベースとコアソースの片方しか入っていないため、復元すると両者のバージョンが合わなくなり、サイトが正しく動かなくなることがあります。アップデートを取り消すときは、両方が入ったバックアップを使ってください。',
     ],
 
     // 削除
@@ -53,7 +62,7 @@ return [
         'targets' => '対象',
         'size' => 'サイズ',
         'status' => 'ステータス',
-        'verification' => '検証',
+        'signature' => '署名',
         'hash' => 'ハッシュ',
         'actions' => '操作',
         'path' => '保存先パス',
@@ -97,11 +106,13 @@ return [
         'deleted' => '削除済み',
     ],
 
-    // 検証ステータス
-    'verifications' => [
-        'unchecked' => '未検証',
-        'valid' => '有効',
-        'invalid' => '無効',
+    // Short labels of the signature states, for the list (#1320)
+    'signature_labels' => [
+        'valid' => '署名あり',
+        'unsigned' => '署名なし',
+        'invalid' => '不一致',
+        'key_unavailable' => '鍵なし',
+        'not_checked' => '未確認',
     ],
 
     // アクションボタン
@@ -135,6 +146,7 @@ return [
         'signature' => '署名',
         'retention' => '保持期限',
         'retention_none' => '無期限で保持',
+        'core_version' => 'Dixlase のバージョン',
         'duration' => '所要時間',
         'file_missing' => 'このバックアップのアーカイブファイルはディスク上に存在しません。',
         'note_label' => 'メモ',
@@ -166,6 +178,4 @@ return [
         'target_invalid' => '選択したバックアップ対象が無効です。',
         'retention_invalid' => '保持期間は1〜3650日の整数で指定してください。',
     ],
-
-    'placeholder' => 'このページは現在構築中です。完全なUIは今後のリリースで提供されます。',
 ];

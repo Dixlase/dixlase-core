@@ -36,6 +36,8 @@ The Dixlase admin panel has two operating modes: "Simple Mode" and "Advanced Mod
 | Sidebar View | `resources/views/admin/partials/sidebar.blade.php` |
 | Mode Switching UI | `resources/views/admin/settings/base/mode.blade.php` |
 | Controller | `app/Http/Controllers/Admin/Settings/Base/AdminBaseModeController.php` |
+| Recommended values | `app/Settings/RecommendedSecuritySettings.php` |
+| Auto-configuration | `app/Services/AdminModeAutoConfigService.php` |
 
 ---
 
@@ -146,8 +148,8 @@ The Dixlase admin panel has two operating modes: "Simple Mode" and "Advanced Mod
 | `settings.security.session` | **Hidden** | Auto-configured: default values are maintained |
 | `settings.security.csp` | **Hidden** | Auto-configured: ON, standard mode, warn-only |
 | `settings.security.extensions` | **ReadOnly** | Security preset display only |
-| `settings.security.ip` | **Hidden** | No auto-configured values (disabled) |
-| `settings.security.integrity` | **Hidden** | No auto-configured values |
+| `settings.security.ip` | **ReadOnly** | No auto-configured values; the lists in force are shown |
+| `settings.security.integrity` | **ReadOnly** | No auto-configured values; results are shown |
 | `settings.security.environment` | **Hidden** | Auto-configured: production environment, debug OFF |
 
 #### Global Settings > Themes & Plugin Management
@@ -251,7 +253,7 @@ When the page is accessed, the following is displayed:
 |------|----------------------|-----------|
 | Enable login attempt limit | **Enabled** | Foundation of brute-force protection |
 | Maximum attempts | **5 attempts** | Commonly recommended value |
-| IP maximum attempts | **20 attempts** | Accounts for shared IP environments |
+| IP maximum attempts | **10 attempts** | Twice the per-account limit, so one shared address does not lock everyone out first |
 | Time window | **15 minutes** | Commonly recommended value |
 | Lockout duration | **30 minutes** | Commonly recommended value |
 | Enable lockout notification | **Enabled** | Required for attack detection |
@@ -275,8 +277,8 @@ When the page is accessed, the following is displayed:
 
 | Item | Auto-Configured Value | Rationale |
 |------|----------------------|-----------|
-| Maximum registered devices | **5 devices** | Based on typical usage |
-| Authentication expiration | **10 minutes** | Commonly recommended value |
+| Maximum registered devices | **3 devices** | Based on typical usage |
+| Authentication expiration | **5 minutes** | Commonly recommended value |
 | Authentication email resend interval | **60 seconds** | Spam prevention |
 | 2FA attempt limit | **5 attempts** | Brute-force protection |
 | Attempt limit time window | **15 minutes** | Commonly recommended value |
@@ -328,7 +330,7 @@ When the page is accessed, the following is displayed:
 | Item | Auto-Configured Value | Rationale |
 |------|----------------------|-----------|
 | Error notification feature | **Enabled** | For early detection of issues |
-| Notification log level | **Critical and above** (Emergency, Alert, Critical) | Notifies only for critical issues. Error/Warning can be noise |
+| Notification log level | **Error and above** (Emergency, Alert, Critical, Error) | An error usually needs attention on a small site; Warning and below can be noise |
 
 <!-- TODO: Final confirmation of auto-configured values -->
 
@@ -370,15 +372,15 @@ The following is displayed in read-only mode:
 
 ---
 
-### Security > IP Access Control (`settings.security.ip`) --- Hidden
+### Security > IP Access Control (`settings.security.ip`) --- ReadOnly
 
-No auto-configured values (remains disabled). Can only be configured in Advanced Mode to prevent self-lockout from misconfiguration.
+No auto-configured values. A restriction set in Advanced Mode keeps applying after the switch, so the screen stays visible and shows the lists in force, with the form disabled. It can only be changed in Advanced Mode, to prevent self-lockout from misconfiguration.
 
 ---
 
-### Security > File Integrity Check (`settings.security.integrity`) --- Hidden
+### Security > File Integrity Check (`settings.security.integrity`) --- ReadOnly
 
-No auto-configured values. Hidden only, as there is currently no auto-execution feature.
+No auto-configured values. The results and the core manifest check are shown; scanning, acknowledging alerts, regenerating the baseline and deleting results need Advanced Mode.
 
 ---
 
@@ -428,6 +430,8 @@ The following is displayed in read-only mode:
 
 Summary of auto-configured values for items set to Hidden in Simple Mode.
 
+The security values are defined once, in `app/Settings/RecommendedSecuritySettings.php`. The installer seeds the same values, because a fresh install starts in Simple Mode, and the setting definitions take their defaults from there too. A test fails when any of them disagrees.
+
 ### Confirmed
 
 | Menu | Item | Auto-Configured Value |
@@ -443,8 +447,6 @@ Summary of auto-configured values for items set to Hidden in Simple Mode.
 | Media Settings | MIME content validation | Enabled |
 | Media Settings | SVG sanitization | Enabled |
 | Media Settings | ZIP security check | Enabled |
-| IP Access Control | --- | Disabled (no settings) |
-| File Integrity Check | --- | No configured values |
 | Database Management | --- | No automatic cleanup |
 | API Management | --- | API disabled |
 
@@ -456,13 +458,13 @@ Summary of auto-configured values for items set to Hidden in Simple Mode.
 | Password Settings | Uppercase/digits/symbols required | All enabled | Whether excessive |
 | Password Settings | Have I Been Pwned | Enabled | Whether external API dependency is acceptable |
 | Login Settings | Maximum attempts | 5 attempts | Whether too restrictive |
-| Login Settings | IP maximum attempts | 20 attempts | Whether shared IP consideration is sufficient |
+| Login Settings | IP maximum attempts | 10 attempts | |
 | Login Settings | Time window | 15 minutes | |
 | Login Settings | Lockout duration | 30 minutes | |
-| Two-Factor Auth | Maximum devices | 5 devices | |
-| Two-Factor Auth | Authentication expiration | 10 minutes | |
+| Two-Factor Auth | Maximum devices | 3 devices | |
+| Two-Factor Auth | Authentication expiration | 5 minutes | |
 | Two-Factor Auth | Recovery code count | 10 codes | |
-| Error Notifications | Notification level | Critical and above | Whether to include Error level |
+| Error Notifications | Notification level | Error and above | |
 | Session | Lifetime | 120 minutes | |
 
 ---
@@ -504,7 +506,7 @@ Summary of auto-configured values for items set to Hidden in Simple Mode.
 ### Behavior When Switching Modes
 
 - **Simple to Advanced**: All features are immediately unlocked. Auto-configured values remain as-is (until explicitly changed)
-- **Advanced to Simple**: A confirmation modal is displayed. A warning is shown that Hidden items will be overwritten with auto-configured values
+- **Advanced to Simple**: A confirmation modal is displayed. A warning is shown that Hidden items will be overwritten with auto-configured values. They are written again every time the mode is saved as Simple, including a save that keeps Simple Mode
 
 ---
 

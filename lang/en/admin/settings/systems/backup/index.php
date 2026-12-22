@@ -27,6 +27,14 @@ return [
         'cancel_label' => 'Cancel',
     ],
 
+    // Backup running in the background (#1323)
+    'run' => [
+        'title' => 'A backup is being created',
+        'message' => 'You can leave this page. The list reloads by itself until the backup is done.',
+        'already_running' => 'A backup is already being created. Wait until it finishes.',
+        'lost' => 'the process stopped without reporting a result. See storage/logs/backup.log.',
+    ],
+
     // 復元
     'restore_modal' => [
         'title' => 'Restore From Backup',
@@ -35,6 +43,7 @@ return [
         'cancel_label' => 'Cancel',
         'unverified_message' => 'The signature of this backup could not be verified: :reason Restore it only if you know where it came from. Restoring it anyway is recorded in the audit log. Continue?',
         'unverified_confirm_label' => 'Restore Anyway',
+        'version_warning' => 'Warning: this backup was taken on Dixlase v:backup, but this site runs v:site. It holds only one of the database and the core source, so after the restore the two will not match and the site may not work correctly. To undo an update, use a backup that holds both.',
     ],
 
     // 削除
@@ -53,7 +62,7 @@ return [
         'targets' => 'Targets',
         'size' => 'Size',
         'status' => 'Status',
-        'verification' => 'Verification',
+        'signature' => 'Signature',
         'hash' => 'Hash',
         'actions' => 'Actions',
         'path' => 'Storage path',
@@ -97,11 +106,13 @@ return [
         'deleted' => 'Deleted',
     ],
 
-    // 検証ステータス
-    'verifications' => [
-        'unchecked' => 'Unchecked',
-        'valid' => 'Valid',
-        'invalid' => 'Invalid',
+    // Short labels of the signature states, for the list (#1320)
+    'signature_labels' => [
+        'valid' => 'Signed',
+        'unsigned' => 'Not signed',
+        'invalid' => 'Mismatch',
+        'key_unavailable' => 'Key missing',
+        'not_checked' => 'Not checked',
     ],
 
     // アクションボタン
@@ -135,6 +146,7 @@ return [
         'signature' => 'Signature',
         'retention' => 'Retention until',
         'retention_none' => 'Kept indefinitely',
+        'core_version' => 'Dixlase version',
         'duration' => 'Duration',
         'file_missing' => 'The archive file for this backup is no longer on disk.',
         'note_label' => 'Note',
@@ -166,6 +178,4 @@ return [
         'target_invalid' => 'The selected backup target is invalid.',
         'retention_invalid' => 'Retention period must be a positive integer between 1 and 3650 days.',
     ],
-
-    'placeholder' => 'This page is under construction. The full UI will be available in an upcoming release.',
 ];

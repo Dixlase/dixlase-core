@@ -24,6 +24,7 @@ namespace Tests\Unit\Services\TwoFa;
 use App\Models\Member;
 use App\Models\SecuritySetting;
 use App\Services\TwoFa\TwoFaAttemptService;
+use App\Services\TwoFa\TwoFaService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -144,6 +145,40 @@ class TwoFaAttemptServiceTest extends TestCase
 
         $this->assertTrue($this->service->isLockedOut($this->member));
         $this->assertGreaterThan(0, $this->service->getRemainingLockoutTime($this->member));
+    }
+
+    public function test_the_lockout_lasts_for_the_duration_in_whole_minutes(): void
+    {
+        $this->freezeTime();
+        for ($i = 0; $i < 3; $i++) {
+            $this->service->recordAttempt($this->member, 'email', false);
+        }
+
+        $this->travel(90)->seconds();
+        $this->assertSame(29, $this->service->getRemainingLockoutTime($this->member));
+
+        $this->travel(27)->minutes();
+        $this->assertTrue($this->service->isLockedOut($this->member));
+
+        $this->travel(2)->minutes();
+        $this->assertFalse($this->service->isLockedOut($this->member));
+    }
+
+    public function test_a_lockout_shorter_than_the_window_ends_with_its_duration(): void
+    {
+        SecuritySetting::setValue('two_fa_lockout_duration', 5);
+        $this->freezeTime();
+        for ($i = 0; $i < 3; $i++) {
+            $this->service->recordAttempt($this->member, 'email', false);
+        }
+
+        $this->travel(5)->minutes();
+
+        $status = app(TwoFaService::class, [
+            'settingModelClass' => SecuritySetting::class,
+            'context' => 'admin',
+        ])->checkLockout($this->member);
+        $this->assertFalse($status['locked_out']);
     }
 
     public function test_model_failed_count_helpers_use_the_successful_column(): void

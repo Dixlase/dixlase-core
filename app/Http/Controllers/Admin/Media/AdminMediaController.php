@@ -51,11 +51,17 @@ use App\Http\Requests\Admin\Media\AdminMediaUpdateRequest;
 use App\Models\Media;
 use App\Models\MediaTag;
 use App\Services\Media\MediaSecurityService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
 class AdminMediaController extends AdminLoggedInController
 {
+    /**
+     * The tag filter's value for files without any tag (#1297).
+     */
+    private const UNTAGGED_FILTER = 'none';
+
     /**
      * Media settings repository
      */
@@ -120,7 +126,8 @@ class AdminMediaController extends AdminLoggedInController
         $uploadedBy = $request->get('uploaded_by');
         $dateFrom = $request->get('date_from');
         $dateTo = $request->get('date_to');
-        $tagId = (int) $request->get('tag');
+        $untagged = $request->get('tag') === self::UNTAGGED_FILTER;
+        $tagId = $untagged ? 0 : (int) $request->get('tag');
 
         // Build filter array
         $filters = [];
@@ -139,13 +146,18 @@ class AdminMediaController extends AdminLoggedInController
         if ($dateTo) {
             $filters['date_to'] = $dateTo;
         }
-        if ($tagId > 0) {
+        if ($untagged) {
+            $filters['untagged'] = true;
+        } elseif ($tagId > 0) {
             $filters['tag'] = $tagId;
         }
 
         // Execute pagination using repository
         $media = $this->mediaRepository->paginate($perPage, $filters, $sort, $order)
             ->withQueryString(); // Preserve URL parameters
+
+        // The cards list each file's tags; load them for the page at once
+        (new Collection($media->items()))->load('tags');
 
         $this->viewParams['media'] = $media;
         $this->viewParams['currentSort'] = $sort;
@@ -157,6 +169,7 @@ class AdminMediaController extends AdminLoggedInController
         $this->viewParams['dateTo'] = $dateTo;
         $this->viewParams['tags'] = MediaTag::withMediaCount()->get();
         $this->viewParams['currentTagId'] = $tagId > 0 ? $tagId : null;
+        $this->viewParams['untagged'] = $untagged;
 
         return view('admin.media.index', $this->viewParams);
     }
@@ -423,7 +436,8 @@ class AdminMediaController extends AdminLoggedInController
         $perPage = $request->get('per_page', 12);
         $search = $request->get('search');
         $type = $request->get('type');
-        $tagId = (int) $request->get('tag');
+        $untagged = $request->get('tag') === self::UNTAGGED_FILTER;
+        $tagId = $untagged ? 0 : (int) $request->get('tag');
 
         // Build filter array
         $filters = [];
@@ -433,7 +447,9 @@ class AdminMediaController extends AdminLoggedInController
         if ($type) {
             $filters['type'] = $type;
         }
-        if ($tagId > 0) {
+        if ($untagged) {
+            $filters['untagged'] = true;
+        } elseif ($tagId > 0) {
             $filters['tag'] = $tagId;
         }
 
