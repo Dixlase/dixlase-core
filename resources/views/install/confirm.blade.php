@@ -227,14 +227,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 <p class="text-center text-gray-700 dark:text-gray-300 mb-4">{!! __('install/confirm.confirm_description') !!}</p>
 
 <!-- インストール実行フォーム -->
-<div x-data="{ installing: false }">
+<div x-data="installConfirm('installProgressModal')">
     <form action="{{ route('install.confirm.store') }}" method="POST" class="space-y-4"
-          @submit="installing = true; $nextTick(() => openModal('installProgressModal'))">
+          @submit="start()">
         @csrf
         <nav aria-label="{{ __('install/common.form_navigation') }}" class="flex justify-center">
             <a href="{{ route('install.mail') }}"
                class="bg-gray-500 dark:bg-gray-600 text-white py-2 px-4 mx-4 rounded-lg hover:bg-gray-600 dark:hover:bg-gray-700 transition"
-               :class="installing && 'pointer-events-none opacity-50'">
+               :class="backLinkClass()">
                 {{ __('install/common.back_button') }}
             </a>
             <button type="submit"

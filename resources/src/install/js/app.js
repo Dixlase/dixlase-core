@@ -23,6 +23,7 @@ import './environment';
 import './database';
 import './complete';
 import './finalize-buttons';
+import './install-data';
 import './theme-download';
 import './hint';
 import './icon-font';

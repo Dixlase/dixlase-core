@@ -37,60 +37,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 @section('description', __('install/step3.database_description'))
 
 @section('content')
-<div x-data="{
-    driver: '{{ old('db_connection', $defaultDriver) }}',
-    sqliteDefaultPath: '{{ database_path('database.sqlite') }}',
-    mysqlDefaultDb: 'dixlase',
-    connectionSuccess: false,
-    testResult: '{{ __('install/step3.db_test_required') }}',
-    testResultClass: 'text-red-600 dark:text-red-400',
-    onDriverChange() {
-        // Swap db_database default when the driver toggles, so the user
-        // sees a sensible starting value for each backend (a name for
-        // MySQL, an absolute path for SQLite).
-        const dbInput = document.getElementById('db_database');
-        if (! dbInput) return;
-        if (this.driver === 'sqlite' && (dbInput.value === '' || dbInput.value === this.mysqlDefaultDb)) {
-            dbInput.value = this.sqliteDefaultPath;
-        } else if (this.driver !== 'sqlite' && dbInput.value === this.sqliteDefaultPath) {
-            dbInput.value = this.mysqlDefaultDb;
-        }
-    },
-    async testDatabaseConnection() {
-        const formData = new FormData();
-        formData.append('db_connection', document.getElementById('db_connection').value);
-        formData.append('db_database', document.getElementById('db_database').value);
-        if (this.driver !== 'sqlite') {
-            formData.append('db_host', document.getElementById('db_host').value);
-            formData.append('db_port', document.getElementById('db_port').value);
-            formData.append('db_username', document.getElementById('db_username').value);
-            formData.append('db_password', document.getElementById('db_password').value);
-        }
-        formData.append('_token', document.querySelector('input[name=_token]').value);
-
-        try {
-            const response = await fetch(document.getElementById('db-test-url').value, {
-                method: 'POST',
-                body: formData
-            });
-            const data = await response.json();
-
-            if (data.success) {
-                this.testResult = document.getElementById('db-success-message').value;
-                this.testResultClass = 'text-green-600 dark:text-green-400';
-                this.connectionSuccess = true;
-            } else {
-                this.testResult = data.message || 'Connection failed';
-                this.testResultClass = 'text-red-600 dark:text-red-400';
-                this.connectionSuccess = false;
-            }
-        } catch (error) {
-            this.testResult = 'Connection test failed';
-            this.testResultClass = 'text-red-600 dark:text-red-400';
-            this.connectionSuccess = false;
-        }
-    }
-}" x-init="$watch('driver', () => onDriverChange()); onDriverChange()">
+<div x-data="installDatabase('{{ old('db_connection', $defaultDriver) }}', '{{ database_path('database.sqlite') }}', '{{ __('install/step3.db_test_required') }}')">
 <form action="{{ route('install.database.store') }}" method="POST" class="space-y-6">
     @csrf
 
