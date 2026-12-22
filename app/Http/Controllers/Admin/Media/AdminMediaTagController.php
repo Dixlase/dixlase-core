@@ -88,9 +88,10 @@ class AdminMediaTagController extends AdminLoggedInController
     }
 
     /**
-     * Add tags to, or remove one from, every selected file. Each file goes
-     * through UpdateMediaTagsAction, so the audit trail and the permission
-     * check are the same as for a file's own page.
+     * Add tags to, or remove some from, every selected file, or clear all of
+     * its tags (#1346). Each file goes through UpdateMediaTagsAction, so the
+     * audit trail and the permission check are the same as for a file's own
+     * page. Clearing leaves the tags themselves in place.
      */
     public function bulk(Request $request): RedirectResponse
     {
@@ -101,20 +102,25 @@ class AdminMediaTagController extends AdminLoggedInController
             'add.*' => ['string', 'max:'.MediaTag::MAX_NAME_LENGTH],
             'remove' => ['nullable', 'array', 'max:'.MediaTag::MAX_TAGS_PER_REQUEST],
             'remove.*' => ['integer'],
+            'clear' => ['sometimes', 'boolean'],
         ]);
 
         $add = $validated['add'] ?? [];
         $remove = $validated['remove'] ?? [];
-        if ($add === [] && $remove === []) {
+        $clear = (bool) ($validated['clear'] ?? false);
+        if (! $clear && $add === [] && $remove === []) {
             return back()->with('error', __('admin/media/tags.error.nothing_to_change'));
         }
+
+        // An empty whole set detaches every tag of the file
+        $change = $clear ? ['tags' => []] : ['add' => $add, 'remove' => $remove];
 
         $actor = new MemberActor(AdminHelper::getMember());
         $changed = 0;
         $failed = 0;
         foreach (Media::whereIn('id', $validated['ids'])->get() as $media) {
             try {
-                $result = (new UpdateMediaTagsAction($media))->execute($actor, ['add' => $add, 'remove' => $remove]);
+                $result = (new UpdateMediaTagsAction($media))->execute($actor, $change);
                 if ($result->metadata['changed'] ?? false) {
                     $changed++;
                 }
