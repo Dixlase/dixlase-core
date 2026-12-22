@@ -52,6 +52,20 @@ class MediaSettingsAndSidebarDirectivesTest extends TestCase
         $this->assertStringContainsString("import '../../admin/media/js/settings';", $this->source('resources/src/common/js/app.js'));
     }
 
+    public function test_the_zip_settings_follow_the_toggle_string_value(): void
+    {
+        $view = $this->source('resources/views/admin/media/settings.blade.php');
+        $script = $this->source('resources/src/admin/media/js/settings.js');
+
+        // The shared toggle writes '1' / '0', and '0' is truthy (#1292).
+        // Off greys the values out and makes them read-only; disabled
+        // inputs would not submit, and the request requires both.
+        $this->assertStringContainsString('x-bind:class="zipSettingsClass()"', $view);
+        $this->assertSame(2, substr_count($view, 'x-bind:readonly="!zipSettingsOpen()"'));
+        $this->assertStringNotContainsString('x-show="showZipSettings"', $view);
+        $this->assertStringContainsString("return this.showZipSettings === '1';", $script);
+    }
+
     public function test_the_sidebar_reset_goes_through_an_event(): void
     {
         $view = $this->source('resources/views/admin/partials/sidebar.blade.php');
