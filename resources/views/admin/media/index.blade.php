@@ -89,6 +89,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                 class="media-bulk-toolbar__link">
                             {{ __('admin/media/tags.bulk.remove') }}
                         </button>
+                        <button type="button"
+                                @click="openBulkTagModal('clear')"
+                                :disabled="selectedIds.length === 0"
+                                class="media-bulk-toolbar__link">
+                            {{ __('admin/media/tags.bulk.clear') }}
+                        </button>
                     @endif
                     <button type="button"
                             @click="openBulkDeleteModal()"

@@ -172,6 +172,79 @@ class MediaTagTest extends TestCase
         $this->assertSame(['ja', 'ogp'], $b->fresh()->tags->pluck('name')->all());
     }
 
+    public function test_clearing_removes_every_tag_from_the_selected_files_only(): void
+    {
+        $a = $this->makeMedia('a.png');
+        $b = $this->makeMedia('b.png');
+        $untouched = $this->makeMedia('c.png');
+        $blog = MediaTag::create(['name' => 'blog']);
+        $ogp = MediaTag::create(['name' => 'ogp']);
+        $a->tags()->attach([$blog->id, $ogp->id]);
+        $b->tags()->attach($blog);
+        $untouched->tags()->attach([$blog->id, $ogp->id]);
+
+        $this->actingAs($this->admin, 'member')
+            ->post(route('admin.media.tags.bulk'), ['ids' => [$a->id, $b->id], 'clear' => '1'])
+            ->assertRedirect()
+            ->assertSessionHas('success', __('admin/media/tags.success.bulk_updated', ['count' => 2]));
+
+        $this->assertCount(0, $a->fresh()->tags);
+        $this->assertCount(0, $b->fresh()->tags);
+        $this->assertSame(['blog', 'ogp'], $untouched->fresh()->tags->pluck('name')->all());
+        // The tags themselves stay
+        $this->assertSame(2, MediaTag::count());
+    }
+
+    public function test_clearing_audits_the_removed_names_and_skips_a_file_without_tags(): void
+    {
+        $tagged = $this->makeMedia('tagged.png');
+        $loose = $this->makeMedia('loose.png');
+        $tagged->tags()->attach([MediaTag::create(['name' => 'blog'])->id, MediaTag::create(['name' => 'ogp'])->id]);
+
+        $this->actingAs($this->admin, 'member')
+            ->post(route('admin.media.tags.bulk'), ['ids' => [$tagged->id, $loose->id], 'clear' => '1'])
+            ->assertSessionHas('success', __('admin/media/tags.success.bulk_updated', ['count' => 1]));
+
+        $logs = AuditLog::where('action', 'media.tags_updated')->get();
+        $this->assertCount(1, $logs);
+        $this->assertSame([], $logs->first()->context['added']);
+        $this->assertEqualsCanonicalizing(['blog', 'ogp'], $logs->first()->context['removed']);
+        $this->assertCount(0, $loose->fresh()->tags);
+    }
+
+    public function test_a_member_who_may_not_upload_media_cannot_clear_tags(): void
+    {
+        $media = $this->makeMedia();
+        $media->tags()->attach(MediaTag::create(['name' => 'keep']));
+
+        $this->actingAs($this->member(MemberRole::GUEST), 'member')
+            ->post(route('admin.media.tags.bulk'), ['ids' => [$media->id], 'clear' => '1'])
+            ->assertSessionHas('error', __('admin/media/tags.error.bulk_partial', ['count' => 1]));
+
+        $this->assertSame(['keep'], $media->fresh()->tags->pluck('name')->all());
+        $this->assertSame(0, AuditLog::where('action', 'media.tags_updated')->count());
+    }
+
+    public function test_the_library_offers_clearing_only_once_a_tag_exists(): void
+    {
+        $this->makeMedia();
+
+        $this->actingAs($this->admin, 'member')
+            ->get(route('admin.media.index'))
+            ->assertOk()
+            ->assertDontSee('bulkTagClearForm', false);
+
+        MediaTag::create(['name' => 'blog']);
+
+        $this->actingAs($this->admin, 'member')
+            ->get(route('admin.media.index'))
+            ->assertOk()
+            ->assertSee("openBulkTagModal('clear')", false)
+            ->assertSee('id="bulkTagClearForm"', false)
+            ->assertSee('<input type="hidden" name="clear" value="1">', false)
+            ->assertSeeText(__('admin/media/tags.bulk.clear'));
+    }
+
     public function test_bulk_tagging_with_no_tag_changes_nothing(): void
     {
         $a = $this->makeMedia();
