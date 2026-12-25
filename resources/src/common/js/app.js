@@ -81,8 +81,10 @@ import '../../admin/privacy/js/user-delete';
 import Alpine from 'alpinejs';
 import collapse from '@alpinejs/collapse'
 import { registerCspBridge } from './alpine-csp-bridge';
+import { registerSharedAlpineData } from './alpine-data/index.js';
 
 Alpine.plugin(collapse)
 registerCspBridge(Alpine);
+registerSharedAlpineData(Alpine);
 window.Alpine = Alpine;
 Alpine.start();

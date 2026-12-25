@@ -26,7 +26,11 @@
  * @alpinejs/csp build (the strict-mode bundle): no inline JS expressions,
  * data is exposed as named registrations referenced by `x-data="name"`.
  *
- * Usage in a Vite entry:
+ * Core's common entry (resources/src/common/js/app.js) already calls
+ * registerSharedAlpineData(), so every page that loads it has these names:
+ * admin, sign-in and install, and a theme's front pages, which load it after
+ * the theme's own entry. Only an entry that starts an Alpine of its own,
+ * without the common entry, calls it itself:
  *
  *     import Alpine from 'alpinejs';
  *     import { registerSharedAlpineData } from '@/common/js/alpine-data/index.js';
@@ -150,7 +154,13 @@ export const tabs = () => ({
 /**
  * Modal / dialog state.
  *
- *     <div x-data="modal">
+ * Not registered by registerSharedAlpineData(): the name `modal` belongs to
+ * the factory behind `<x-ui-modal>` (`x-data="modal()"`, provided through the
+ * CSP bridge). Register this one under a name of your own to use it:
+ *
+ *     Alpine.data('myDialog', modal);
+ *
+ *     <div x-data="myDialog">
  *         <button @click="open">Open</button>
  *         <div x-show="isOpen" @keydown.escape.window="close">
  *             <button @click="close">×</button>
@@ -281,10 +291,15 @@ export const clipboardCopy = () => ({
 });
 
 /**
- * Register all shared data factories with an Alpine instance.
+ * Register the shared data factories with an Alpine instance.
  *
- * Idempotent — safe to call from multiple entry points; the second
- * registration of the same name is a no-op in Alpine.
+ * The common entry calls this before Alpine.start(), so `accordion`,
+ * `toggle`, `tabs` and `clipboardCopy` exist on every page that loads it.
+ * `modal` is left out on purpose (see its comment above).
+ *
+ * Calling it again re-registers the same factories, which is harmless. In
+ * Alpine a later Alpine.data() with the same name replaces the earlier one,
+ * so do not register a different factory under one of these names.
  */
 export function registerSharedAlpineData(Alpine) {
     if (!Alpine || typeof Alpine.data !== 'function') {
@@ -295,7 +310,6 @@ export function registerSharedAlpineData(Alpine) {
     Alpine.data('accordion', accordion);
     Alpine.data('toggle', toggle);
     Alpine.data('tabs', tabs);
-    Alpine.data('modal', modal);
     Alpine.data('clipboardCopy', clipboardCopy);
 }
 

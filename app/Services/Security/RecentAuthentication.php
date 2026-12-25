@@ -42,6 +42,10 @@ use Illuminate\Contracts\Session\Session;
 /**
  * @internal Core only. Do not reference from plugins/themes
  *
+ * Deliberately outside the Plugin API (dixlase-core#1146): a plugin guards a
+ * route with the `recent_auth` middleware rather than reading or setting the
+ * confirmation itself, so the session layout below can change freely.
+ *
  * Remembers, per session, when the signed-in member last confirmed who they
  * are by entering their password or using a passkey (dixlase-core#675).
  *
