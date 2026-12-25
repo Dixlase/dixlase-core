@@ -87,6 +87,9 @@ class CredentialChangeTest extends TestCase
         View::addNamespace('admin', [resource_path("views/{$adminTheme}")]);
 
         config(['session.driver' => 'guard-aware-database']);
+        // The session lottery would sometimes delete the expired rows these
+        // tests insert before the code under test counts them (#1349).
+        config(['session.lottery' => [0, 100]]);
         GuardAwareDatabaseSessionHandler::forgetStartedAtColumn();
 
         $this->owner = $this->makeMember('owner', MemberRole::SUPER_ADMIN);
