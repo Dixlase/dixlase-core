@@ -18,7 +18,7 @@
         "@tailwindcss/typography": "^0.5.19",
         "@tailwindcss/vite": "^4.3.3",
         "alpinejs": "^3.14.9",
-        "axios": "^1.7.4",
+        "axios": "^1.22.0",
         "laravel-vite-plugin": "^3.2.0",
         "lightningcss": "^1.32.0",
         "path": "^0.12.7",

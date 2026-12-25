@@ -3,7 +3,7 @@
 > **Notice — Interim Version.** This document is an interim version of the Dixlase Plugin API boundary definition, published so that the Plugin and Theme Exception (see `LICENSE-EXCEPTIONS`) has a referenceable API boundary from the initial release. The boundary definition may be refined in future releases; the version that applies to a given release is the one distributed with that release.
 
 **Version:** dev
-**Last Updated:** 2026-12-20
+**Last Updated:** 2026-12-22
 **Purpose:** Define the public Plugin API boundary for the AGPL license exception clause (see LICENSE-EXCEPTIONS)
 
 This document defines all components that form the "Plugin API" -- the public interfaces,
@@ -491,6 +491,7 @@ Beside the groups, a plugin may name this middleware on a route of its own:
 | Alias | Description |
 |---|---|
 | `front.ip` | The front-end IP filter. Use it on a public route that does not go through the `plugin.web` group. |
+| `recent_auth` | Recent re-authentication on an admin route. See 7.6. |
 
 ### 7.3 API URL Versioning & Plugin Route Layout
 
@@ -547,6 +548,28 @@ Why this matters:
 - A non-redirect plugin that prepends will be silently re-ordered if a redirect plugin is later activated, which can lead to subtle correctness bugs (the non-redirect plugin no longer sees the request first).
 
 If a future use case genuinely needs a deterministic priority across multiple non-redirect prependers, the path forward is to introduce a core `MiddlewareRegistry` with explicit priorities; until then this reservation is the contract.
+
+### 7.6 Recent Re-authentication
+
+A plugin puts a sensitive admin operation behind the same recent password or
+passkey confirmation core uses for its own (`App\Http\Middleware\RequireRecentAuthentication`).
+Guard operations that change how the site is protected, change credentials,
+install or enable code, or export or delete data in bulk.
+
+| Surface | Description |
+|---|---|
+| `recent_auth` | Middleware alias for a route in the plugin's `routes/admin.php`: `->middleware('recent_auth')`. Name the alias, not the class |
+| `recent_auth:N` | Ask for a confirmation within the last N minutes. Use it only for a shorter window than the operator's setting (5 to 180 minutes, 15 by default) |
+| `data-recent-auth` | On a link to a guarded `GET` route, so the admin page asks before following it. An unmarked link still works, through the confirmation screen |
+| `data-recent-auth-skip` | On a form that never performs a guarded operation (a preview form, for example), so the page does not ask first. The server still enforces the middleware |
+| 423 + `X-Dixlase-Recent-Auth` | The answer to a request that expects JSON and has no recent confirmation. The header and the body's `redirect` carry the confirmation URL. `fetch` and `axios` on an admin page already open the modal and retry; any other client handles the 423 itself |
+| `dixlase:recent-auth-cancelled` | Dispatched on `window` when the member cancels the modal, for resetting a busy button |
+
+Forms need nothing: every form an admin page submits to the site is checked
+first, including one sent with `form.submit()`. A link opened in a new tab and
+a page outside the admin layout go through the confirmation screen instead of
+the modal. The developer document `docs/development/plugins/recent-authentication.md`
+in core has examples.
 
 ---
 
@@ -1118,6 +1141,7 @@ The following are **internal implementation details** and are NOT covered by the
 - Private/protected methods of any listed class
 - Database schema internals not exposed through models
 - Core's own translation keys (`lang/*/common.php` and every other core lang file). A plugin may read them, and core's admin views do, but the keys and their wording may change in any release. Define your own keys for anything you cannot afford to have move
+- The `App\Services\Security\RecentAuthentication` service, the confirmation routes (`admin.recent-auth.*`) and the static helpers of the re-authentication middleware. Guard a route with `recent_auth` instead (7.6)
 - The `multilingual_content` block of `plugin.json`. Core does not read it; the multilingual integration does. Core's own seam for translatable content is `App\Contracts\Multilingual\TranslatableContentProvider`
 
 Plugins relying on internal components become derivative works subject to full AGPL-3.0 terms.

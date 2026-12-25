@@ -233,16 +233,20 @@ document.addEventListener('alpine:init', () => {
         },
 
         /**
-         * Bulk tagging (#766): "add" or "remove". The modal's tag input
-         * starts empty, and the selected ids go in as ids[] like the bulk
-         * delete's.
+         * Bulk tagging (#766): "add", "remove", or "clear" to remove every
+         * tag (#1346). The modal's tag input starts empty, and the selected
+         * ids go in as ids[] like the bulk delete's.
          */
         openBulkTagModal(mode) {
             if (this.selectedIds.length === 0) {
                 return;
             }
 
-            const prefix = mode === 'remove' ? 'bulkTagRemove' : 'bulkTagAdd';
+            const prefixes = { add: 'bulkTagAdd', remove: 'bulkTagRemove', clear: 'bulkTagClear' };
+            const prefix = prefixes[mode];
+            if (!prefix) {
+                return;
+            }
             const modal = document.getElementById(prefix + 'Modal');
             const form = document.getElementById(prefix + 'Form');
             if (!modal || !form) {

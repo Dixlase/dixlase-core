@@ -45,13 +45,18 @@ use Illuminate\Routing\Route;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * @internal Core only. Do not reference from plugins/themes
+ * @api Stable API available for plugins/themes
  *
  * Require the signed-in member to have confirmed their password or a passkey
  * within the last N minutes (dixlase-core#675).
  *
- * Usage on a core route: `->middleware('recent_auth')`, or `recent_auth:5`
- * for a shorter window than `security.recent_auth.minutes`.
+ * Usage on a core or plugin admin route: `->middleware('recent_auth')`, or
+ * `recent_auth:5` for a shorter window than `security.recent_auth.minutes`.
+ *
+ * The Plugin API is the `recent_auth` alias, its minutes parameter and the
+ * HEADER constant (dixlase-core#1146); a plugin names the alias, not this
+ * class. The static helpers below serve core's own confirmation check and
+ * are not part of it.
  *
  * Without a recent confirmation, a page request is sent to the confirmation
  * screen and comes back to the page afterwards. A form submission cannot be
@@ -68,6 +73,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class RequireRecentAuthentication
 {
+    /** Carries the confirmation URL on a 423 answer to a request that expects JSON. */
     public const HEADER = 'X-Dixlase-Recent-Auth';
 
     public function __construct(private readonly RecentAuthentication $recent) {}
@@ -117,15 +123,11 @@ class RequireRecentAuthentication
     }
 
     /**
-     * Where the member should land after confirming.
-     *
-     * A page request comes back to itself. Anything else comes back to the
-     * page it was sent from, as long as that page is on this site.
-     */
-    /**
      * The window, in minutes, for the middleware's parameter: `recent_auth:5`
      * gives 5, and no parameter (or a malformed one) gives the configured
      * default.
+     *
+     * @internal
      */
     public static function windowFor(?string $minutes): int
     {
@@ -139,6 +141,8 @@ class RequireRecentAuthentication
      *
      * Read from the route's own middleware, so the confirmation modal asks
      * exactly where this middleware would refuse (dixlase-core#1126).
+     *
+     * @internal
      */
     public static function routeWindow(Route $route): ?int
     {
@@ -157,6 +161,12 @@ class RequireRecentAuthentication
         return null;
     }
 
+    /**
+     * Where the member should land after confirming.
+     *
+     * A page request comes back to itself. Anything else comes back to the
+     * page it was sent from, as long as that page is on this site.
+     */
     private function intendedUrl(Request $request): string
     {
         if (self::isPageRequest($request)) {
@@ -177,6 +187,11 @@ class RequireRecentAuthentication
         return $request->isMethod('GET') && ! $request->expectsJson();
     }
 
+    /**
+     * Whether a URL is on this site.
+     *
+     * @internal
+     */
     public static function isOwnUrl(Request $request, string $url): bool
     {
         $origin = $request->getSchemeAndHttpHost();

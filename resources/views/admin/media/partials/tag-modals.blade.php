@@ -31,8 +31,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 --}}
 
 {{--
-Modals of the library's tags (#766): bulk add and bulk remove for the
-selection mode. Renaming and deleting live on the tag page. mediaIndex
+Modals of the library's tags (#766): bulk add, bulk remove and removing
+every tag (#1346) for the selection mode. Renaming and deleting live on the tag page. mediaIndex
 (resources/src/admin/media/js/index.js) fills the forms and opens them.
 Rendered only for members who can edit media.
 --}}
@@ -74,5 +74,22 @@ Rendered only for members who can edit media.
     </x-ui-modal>
     <form id="bulkTagRemoveForm" action="{{ route('admin.media.tags.bulk') }}" method="POST" style="display: none;">
         @csrf
+    </form>
+
+    <!-- Remove every tag (#1346) -->
+    <x-ui-modal
+        id="bulkTagClearModal"
+        :title="__('admin/media/tags.bulk.clear_title')"
+        message=""
+        :confirm_label="__('admin/media/tags.bulk.clear_confirm')"
+        :cancel_label="__('common.cancel')"
+        icon_type="warning"
+        form="bulkTagClearForm"
+    >
+        <p class="modal-message" data-bulk-tag-message="{{ __('admin/media/tags.bulk.clear_message', ['count' => ':count']) }}"></p>
+    </x-ui-modal>
+    <form id="bulkTagClearForm" action="{{ route('admin.media.tags.bulk') }}" method="POST" style="display: none;">
+        @csrf
+        <input type="hidden" name="clear" value="1">
     </form>
 @endif
