@@ -43,6 +43,106 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.3.9] — 2026-12-25
+
+Version 0.3.9 is named by the maintainer; it collects every change since 0.3.8 (#1347, #1351, #1353,
+#1356, #1357, #1358, #1360, #1361). The extension API (`dixlase_api`) stays at 0.1.
+
+Upgrading: saving the mode screen in simple mode no longer lowers a security setting that is already
+stronger than recommended. It raises only the weaker ones.
+
+### Security
+
+- `spomky-labs/pki-framework` is updated to 1.6.5 for GHSA-p4fv-3wh4-fgcj (medium; a crafted certificate
+  chain could take several seconds of CPU to validate) (#1361)
+
+### Added
+
+- In the media library's selection mode, "Remove all tags" removes every tag from the selected files
+  after a confirmation that names how many files change. Each change is audited; the tags themselves
+  are kept (#1347)
+
+### Changed
+
+- Simple mode treats each recommended security value as a floor: it raises a setting that is weaker and
+  keeps one that is as strong or stronger, so a site hardened in advanced mode is no longer weakened.
+  The session lifetime is capped at 120 minutes, session encryption is no longer turned off, and an
+  extension preset of `development` is raised to the default preset (#1360)
+
+### Fixed
+
+- The terminal command on the Updates screen works on the site it is shown on: a Docker-installer site
+  gets `docker compose exec dixlase.test php artisan dls:core:update`, any other site
+  `php artisan dls:core:update`. The screen says where to run it, and no longer asks for composer or
+  npm afterwards (#1356)
+- With the ZIP security check off, the ZIP detail settings are greyed out and read-only; before, they
+  did not react to the toggle (#1351)
+- The install screens work under the strict Alpine build: the database connection test, the progress
+  screen and the copy buttons (#1353)
+
+### Development
+
+- A test that inserts expired sessions no longer fails now and then when Laravel's session cleanup runs
+  (#1357)
+- `axios` is updated to 1.22.0 (#1358)
+
+## [0.3.8] — 2026-12-22
+
+Version 0.3.8 is named by the maintainer; it collects every change since 0.3.7 (#1317, #1319, #1325,
+#1326, #1327, #1328, #1329, #1331, #1337, #1338, #1339, #1340, #1341, #1342, #1343, #1345). The extension
+API (`dixlase_api`) stays at 0.1.
+
+Upgrading: with the default settings a login lockout now lasts 30 minutes, as the settings screen says,
+instead of about 15. A restore whose safety snapshot fails now stops instead of overwriting the site; use
+`dls:backup:restore --no-snapshot` to restore without one on purpose.
+
+### Security
+
+- `laravel/fortify` is updated to 1.45.0 for GHSA-72pr-vgpx-x986 (medium; the response time of a failed
+  login could tell a registered e-mail address from an unknown one) and GHSA-j2hx-42rj-gx4f (low; the
+  login throttle could be bypassed). `laravel/passkeys` moves to 0.3.1 with it; passkeys registered before
+  the update keep working (#1331)
+- `league/commonmark` is updated to 2.11.1 for GHSA-3jp3-hwvj-8g9p (medium; a small Markdown document
+  could exhaust PHP's memory limit) (#1345)
+- A password change ends the member's other sessions and clears the remember-me token; the session in use
+  continues under a new ID. Changing the e-mail address sends a notice to the previous address (#1342)
+- A login lockout lasts for the configured duration, counted from the last failure, for accounts, IP
+  addresses and the second step (#1340)
+- Unlocking a member, or a successful login, clears failures recorded under the account name as well as
+  the e-mail address (#1339)
+
+### Added
+
+- `security:admin-url` shows the address of the admin login screen, and `security:reset-password` sets a
+  member's password at a hidden prompt, applies the site's password rules, ends the member's sessions and
+  is audited (#1341)
+- "New Backup" in the admin panel creates the backup in a background process, so a large site no longer
+  hits the web server's time limit. The list shows the backup in progress and reports the result (#1329)
+- A restore that would put back the database or the core source of a different core version warns first;
+  new backups record the core version (#1328)
+- The media library list shows each file's tags, each linking to the library narrowed to that tag (#1319)
+
+### Changed
+
+- A restore stops before overwriting anything when its safety snapshot fails, and records the failure in
+  the restore history (#1327)
+- The mode screen describes what simple and advanced mode do, and no longer mentions a menu visibility
+  setting that does not exist (#1317)
+
+### Fixed
+
+- `security:mail-bypass` takes effect: while it is active, the e-mailed two-factor code counts as
+  unavailable. Its `password_reset` and `all` scopes, which never had an effect, are refused (#1337)
+- With the configuration cached, the mail server is no longer reported as not configured, which hid the
+  password reset and stopped login notifications (#1338)
+- The backup list and `dls:backup:list` show the signature state instead of a status that always read
+  "unchecked" (#1326)
+- The backup documentation no longer describes options that do not exist (#1325)
+
+### Development
+
+- A test records which state-changing routes verify CSRF; all but three, each with its reason, do (#1343)
+
 ## [0.3.7] — 2026-12-21
 
 Version 0.3.7 is named by the maintainer; it collects every change since 0.3.6 (#1304, #1307, #1308,

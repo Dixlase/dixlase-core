@@ -134,6 +134,34 @@
         @apply block text-sm text-gray-500 dark:text-gray-400;
     }
 
+    // The file's tags; each links to the library narrowed to that tag.
+    // Coloured, unlike the grey file-type badge above them.
+    .media-card__tags {
+        @apply flex flex-wrap gap-1.5 mb-3;
+
+        li {
+            @apply max-w-full;
+        }
+    }
+
+    .media-card__tag {
+        @apply inline-flex items-center gap-1 max-w-full px-2 py-1 text-xs font-medium rounded-full
+               text-blue-700 bg-blue-100 hover:bg-blue-200
+               dark:text-blue-200 dark:bg-blue-900 dark:hover:bg-blue-800
+               transition-colors duration-200;
+
+        // A long name without spaces must not widen the card
+        span {
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+
+        i {
+            @apply shrink-0;
+            font-size: 0.625rem;
+        }
+    }
+
     .media-card__actions {
         @apply flex items-center justify-center gap-2 pt-3 border-t border-gray-200 dark:border-gray-700;
     }

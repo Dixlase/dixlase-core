@@ -87,6 +87,10 @@ return [
         'add_message' => '選択した<strong>:count</strong>件のファイルにタグを付けます。',
         'remove_message' => '選択した<strong>:count</strong>件のファイルからタグを外します。',
         'apply' => '適用',
+        'clear' => 'すべてのタグを外す',
+        'clear_title' => '選択したファイルのタグをすべて外す',
+        'clear_message' => '選択した<strong>:count</strong>件のファイルから、すべてのタグを外します。タグ自体は残ります。',
+        'clear_confirm' => 'すべて外す',
     ],
 
     'success' => [

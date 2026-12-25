@@ -87,6 +87,10 @@ return [
         'add_message' => 'The tags are added to <strong>:count</strong> selected files.',
         'remove_message' => 'The tags are removed from <strong>:count</strong> selected files.',
         'apply' => 'Apply',
+        'clear' => 'Remove all tags',
+        'clear_title' => 'Remove all tags from the selected files',
+        'clear_message' => 'Every tag is removed from <strong>:count</strong> selected files. The tags themselves stay.',
+        'clear_confirm' => 'Remove all',
     ],
 
     'success' => [

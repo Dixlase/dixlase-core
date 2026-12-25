@@ -254,7 +254,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     </div>
 
                     {{-- ZIP advanced settings --}}
-                    <div x-show="showZipSettings" x-transition class="mt-4 pt-4 border-t border-blue-200 dark:border-blue-700">
+                    <div x-bind:class="zipSettingsClass()" class="transition-opacity mt-4 pt-4 border-t border-blue-200 dark:border-blue-700">
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div>
                                 <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -264,6 +264,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                     <x-form-text
                                         type="number"
                                         name="zip_max_compression_ratio"
+                                        x-bind:readonly="!zipSettingsOpen()"
                                         :value="$securitySettings['zip_max_compression_ratio'] ?? 100"
                                         class="w-24"
                                         :min="10"
@@ -283,6 +284,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                     <x-form-text
                                         type="number"
                                         name="zip_max_file_count"
+                                        x-bind:readonly="!zipSettingsOpen()"
                                         :value="$securitySettings['zip_max_file_count'] ?? 1000"
                                         class="w-24"
                                         :min="10"
