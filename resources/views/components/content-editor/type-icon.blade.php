@@ -35,10 +35,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 {{--
 The editor a record is written in, as a small icon for list screens.
 
-The icon, its colour and its label come from ContentEditorType, so a type
-added there appears in every list that uses this component. The label is
-the tooltip and the screen-reader text; with showLabel it is printed next
-to the icon as well. The editor screen's larger card is
+The icon and its label come from ContentEditorType, so a type added there
+appears in every list that uses this component. The icon has no colour of
+its own: it takes the colour of the text it sits in, so it reads as a
+label rather than a status (#1365). The label is the tooltip and the
+screen-reader text; with showLabel it is printed next to the icon as well. The editor screen's larger card is
 <x-content-editor.type-badge>.
 
 type       A ContentEditorType case or its slug ('markdown', 'html', ...).
@@ -61,10 +62,10 @@ Other attributes (class, ...) are merged onto the outer span.
 
 @if ($editorType)
     @php($editorTypeLabel = __($editorType->translationKey()))
-    <span {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300 align-middle']) }}
+    <span {{ $attributes->merge(['class' => 'inline-flex items-center gap-1.5 text-xs align-middle']) }}
           title="{{ $editorTypeLabel }}"
           data-editor-type="{{ $editorType->slug() }}">
-        <i class="{{ $editorType->iconClass() }} shrink-0" style="color: {{ $editorType->iconColor() }}" aria-hidden="true"></i>
+        <i class="{{ $editorType->iconClass() }} shrink-0" aria-hidden="true"></i>
         @if ($showLabel)
             <span>{{ $editorTypeLabel }}</span>
         @else
