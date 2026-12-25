@@ -52,8 +52,8 @@ Plugin API の安定性は [`PLUGIN-API.md`](./PLUGIN-API.md#stability-pledge) �
 
 ### セキュリティ
 
-- `spomky-labs/pki-framework` を 1.6.5 に上げました。PKSA-5fcg-ymjr-sx1z（中程度。名前の制約を、証明書が
-  持つ名前の一部にしか照らさないことがありました）への対応です (#1361)
+- `spomky-labs/pki-framework` を 1.6.5 に上げました。GHSA-p4fv-3wh4-fgcj（中程度。細工した証明書チェーンの
+  検証に、数秒の CPU 時間がかかることがありました）への対応です (#1361)
 
 ### 追加
 

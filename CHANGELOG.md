@@ -53,8 +53,8 @@ stronger than recommended. It raises only the weaker ones.
 
 ### Security
 
-- `spomky-labs/pki-framework` is updated to 1.6.5 for PKSA-5fcg-ymjr-sx1z (medium; a name constraint
-  could be checked against fewer names than the certificate carries) (#1361)
+- `spomky-labs/pki-framework` is updated to 1.6.5 for GHSA-p4fv-3wh4-fgcj (medium; a crafted certificate
+  chain could take several seconds of CPU to validate) (#1361)
 
 ### Added
 
