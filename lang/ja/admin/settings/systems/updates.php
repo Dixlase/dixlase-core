@@ -56,8 +56,9 @@ return [
         'cli_alternative_heading' => 'ターミナルから実行する場合',
         'cli_alternative_intro' => 'Web UI からアップグレードを実行できない場合、または手動で実行・出力を確認したい場合は、下記のコマンドをコピーしてサーバ上で実行してください。',
         'cli_required' => 'コアのアップグレードは、リクエスト処理中に動作中のアプリを置き換えないようターミナルから実行する必要があります。下記コマンドをコピーしてサーバ上で実行してください。',
-        'cli_command' => 'docker exec -i dixlase-dev-app php artisan dls:core:update',
-        'cli_followups' => '更新完了後、composer.json が変更されていれば `composer install --no-dev`、アセットが変更されていれば `npm install && npm run build` を実行し、PHP-FPM を再起動してください。',
+        'cli_where' => 'サイトのフォルダ（artisan があるフォルダ）で実行してください。',
+        'cli_where_docker' => 'Docker インストーラーのフォルダ（docker-compose.yml があるフォルダ）で実行してください。',
+        'cli_followups' => 'リリースには PHP の依存パッケージとビルド済みのアセットが含まれているため、更新後にインストールするものはありません。PHP の opcache で validate_timestamps=0 にしている場合は、完了後に PHP-FPM を再読み込みしてください。',
         'execute_not_implemented' => 'コアの更新検知は有効化されましたが、Web UI からのアップグレード実行は別途実装中です。当面は上記の CLI コマンドを使用してください。',
         'not_implemented' => 'コア本体のアップデート機能は別タスクで準備中です。利用可能になり次第、ここに表示されます。',
         'rollback' => [
