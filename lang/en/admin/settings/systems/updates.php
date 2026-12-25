@@ -56,8 +56,9 @@ return [
         'cli_alternative_heading' => 'Or run from a terminal',
         'cli_alternative_intro' => 'You can also run the upgrade yourself from a terminal — useful if PHP exec() is disabled, or if you want to keep the long-running output in view.',
         'cli_required' => 'Core upgrades must be run from a terminal so the running app is not replaced mid-request. Copy the command below and execute it on the server.',
-        'cli_command' => 'docker exec -i dixlase-dev-app php artisan dls:core:update',
-        'cli_followups' => 'After the update completes, run `composer install --no-dev` if composer.json changed and `npm install && npm run build` if assets changed, then restart PHP-FPM.',
+        'cli_where' => 'Run it in the site\'s folder, the one that holds artisan.',
+        'cli_where_docker' => 'Run it in the Docker installer\'s folder, the one that holds docker-compose.yml.',
+        'cli_followups' => 'The release includes its PHP dependencies and built assets, so there is nothing to install afterwards. If PHP opcache uses validate_timestamps=0, reload PHP-FPM once it finishes.',
         'execute_not_implemented' => 'Core update detection is now wired up, but executing core upgrades from the web UI is still being implemented. Use the CLI command shown above for now.',
         'not_implemented' => 'Core update functionality is being prepared in a separate task and will appear here once available.',
         'rollback' => [

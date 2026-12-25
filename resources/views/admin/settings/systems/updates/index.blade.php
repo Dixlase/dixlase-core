@@ -347,7 +347,7 @@ file is governed by the AGPL terms below.
 
                     {{-- "ターミナルから実行する場合" CLI alternative. Hidden in
                          simple-mode admin: operators on that profile do not
-                         need the docker exec command and the box adds
+                         need the terminal command and the box adds
                          visual weight without payoff for them. Full-mode
                          operators (and ops engineers verifying release
                          scripts) keep it. --}}
@@ -362,13 +362,14 @@ file is governed by the AGPL terms below.
                                      x-data="systemUpdatesCliCopy"
                                      data-copy-label="{{ __('common.copy') }}"
                                      data-copied-label="{{ __('common.copied') }}">
-                                    <code x-ref="cmd" class="flex-1 font-mono text-xs bg-gray-900 text-gray-100 px-3 py-2 rounded select-all">{{ __('admin/settings/systems/updates.core.cli_command') }}</code>
+                                    <code x-ref="cmd" class="flex-1 font-mono text-xs bg-gray-900 text-gray-100 px-3 py-2 rounded select-all">{{ $coreUpdateTerminal['command'] }}</code>
                                     <button type="button" @click="copy()"
                                             class="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors">
                                         <i class="fas" :class="iconClass()"></i>
                                         <span x-text="label()"></span>
                                     </button>
                                 </div>
+                                <p class="text-xs text-gray-500 dark:text-gray-400">{{ $coreUpdateTerminal['where'] }}</p>
                                 <p class="text-xs text-gray-500 dark:text-gray-400">{{ __('admin/settings/systems/updates.core.cli_followups') }}</p>
                             </div>
                         </details>
