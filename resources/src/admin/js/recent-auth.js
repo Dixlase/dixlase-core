@@ -34,6 +34,11 @@
  * 3. `recentAuth` is the Alpine data of the confirmation screen, which stays
  *    as the fallback when the modal is not on the page (or the script does
  *    not run).
+ *
+ * Plugin API (#1146, listed in PLUGIN-API.md): the `data-recent-auth` link
+ * attribute, the `data-recent-auth-skip` form attribute, and the
+ * `dixlase:recent-auth-cancelled` window event. Everything else in this file
+ * is internal.
  */
 
 import Alpine from 'alpinejs';
