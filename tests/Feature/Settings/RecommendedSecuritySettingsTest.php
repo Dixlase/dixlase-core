@@ -108,4 +108,47 @@ class RecommendedSecuritySettingsTest extends TestCase
 
         RecommendedSecuritySettings::value('no_such_setting');
     }
+
+    public function test_every_recommended_value_says_which_direction_is_stronger(): void
+    {
+        $directions = RecommendedSecuritySettings::directions();
+        $allowed = [
+            RecommendedSecuritySettings::STRONGER_HIGHER,
+            RecommendedSecuritySettings::STRONGER_LOWER,
+            RecommendedSecuritySettings::EXACT,
+        ];
+
+        $this->assertEqualsCanonicalizing(array_keys(RecommendedSecuritySettings::all()), array_keys($directions));
+
+        foreach ($directions as $key => $direction) {
+            $this->assertContains($direction, $allowed, "Unknown direction for [{$key}]");
+        }
+    }
+
+    public function test_raise_keeps_a_value_that_is_as_strong_or_stronger(): void
+    {
+        $this->assertSame('16', RecommendedSecuritySettings::raise('password_min_length', '16'));
+        $this->assertSame('8', RecommendedSecuritySettings::raise('password_min_length', '8'));
+        $this->assertSame('3', RecommendedSecuritySettings::raise('login_attempt_max_attempts', '3'));
+        $this->assertSame('7', RecommendedSecuritySettings::raise('extension_audit_max_age_days', 7));
+    }
+
+    public function test_raise_replaces_a_weaker_or_missing_value(): void
+    {
+        $this->assertSame('8', RecommendedSecuritySettings::raise('password_min_length', '6'));
+        $this->assertSame('5', RecommendedSecuritySettings::raise('login_attempt_max_attempts', '20'));
+        // Zero is not a stronger limit: it is outside what the screen accepts.
+        $this->assertSame('5', RecommendedSecuritySettings::raise('login_attempt_max_attempts', '0'));
+        $this->assertSame('1', RecommendedSecuritySettings::raise('csp_enabled', '0'));
+        $this->assertSame('8', RecommendedSecuritySettings::raise('password_min_length', null));
+        $this->assertSame('8', RecommendedSecuritySettings::raise('password_min_length', 'abc'));
+    }
+
+    public function test_raise_always_writes_an_exact_value(): void
+    {
+        $this->assertSame(
+            RecommendedSecuritySettings::value('two_fa_recovery_codes_count'),
+            RecommendedSecuritySettings::raise('two_fa_recovery_codes_count', '20'),
+        );
+    }
 }

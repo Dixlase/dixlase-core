@@ -25,6 +25,8 @@ use App\Contracts\Repositories\MediaSettingRepositoryInterface;
 use App\Contracts\Repositories\SecuritySettingRepositoryInterface;
 use App\Enums\CspBlocklistAction;
 use App\Enums\CspMode;
+use App\Enums\ExtensionSecurityLevel;
+use App\Enums\ExtensionSecurityPreset;
 use App\Enums\LogLevel;
 use App\Helpers\ConfigHelper;
 use App\Services\AdminModeAutoConfigService;
@@ -96,16 +98,25 @@ class AdminModeAutoConfigServiceTest extends TestCase
         $this->assertEquals('1', $this->securitySettingRepository->get('pwned_password_check_enabled'));
     }
 
-    public function test_apply_password_defaults_overwrites_existing_values(): void
+    public function test_apply_password_defaults_raises_weaker_values(): void
     {
-        // カスタム値を事前設定
-        $this->securitySettingRepository->set('password_min_length', '16');
+        $this->securitySettingRepository->set('password_min_length', '6');
         $this->securitySettingRepository->set('password_require_uppercase', '0');
 
         $this->service->applyPasswordDefaults();
 
         $this->assertEquals('8', $this->securitySettingRepository->get('password_min_length'));
         $this->assertEquals('1', $this->securitySettingRepository->get('password_require_uppercase'));
+    }
+
+    public function test_apply_password_defaults_keeps_stronger_values(): void
+    {
+        // Hardened in advanced mode before the site is handed over.
+        $this->securitySettingRepository->set('password_min_length', '16');
+
+        $this->service->applyPasswordDefaults();
+
+        $this->assertEquals('16', $this->securitySettingRepository->get('password_min_length'));
     }
 
     // ========================================
@@ -122,6 +133,21 @@ class AdminModeAutoConfigServiceTest extends TestCase
         $this->assertEquals('15', $this->securitySettingRepository->get('login_attempt_time_window'));
         $this->assertEquals('30', $this->securitySettingRepository->get('login_attempt_lockout_duration'));
         $this->assertEquals('1', $this->securitySettingRepository->get('login_attempt_lockout_notification_enabled'));
+    }
+
+    public function test_apply_login_defaults_keeps_lower_limits_and_raises_higher_ones(): void
+    {
+        $this->securitySettingRepository->set('login_attempt_max_attempts', '3');
+        $this->securitySettingRepository->set('login_attempt_max_attempts_ip', '50');
+        $this->securitySettingRepository->set('login_attempt_lockout_duration', '120');
+        $this->securitySettingRepository->set('login_attempt_limit_enabled', '0');
+
+        $this->service->applyLoginDefaults();
+
+        $this->assertEquals('3', $this->securitySettingRepository->get('login_attempt_max_attempts'));
+        $this->assertEquals('10', $this->securitySettingRepository->get('login_attempt_max_attempts_ip'));
+        $this->assertEquals('120', $this->securitySettingRepository->get('login_attempt_lockout_duration'));
+        $this->assertEquals('1', $this->securitySettingRepository->get('login_attempt_limit_enabled'));
     }
 
     // ========================================
@@ -162,16 +188,29 @@ class AdminModeAutoConfigServiceTest extends TestCase
     // applySessionDefaults: セッション設定
     // ========================================
 
-    public function test_apply_session_defaults_sets_correct_values(): void
+    public function test_apply_session_defaults_caps_a_longer_lifetime(): void
     {
-        // カスタム値を事前設定
-        ConfigHelper::setSessionLifetime(30);
-        ConfigHelper::setSessionEncrypt(true);
+        // ConfigHelper reads the stored value only on an installed site.
+        config(['app.installed' => true]);
+        ConfigHelper::setSessionLifetime(600);
+        ConfigHelper::setSessionEncrypt(false);
 
         $this->service->applySessionDefaults();
 
         $this->assertEquals(120, ConfigHelper::getSessionLifetime());
         $this->assertFalse(ConfigHelper::getSessionEncrypt());
+    }
+
+    public function test_apply_session_defaults_keeps_a_shorter_lifetime_and_encryption(): void
+    {
+        config(['app.installed' => true]);
+        ConfigHelper::setSessionLifetime(30);
+        ConfigHelper::setSessionEncrypt(true);
+
+        $this->service->applySessionDefaults();
+
+        $this->assertEquals(30, ConfigHelper::getSessionLifetime());
+        $this->assertTrue(ConfigHelper::getSessionEncrypt());
     }
 
     // ========================================
@@ -189,6 +228,65 @@ class AdminModeAutoConfigServiceTest extends TestCase
         $this->assertEquals('1', $this->securitySettingRepository->get('csp_blocklist_check_enabled'));
         $this->assertEquals((string) CspBlocklistAction::Warn->value, $this->securitySettingRepository->get('csp_blocklist_action'));
         $this->assertEquals('tracking,malware,phishing,cryptominer', $this->securitySettingRepository->get('csp_blocklist_enabled_categories'));
+    }
+
+    public function test_apply_csp_defaults_keeps_a_stricter_mode_and_blocking(): void
+    {
+        // Strict mode is reserved as the value above Standard; it is not a
+        // selectable case yet, so the stored value is written directly.
+        $strict = (string) (CspMode::Standard->value + 1);
+        $this->securitySettingRepository->set('csp_mode', $strict);
+        $this->securitySettingRepository->set('csp_blocklist_action', (string) CspBlocklistAction::Block->value);
+
+        $this->service->applyCspDefaults();
+
+        $this->assertEquals($strict, $this->securitySettingRepository->get('csp_mode'));
+        $this->assertEquals((string) CspBlocklistAction::Block->value, $this->securitySettingRepository->get('csp_blocklist_action'));
+    }
+
+    public function test_apply_csp_defaults_raises_development_mode_and_a_disabled_csp(): void
+    {
+        $this->securitySettingRepository->set('csp_mode', (string) CspMode::Development->value);
+        $this->securitySettingRepository->set('csp_enabled', '0');
+
+        $this->service->applyCspDefaults();
+
+        $this->assertEquals((string) CspMode::Standard->value, $this->securitySettingRepository->get('csp_mode'));
+        $this->assertEquals('1', $this->securitySettingRepository->get('csp_enabled'));
+    }
+
+    // ========================================
+    // applyExtensionsDefaults
+    // ========================================
+
+    public function test_apply_extensions_defaults_raises_the_development_preset_with_its_flags(): void
+    {
+        $this->securitySettingRepository->set('extension_security_preset', ExtensionSecurityPreset::Development->value);
+        $this->securitySettingRepository->set('extension_plugin_max_health_level', (string) ExtensionSecurityLevel::NotVerified->value);
+        $this->securitySettingRepository->set('extension_theme_max_health_level', (string) ExtensionSecurityLevel::NotVerified->value);
+
+        $this->service->applyExtensionsDefaults();
+
+        $default = ExtensionSecurityPreset::default();
+        $flags = $default->getDefaultSettings();
+
+        $this->assertEquals($default->value, $this->securitySettingRepository->get('extension_security_preset'));
+        $this->assertEquals((string) $flags['plugin_max_health_level'], $this->securitySettingRepository->get('extension_plugin_max_health_level'));
+        $this->assertEquals((string) $flags['theme_max_health_level'], $this->securitySettingRepository->get('extension_theme_max_health_level'));
+        $this->assertEquals($flags['require_signature'] ? '1' : '0', $this->securitySettingRepository->get('extension_require_signature'));
+    }
+
+    public function test_apply_extensions_defaults_keeps_other_presets(): void
+    {
+        $this->securitySettingRepository->set('extension_security_preset', ExtensionSecurityPreset::Strict->value);
+        $this->securitySettingRepository->set('extension_require_signature', '1');
+        $this->securitySettingRepository->set('extension_audit_max_age_days', '7');
+
+        $this->service->applyExtensionsDefaults();
+
+        $this->assertEquals(ExtensionSecurityPreset::Strict->value, $this->securitySettingRepository->get('extension_security_preset'));
+        $this->assertEquals('1', $this->securitySettingRepository->get('extension_require_signature'));
+        $this->assertEquals('7', $this->securitySettingRepository->get('extension_audit_max_age_days'));
     }
 
     // ========================================

@@ -121,6 +121,105 @@ final class RecommendedSecuritySettings
     }
 
     /**
+     * A larger stored value is at least as strong as the recommended one.
+     */
+    public const STRONGER_HIGHER = 'higher';
+
+    /**
+     * A smaller stored value (of at least 1) is at least as strong.
+     */
+    public const STRONGER_LOWER = 'lower';
+
+    /**
+     * No direction is stronger: simple mode always writes the recommended value.
+     */
+    public const EXACT = 'exact';
+
+    /**
+     * Which direction makes each setting stronger.
+     *
+     * Simple mode treats a recommended value as a floor: it raises a weaker
+     * stored value and keeps one that is as strong or stronger, so a site
+     * hardened in advanced mode is not weakened when it is handed over in
+     * simple mode. On/off switches count as higher (1 is on), and so do
+     * csp_mode (Development < Standard < Strict) and csp_blocklist_action
+     * (Warn < Block).
+     *
+     * @return array<string, string> setting key => self::STRONGER_* or self::EXACT
+     */
+    public static function directions(): array
+    {
+        return [
+            'password_min_length' => self::STRONGER_HIGHER,
+            'password_require_uppercase' => self::STRONGER_HIGHER,
+            'password_require_number' => self::STRONGER_HIGHER,
+            'password_require_symbol' => self::STRONGER_HIGHER,
+            // Not a hardening switch: it keeps password reset reachable.
+            'password_reset_enabled' => self::EXACT,
+            'pwned_password_check_enabled' => self::STRONGER_HIGHER,
+
+            'login_attempt_limit_enabled' => self::STRONGER_HIGHER,
+            'login_attempt_max_attempts' => self::STRONGER_LOWER,
+            'login_attempt_max_attempts_ip' => self::STRONGER_LOWER,
+            'login_attempt_time_window' => self::STRONGER_HIGHER,
+            'login_attempt_lockout_duration' => self::STRONGER_HIGHER,
+            'login_attempt_lockout_notification_enabled' => self::STRONGER_HIGHER,
+
+            'two_fa_passkey_max_devices' => self::EXACT,
+            'two_fa_expire_minutes' => self::STRONGER_LOWER,
+            'two_fa_resend_interval_seconds' => self::STRONGER_HIGHER,
+            'two_fa_max_attempts' => self::STRONGER_LOWER,
+            'two_fa_attempt_window' => self::STRONGER_HIGHER,
+            'two_fa_lockout_duration' => self::STRONGER_HIGHER,
+            'two_fa_lockout_notification_enabled' => self::STRONGER_HIGHER,
+            'two_fa_recovery_codes_count' => self::EXACT,
+            'two_fa_recovery_code_regenerate_interval' => self::EXACT,
+
+            'notification_enabled' => self::STRONGER_HIGHER,
+            'notification_log_levels' => self::EXACT,
+
+            'csp_enabled' => self::STRONGER_HIGHER,
+            'csp_mode' => self::STRONGER_HIGHER,
+            'csp_log_violations' => self::STRONGER_HIGHER,
+            'csp_exclude_dev_tools' => self::EXACT,
+            'csp_blocklist_check_enabled' => self::STRONGER_HIGHER,
+            'csp_blocklist_action' => self::STRONGER_HIGHER,
+            'csp_blocklist_enabled_categories' => self::EXACT,
+
+            'extension_audit_max_age_days' => self::STRONGER_LOWER,
+        ];
+    }
+
+    /**
+     * The value simple mode stores for one setting, given what is stored now.
+     *
+     * Returns the stored value when it is at least as strong as the
+     * recommended one, and the recommended value otherwise (including when
+     * nothing, or something that is not a number, is stored).
+     *
+     * @throws \InvalidArgumentException when the key has no recommended value
+     */
+    public static function raise(string $key, mixed $current): string
+    {
+        $recommended = self::value($key);
+        $direction = self::directions()[$key] ?? self::EXACT;
+
+        if ($direction === self::EXACT || ! is_numeric($current)) {
+            return $recommended;
+        }
+
+        $stored = (int) $current;
+
+        $keep = match ($direction) {
+            self::STRONGER_HIGHER => $stored >= (int) $recommended,
+            self::STRONGER_LOWER => $stored >= 1 && $stored <= (int) $recommended,
+            default => false,
+        };
+
+        return $keep ? (string) $stored : $recommended;
+    }
+
+    /**
      * The recommended value of one setting.
      *
      * @throws \InvalidArgumentException when the key has no recommended value

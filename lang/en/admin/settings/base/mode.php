@@ -34,7 +34,7 @@
 
 return [
     'heading' => 'Mode Settings',
-    'description' => 'Switch the admin panel display mode. Simple Mode shows only the main menus and automatically sets specialized settings to the recommended values.',
+    'description' => 'Switch the admin panel display mode. Simple Mode shows only the main menus and automatically raises specialized settings that are weaker than recommended to the recommended values.',
 
     // Mode selection
     'mode_selection' => 'Mode Selection',
@@ -53,7 +53,7 @@ return [
     'recommended' => 'Recommended',
 
     // Simple mode cautions (displayed on card)
-    'simple_caution_settings_reset' => 'Some security settings will be reset to recommended values',
+    'simple_caution_settings_reset' => 'Security settings weaker than recommended will be raised to the recommended values',
     'simple_caution_menu_hidden' => 'Some menus will be hidden',
     'simple_caution_auto_optimize' => 'Hidden menu settings will be automatically optimized',
 
@@ -65,7 +65,7 @@ return [
     // Mode switch warning modal
     'switch_modal_title' => 'Switch mode?',
     'switch_to_simple_warning' => 'Switching to Simple Mode will apply the following changes:',
-    'switch_to_simple_warn_1' => 'Some security settings are overwritten with the recommended values, also when you save again in Simple Mode',
+    'switch_to_simple_warn_1' => 'Security settings weaker than recommended are raised to the recommended values, and settings as strong or stronger are kept. The same happens when you save again in Simple Mode',
     'switch_to_simple_warn_2' => 'Some menus will be hidden',
     'switch_to_simple_warn_3' => 'Hidden menu settings will be automatically optimized',
     'switch_to_simple_note' => 'You can switch back to Advanced Mode at any time.',
