@@ -340,7 +340,7 @@ When the page is accessed, the following is displayed:
 
 | Item | Auto-Configured Value | Rationale |
 |------|----------------------|-----------|
-| Session lifetime | **120 minutes (default value maintained)** | Based on typical usage |
+| Session lifetime | **At most 120 minutes (a shorter one is kept)** | Based on typical usage |
 
 <!-- TODO: Final confirmation of auto-configured values -->
 
@@ -432,15 +432,17 @@ Summary of auto-configured values for items set to Hidden in Simple Mode.
 
 The security values are defined once, in `app/Settings/RecommendedSecuritySettings.php`. The installer seeds the same values, because a fresh install starts in Simple Mode, and the setting definitions take their defaults from there too. A test fails when any of them disagrees.
 
+A recommended value is a floor, not a fixed value. Simple Mode raises a setting that is weaker than recommended and keeps one that is as strong or stronger, so a site hardened in Advanced Mode is not weakened when it is handed over in Simple Mode. `RecommendedSecuritySettings::directions()` says which direction is stronger for each setting: higher (minimum length, lockout duration, CSP mode, blocklist action, on/off switches), lower (attempt limits, code lifetime, audit age), or exact (no stronger direction, such as the log levels or the recovery-code count), which is always written. The session lifetime is capped at 120 minutes and session encryption is never turned off. A `development` extension preset is raised to the default (`balanced`) together with that preset's flags; other presets are kept. The environment and the media checks are always forced.
+
 ### Confirmed
 
 | Menu | Item | Auto-Configured Value |
 |------|------|-----------------------|
 | CSP | CSP enabled | ON |
-| CSP | CSP mode | Standard mode |
+| CSP | CSP mode | Standard mode or stricter |
 | CSP | Log violations | ON |
 | CSP | Exclude dev tools violations | ON |
-| CSP | Blocklist matching | ON (warn only) |
+| CSP | Blocklist matching | ON (warn only, or block) |
 | CSP | Matching categories | All enabled |
 | Environment Settings | Operating environment | Production |
 | Environment Settings | Debug mode | OFF |
@@ -465,7 +467,7 @@ The security values are defined once, in `app/Settings/RecommendedSecuritySettin
 | Two-Factor Auth | Authentication expiration | 5 minutes | |
 | Two-Factor Auth | Recovery code count | 10 codes | |
 | Error Notifications | Notification level | Error and above | |
-| Session | Lifetime | 120 minutes | |
+| Session | Lifetime | At most 120 minutes | |
 
 ---
 
@@ -506,7 +508,7 @@ The security values are defined once, in `app/Settings/RecommendedSecuritySettin
 ### Behavior When Switching Modes
 
 - **Simple to Advanced**: All features are immediately unlocked. Auto-configured values remain as-is (until explicitly changed)
-- **Advanced to Simple**: A confirmation modal is displayed. A warning is shown that Hidden items will be overwritten with auto-configured values. They are written again every time the mode is saved as Simple, including a save that keeps Simple Mode
+- **Advanced to Simple**: A confirmation modal is displayed. A warning is shown that Hidden items weaker than recommended will be raised to the auto-configured values. They are raised again every time the mode is saved as Simple, including a save that keeps Simple Mode
 
 ---
 
@@ -538,7 +540,7 @@ The security values are defined once, in `app/Settings/RecommendedSecuritySettin
 ### When Auto-Configured Values Are Applied
 
 1. **During installation**: When Simple Mode is selected, auto-configured values are saved to the database
-2. **When switching from Advanced to Simple Mode**: Auto-configured values for Hidden items are overwritten in the database
+2. **When switching from Advanced to Simple Mode**: Hidden items weaker than the auto-configured values are raised to them in the database; stronger ones are kept
 3. **When saving Partial items**: Auto-configured values are merged into the submitted data before saving
 
 ---

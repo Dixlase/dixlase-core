@@ -160,8 +160,12 @@ class AdminModeSessionAccessTest extends TestCase
         SiteSetting::setValue('admin_mode', (string) AdminMode::Advanced->value);
         AdminModeHelper::clearCache();
 
-        ConfigHelper::setSessionLifetime(60);
-        ConfigHelper::setSessionEncrypt(true);
+        // ConfigHelper reads the stored value only on an installed site.
+        config(['app.installed' => true]);
+
+        // A lifetime longer than simple mode allows, and encryption off.
+        ConfigHelper::setSessionLifetime(600);
+        ConfigHelper::setSessionEncrypt(false);
 
         // かんたんモードに切り替え
         $response = $this->actingAs($this->superAdmin, 'member')
@@ -202,7 +206,9 @@ class AdminModeSessionAccessTest extends TestCase
 
     public function test_auto_config_service_applies_session_defaults(): void
     {
-        // カスタム値を設定
+        config(['app.installed' => true]);
+
+        // Values hardened in advanced mode: shorter than 120 minutes, encrypted.
         ConfigHelper::setSessionLifetime(30);
         ConfigHelper::setSessionEncrypt(true);
 
@@ -210,9 +216,9 @@ class AdminModeSessionAccessTest extends TestCase
         $service = app(AdminModeAutoConfigService::class);
         $service->applySessionDefaults();
 
-        // デフォルト値に戻っていることを確認
-        $this->assertEquals(120, ConfigHelper::getSessionLifetime());
-        $this->assertFalse(ConfigHelper::getSessionEncrypt());
+        // Simple mode keeps them: it raises weaker values only.
+        $this->assertEquals(30, ConfigHelper::getSessionLifetime());
+        $this->assertTrue(ConfigHelper::getSessionEncrypt());
     }
 
     public function test_auto_config_service_apply_all_returns_results(): void

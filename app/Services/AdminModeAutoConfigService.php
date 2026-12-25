@@ -36,6 +36,7 @@ namespace App\Services;
 
 use App\Contracts\Repositories\MediaSettingRepositoryInterface;
 use App\Contracts\Repositories\SecuritySettingRepositoryInterface;
+use App\Enums\ExtensionSecurityPreset;
 use App\Helpers\ConfigHelper;
 use App\Helpers\EnvHelper;
 use App\Settings\RecommendedSecuritySettings;
@@ -48,9 +49,19 @@ use Illuminate\Support\Facades\Log;
  *
  * Auto-configuration methods for each menu can be called individually,
  * or applied in bulk using applyAll()
+ *
+ * Security values are raised, never lowered: a setting already as strong as
+ * the recommended value (made stricter in advanced mode) is kept, so handing
+ * a site over in simple mode does not undo its hardening. The environment
+ * and the media checks are still forced.
  */
 class AdminModeAutoConfigService
 {
+    /**
+     * The longest session lifetime simple mode keeps, in minutes.
+     */
+    public const SESSION_LIFETIME_MINUTES = 120;
+
     public function __construct(
         protected SecuritySettingRepositoryInterface $securitySettingRepository,
         protected MediaSettingRepositoryInterface $mediaSettingRepository
@@ -144,13 +155,18 @@ class AdminModeAutoConfigService
      * Apply auto-config values for session settings
      *
      * Target: settings.security.session (Hidden)
-     * - session_lifetime: 120 minutes (maintain default value)
-     * - session_encrypt: false (maintain default value)
+     * - session_lifetime: capped at 120 minutes (a shorter one is kept)
+     * - session_encrypt: left as it is (on is stronger than off)
      */
     public function applySessionDefaults(): void
     {
-        ConfigHelper::setSessionLifetime(120);
-        ConfigHelper::setSessionEncrypt(false);
+        // A shorter lifetime is stronger, so only a longer one is capped.
+        $lifetime = ConfigHelper::getSessionLifetime();
+        if ($lifetime < 1 || $lifetime > self::SESSION_LIFETIME_MINUTES) {
+            ConfigHelper::setSessionLifetime(self::SESSION_LIFETIME_MINUTES);
+        }
+
+        // Encryption that is on stays on; simple mode never turns it off.
     }
 
     /**
@@ -198,20 +214,56 @@ class AdminModeAutoConfigService
      * Apply auto-configured values for extension security settings
      *
      * Target: settings.security.extensions. Values: RecommendedSecuritySettings.
-     * Presets and various flags stay user-editable.
+     * A development preset is raised to the default; other presets and the
+     * individual flags stay as they are.
      */
     public function applyExtensionsDefaults(): void
     {
         $this->applyRecommended('settings.security.extensions');
+
+        // Simple mode shows the extension screen read-only, so a site left on
+        // the development preset could not be moved off it. Raise it to the
+        // default; balanced, strict and custom are kept.
+        $preset = $this->securitySettingRepository->get('extension_security_preset');
+        if ($preset !== null && $preset !== '' && $preset !== ExtensionSecurityPreset::Development->value) {
+            return;
+        }
+
+        // The flags are read as they are under any preset but development,
+        // so they move with it: leaving development's values behind would
+        // keep the gate as loose as before.
+        $default = ExtensionSecurityPreset::default();
+        $flags = $default->getDefaultSettings();
+        $values = [
+            'extension_security_preset' => $default->value,
+            'extension_require_signature' => $flags['require_signature'] ? '1' : '0',
+            'extension_require_permission_definition' => $flags['require_permission_definition'] ? '1' : '0',
+            'extension_allow_undefined_permissions' => $flags['allow_undefined_permissions'] ? '1' : '0',
+            'extension_plugin_max_health_level' => (string) $flags['plugin_max_health_level'],
+            'extension_theme_max_health_level' => (string) $flags['theme_max_health_level'],
+            'extension_allow_logic_themes' => $flags['allow_logic_themes'] ? '1' : '0',
+        ];
+
+        foreach ($values as $key => $value) {
+            $this->securitySettingRepository->set($key, $value);
+        }
     }
 
     /**
-     * Write the recommended values of one menu.
+     * Raise the settings of one menu to their recommended values.
+     *
+     * A stored value that is already as strong as the recommended one is
+     * kept (see RecommendedSecuritySettings::raise()).
      */
     protected function applyRecommended(string $menuKey): void
     {
-        foreach (RecommendedSecuritySettings::byMenu()[$menuKey] as $key => $value) {
-            $this->securitySettingRepository->set($key, $value);
+        foreach (array_keys(RecommendedSecuritySettings::byMenu()[$menuKey]) as $key) {
+            $current = $this->securitySettingRepository->get($key);
+            $value = RecommendedSecuritySettings::raise($key, $current);
+
+            if ((string) $current !== $value) {
+                $this->securitySettingRepository->set($key, $value);
+            }
         }
     }
 }
