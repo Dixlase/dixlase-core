@@ -47,18 +47,19 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 @section('content')
 
-    <div class="flex flex-col justify-center items-center space-y-6" x-data="{ copiedSite: false, copiedAdmin: false }">
+    <div class="flex flex-col justify-center items-center space-y-6">
         <!-- フロントページURL -->
         <div class="flex flex-col justify-center items-center space-y-2">
             <p class="text-gray-700 dark:text-gray-300 font-semibold">{{ __('install/complete.site_url') }}</p>
             <div class="flex items-center space-x-2">
                 <strong id="site-url" class="text-blue-600 dark:text-white px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded break-words">{{ $appUrl }}</strong>
                 <button type="button"
+                    x-data="installCopy('site-url')"
                     class="px-3 py-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded transition"
-                    :title="copiedSite ? '{{ __('install/complete.copied') }}' : '{{ __('install/complete.copy') }}'"
-                    x-on:click="navigator.clipboard.writeText(document.getElementById('site-url').textContent); copiedSite = true; setTimeout(() => copiedSite = false, 2000)">
-                    <i x-show="!copiedSite" class="fas fa-copy text-gray-700 dark:text-gray-300"></i>
-                    <i x-show="copiedSite" x-cloak class="fas fa-check text-green-600 dark:text-green-400"></i>
+                    :title="copied ? '{{ __('install/complete.copied') }}' : '{{ __('install/complete.copy') }}'"
+                    x-on:click="copy()">
+                    <i x-show="!copied" class="fas fa-copy text-gray-700 dark:text-gray-300"></i>
+                    <i x-show="copied" x-cloak class="fas fa-check text-green-600 dark:text-green-400"></i>
                 </button>
             </div>
         </div>
@@ -69,11 +70,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             <div class="flex items-center space-x-2">
                 <strong id="admin-url" class="text-gray-600 dark:text-white px-3 py-1 bg-gray-100 dark:bg-gray-800 rounded break-words">{{ $adminLoginUrl }}</strong>
                 <button type="button"
+                    x-data="installCopy('admin-url')"
                     class="px-3 py-1 bg-gray-200 dark:bg-gray-700 hover:bg-gray-300 dark:hover:bg-gray-600 rounded transition"
-                    :title="copiedAdmin ? '{{ __('install/complete.copied') }}' : '{{ __('install/complete.copy') }}'"
-                    x-on:click="navigator.clipboard.writeText(document.getElementById('admin-url').textContent); copiedAdmin = true; setTimeout(() => copiedAdmin = false, 2000)">
-                    <i x-show="!copiedAdmin" class="fas fa-copy text-gray-700 dark:text-gray-300"></i>
-                    <i x-show="copiedAdmin" x-cloak class="fas fa-check text-green-600 dark:text-green-400"></i>
+                    :title="copied ? '{{ __('install/complete.copied') }}' : '{{ __('install/complete.copy') }}'"
+                    x-on:click="copy()">
+                    <i x-show="!copied" class="fas fa-copy text-gray-700 dark:text-gray-300"></i>
+                    <i x-show="copied" x-cloak class="fas fa-check text-green-600 dark:text-green-400"></i>
                 </button>
             </div>
         </div>

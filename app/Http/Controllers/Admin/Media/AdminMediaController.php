@@ -51,6 +51,7 @@ use App\Http\Requests\Admin\Media\AdminMediaUpdateRequest;
 use App\Models\Media;
 use App\Models\MediaTag;
 use App\Services\Media\MediaSecurityService;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 
@@ -154,6 +155,9 @@ class AdminMediaController extends AdminLoggedInController
         // Execute pagination using repository
         $media = $this->mediaRepository->paginate($perPage, $filters, $sort, $order)
             ->withQueryString(); // Preserve URL parameters
+
+        // The cards list each file's tags; load them for the page at once
+        (new Collection($media->items()))->load('tags');
 
         $this->viewParams['media'] = $media;
         $this->viewParams['currentSort'] = $sort;

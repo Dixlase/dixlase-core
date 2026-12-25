@@ -40,6 +40,7 @@ use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Models\Plugin;
 use App\Models\Theme;
 use App\Services\Extension\ExtensionSourceManager;
+use App\Services\Install\InstallEnvironment;
 use App\Services\Update\SystemUpdateFlash;
 use App\Support\Core\CoreOperationContext;
 use Illuminate\Http\Request;
@@ -189,12 +190,12 @@ class AdminSystemUpdatesController extends AdminLoggedInController
         // is not detectable (either side null) or absent (both agree), the
         // view suppresses the banner entirely.
         $this->viewParams['versionDrift'] = $driftService->detect();
-        // Drives the visibility of the "ターミナルから実行する場合" CLI
-        // alternative block in the core section. Operators on the
-        // simple-mode admin do not need the docker exec command — they
-        // either use the in-page button or they are not the audience
-        // for raw artisan output to begin with.
+        // Drives the visibility of the "Or run from a terminal" block in
+        // the core section. Operators on the simple-mode admin do not need
+        // the terminal command — they either use the in-page button or
+        // they are not the audience for raw artisan output to begin with.
         $this->viewParams['isSimpleMode'] = \App\Helpers\AdminModeHelper::isSimpleMode();
+        $this->viewParams['coreUpdateTerminal'] = $this->coreUpdateTerminal();
 
         return view('admin::settings.systems.updates.index', $this->viewParams);
     }
@@ -1140,5 +1141,31 @@ HTML;
         }
 
         return (int) config('extension-sources.check_interval', self::FALLBACK_STALE_THRESHOLD_SECONDS);
+    }
+
+    /**
+     * The terminal command shown in the "Or run from a terminal" block,
+     * and the folder it is run in.
+     *
+     * Only the install method the installer declared decides it. Under the
+     * Docker installer artisan runs inside the app service, which the
+     * installer names `dixlase.test`, so the command goes through
+     * `docker compose exec` from the installer's folder. Every other site
+     * runs artisan directly from its own folder. The DNS fallback of
+     * InstallEnvironment::isDocker() is not used: a guess is no basis for
+     * a command someone will paste on a server.
+     *
+     * @return array{command: string, where: string}
+     */
+    private function coreUpdateTerminal(): array
+    {
+        $isDocker = app(InstallEnvironment::class)->method() === InstallEnvironment::METHOD_DOCKER;
+
+        return [
+            'command' => ($isDocker ? 'docker compose exec dixlase.test ' : '').'php artisan dls:core:update',
+            'where' => __($isDocker
+                ? 'admin/settings/systems/updates.core.cli_where_docker'
+                : 'admin/settings/systems/updates.core.cli_where'),
+        ];
     }
 }
