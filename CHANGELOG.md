@@ -43,6 +43,49 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.3.9] — 2026-12-25
+
+Version 0.3.9 is named by the maintainer; it collects every change since 0.3.8 (#1347, #1351, #1353,
+#1356, #1357, #1358, #1360, #1361). The extension API (`dixlase_api`) stays at 0.1.
+
+Upgrading: saving the mode screen in simple mode no longer lowers a security setting that is already
+stronger than recommended. It raises only the weaker ones.
+
+### Security
+
+- `spomky-labs/pki-framework` is updated to 1.6.5 for PKSA-5fcg-ymjr-sx1z (medium; a name constraint
+  could be checked against fewer names than the certificate carries) (#1361)
+
+### Added
+
+- In the media library's selection mode, "Remove all tags" removes every tag from the selected files
+  after a confirmation that names how many files change. Each change is audited; the tags themselves
+  are kept (#1347)
+
+### Changed
+
+- Simple mode treats each recommended security value as a floor: it raises a setting that is weaker and
+  keeps one that is as strong or stronger, so a site hardened in advanced mode is no longer weakened.
+  The session lifetime is capped at 120 minutes, session encryption is no longer turned off, and an
+  extension preset of `development` is raised to the default preset (#1360)
+
+### Fixed
+
+- The terminal command on the Updates screen works on the site it is shown on: a Docker-installer site
+  gets `docker compose exec dixlase.test php artisan dls:core:update`, any other site
+  `php artisan dls:core:update`. The screen says where to run it, and no longer asks for composer or
+  npm afterwards (#1356)
+- With the ZIP security check off, the ZIP detail settings are greyed out and read-only; before, they
+  did not react to the toggle (#1351)
+- The install screens work under the strict Alpine build: the database connection test, the progress
+  screen and the copy buttons (#1353)
+
+### Development
+
+- A test that inserts expired sessions no longer fails now and then when Laravel's session cleanup runs
+  (#1357)
+- `axios` is updated to 1.22.0 (#1358)
+
 ## [0.3.8] — 2026-12-22
 
 Version 0.3.8 is named by the maintainer; it collects every change since 0.3.7 (#1317, #1319, #1325,
