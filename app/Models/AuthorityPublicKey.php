@@ -51,6 +51,7 @@ class AuthorityPublicKey extends Model
     protected $fillable = [
         'key_id',
         'public_key',
+        'certificate',
         'algorithm',
         'is_active',
         'expires_at',

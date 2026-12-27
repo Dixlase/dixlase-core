@@ -60,6 +60,8 @@ to look up the key without round-tripping through the file contents:
   `plugin.json` / `theme.json` in the next release. The
   `signing_key_changed` flag will fire on update, which is the **expected
   signal** for an intentional rotation.
+- **Trust:** a new key is official on a site once it is pinned in core or certified by a pinned root
+  key; see [Signing keys, root keys and revocation](../security/signing-keys.md).
 
 ## Example `plugin.json` (minimum supply-chain fields)
 

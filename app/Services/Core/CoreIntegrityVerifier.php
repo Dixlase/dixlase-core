@@ -40,6 +40,8 @@ use App\Contracts\Core\CoreManifestBuilderInterface;
 use App\DTO\Core\CoreIntegrityResult;
 use App\Models\SignatureWaiver;
 use App\Services\Plugin\AuthorityPublicKeyResolver;
+use App\Services\Plugin\KeyRevocationService;
+use App\Services\Plugin\SigningKeyTrust;
 use App\Services\Signature\SignatureWaiverService;
 use App\Support\PinnedPublicKeys;
 use Illuminate\Support\Facades\Cache;
@@ -66,7 +68,12 @@ class CoreIntegrityVerifier
         protected AuthorityPublicKeyResolver $publicKeyResolver,
         protected CoreManifestBuilderInterface $manifestBuilder,
         protected SignatureWaiverService $waiverService,
-    ) {}
+        ?SigningKeyTrust $keyTrust = null,
+    ) {
+        $this->keyTrust = $keyTrust ?? new SigningKeyTrust($publicKeyResolver, app(KeyRevocationService::class));
+    }
+
+    protected SigningKeyTrust $keyTrust;
 
     /**
      * Cached result for hot paths (admin badge, install screen). Recomputes
@@ -156,10 +163,16 @@ class CoreIntegrityVerifier
             return CoreIntegrityResult::error('The sodium extension is required for signature verification.');
         }
 
-        $publicKey = $this->resolvePublicKey($keyId);
+        $trusted = $this->keyTrust->resolve($keyId);
+        if ($trusted->isRevoked()) {
+            return CoreIntegrityResult::invalid('The key that signed the core manifest has been revoked.', ['key_id' => $keyId]);
+        }
+
+        $publicKey = $trusted->publicKey;
         if ($publicKey === null) {
             return CoreIntegrityResult::pending($keyId);
         }
+        $type = $trusted->tier;
 
         try {
             $cryptoValid = $this->verifyEd25519($manifest, (string) $sig['signature'], $publicKey);
@@ -184,18 +197,6 @@ class CoreIntegrityVerifier
         }
 
         return CoreIntegrityResult::genuine($keyId, $type, $signedAt, $version);
-    }
-
-    /**
-     * Resolve the trusted public key for a key_id: offline-pinned anchor first
-     * (works at install time), then the online Authority resolver (rotation).
-     *
-     * @return string|null base64-encoded public key, or null if unresolved
-     */
-    protected function resolvePublicKey(string $keyId): ?string
-    {
-        return PinnedPublicKeys::get($keyId)
-            ?? $this->publicKeyResolver->resolve($keyId)?->public_key;
     }
 
     /**

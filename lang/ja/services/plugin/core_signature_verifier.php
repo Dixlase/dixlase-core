@@ -40,6 +40,7 @@ return [
     'plugin_json_parse_failed' => 'plugin.json の解析に失敗しました。',
     'signature_file_not_found' => '署名宣言はありますが、署名ファイルが見つかりません。',
     'signature_file_parse_failed' => '署名ファイルの解析に失敗しました。',
+    'signing_key_revoked' => 'この拡張に署名した鍵は失効しています。この署名は信頼できません。',
     'signature_mismatch_tampering' => '署名が一致しません。プラグインが改ざんされているか、署名鍵が異なる可能性があります。',
     'signature_missing_required_fields' => '署名ファイルに必須フィールドが不足しています。',
     'signature_verification_error' => '署名検証中にエラーが発生しました: ',

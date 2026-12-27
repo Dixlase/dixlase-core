@@ -94,6 +94,13 @@ return [
             'key' => 'base64:Xn22kURy4V7xrHup/C4VmwMbr6PDeMNWe15iRZkXQ1Q=',
             'label' => 'Dixlase Authority',
         ],
+        // The next yearly key, pinned directly as well as certified by a root
+        // key, so a site that skips the release adding root keys still trusts
+        // it the old way (#1369).
+        'dixlase-authority-2027' => [
+            'key' => 'base64:CJ03rBWW+cgdMQeSyHjnltmWeMFB337L/l909nesgcU=',
+            'label' => 'Dixlase Authority',
+        ],
         // 'dixlase-core-2026' => 'base64:REPLACE_WITH_CORE_PUBLIC_KEY',
         //
         // A third party's key names its tier, because nothing else grants
@@ -104,6 +111,31 @@ return [
         //     'tier' => 'partner',
         //     'label' => 'Example Ltd.',
         // ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Pinned root keys
+    |--------------------------------------------------------------------------
+    | Keys that vouch for signing keys instead of signing extensions (#1369).
+    | A root key signs two documents the key-publishing service hands out:
+    |
+    | - a key certificate, which makes a signing key that is NOT pinned above
+    |   trusted at a tier, so a yearly key needs no core release;
+    | - the revocation list, which withdraws a signing key -- pinned ones
+    |   included -- without a core release.
+    |
+    | Each entry lists the tiers its certificates may grant; a certificate
+    | naming any other tier is ignored. Two roots are pinned so that losing
+    | the one in use does not need an urgent release: the second is a sealed
+    | backup. A root key itself can only be withdrawn by a core release.
+    |
+    |     'dixlase-root-a' => [
+    |         'key' => 'base64:...',
+    |         'tiers' => ['official'],
+    |     ],
+    */
+    'pinned_root_keys' => [
     ],
 
     /*
