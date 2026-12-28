@@ -37,7 +37,7 @@ class ContentEditorTypeIconComponentTest extends TestCase
         app()->setLocale('en');
     }
 
-    public function test_every_editor_type_renders_its_icon_colour_and_label(): void
+    public function test_every_editor_type_renders_its_icon_and_label(): void
     {
         foreach (ContentEditorType::cases() as $case) {
             $html = $this->render(['type' => $case]);
@@ -45,9 +45,19 @@ class ContentEditorTypeIconComponentTest extends TestCase
 
             $this->assertStringContainsString('data-editor-type="'.$case->slug().'"', $html);
             $this->assertStringContainsString('class="'.$case->iconClass().' shrink-0"', $html);
-            $this->assertStringContainsString('color: '.$case->iconColor(), $html);
             $this->assertStringContainsString('title="'.$label.'"', $html);
             $this->assertStringContainsString('<span class="sr-only">'.$label.'</span>', $html);
+        }
+    }
+
+    public function test_the_icon_takes_the_colour_of_the_surrounding_text(): void
+    {
+        foreach (ContentEditorType::cases() as $case) {
+            $html = $this->render(['type' => $case]);
+
+            $this->assertStringNotContainsString('style=', $html);
+            $this->assertStringNotContainsString($case->iconColor(), $html);
+            $this->assertDoesNotMatchRegularExpression('/\\btext-(gray|slate|red|blue|green|orange|purple)-\\d+/', $html);
         }
     }
 
