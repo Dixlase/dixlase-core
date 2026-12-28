@@ -43,6 +43,49 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.3.10] — 2026-12-28
+
+Version 0.3.10 is named by the maintainer; it collects every change since 0.3.9 (#1344, #1362, #1366,
+#1370, #1371, #1377, #1378, #1379, #1380, #1381). The extension API (`dixlase_api`) stays at 0.1.
+
+Upgrading: the install now requires a symbol in the administrator password, as the wizard already said.
+Automation that passes `dls:install --admin-password` or `DIXLASE_ADMIN_PASSWORD` needs a password with a
+symbol. Password rules after the install still follow the password policy in the security settings. Two
+migrations add the tables for key certificates and the revocation list.
+
+### Security
+
+- `nesbot/carbon` is updated to 3.17.0 for GHSA-5cvh-686p-h46c (medium) and GHSA-3hfg-7jjg-93f8 (low);
+  a long input string could take a long time to parse (#1371)
+- Signing keys can be trusted through two pinned root keys. A yearly signing key that a root key has
+  certified is shown as official without a core release, and a signed revocation list can withdraw a
+  signing key, pinned keys included; an extension signed with a revoked key is reported as invalid. The
+  list is fetched daily by `dls:signing:revocations`. The 2027 signing key is trusted through its
+  certificate rather than pinned. See `docs/development/security/signing-keys.md` (#1370)
+- The install requires a symbol in the administrator password, as the screen says, so the first
+  administrator is held to the same default policy as every later account (#1377)
+
+### Added
+
+- Recent re-authentication is part of the Plugin API: a plugin route can require it with the
+  `recent_auth` middleware alias (`recent_auth:N` for a shorter window). See
+  `docs/development/plugins/recent-authentication.md` (#1344)
+- The install's confirmation step shows the timezone, and in advanced mode the environment and debug
+  mode as well (#1381)
+
+### Fixed
+
+- The shared Alpine components `accordion`, `toggle`, `tabs` and `clipboardCopy` are registered on every
+  page, without replacing the `modal` factory behind `<x-ui-modal>` (#1362)
+- The editor-type icon in lists takes the colour of the text around it instead of a colour of its own,
+  so it no longer reads as a status (#1366)
+- The install's database password field shows an explanation instead of text that looked like a
+  validation error (#1378)
+- Reloading the install's mail step after every test has passed keeps its heading complete (#1379)
+- The install's test mail carries the site name entered in the wizard instead of "Dixlase" (#1380)
+- On the install's environment step, the admin URL prefix no longer runs under the dropdown arrow
+  (#1381)
+
 ## [0.3.9] — 2026-12-25
 
 Version 0.3.9 is named by the maintainer; it collects every change since 0.3.8 (#1347, #1351, #1353,
