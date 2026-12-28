@@ -50,7 +50,7 @@ return [
     'db_database' => 'データベース名',
     'db_username' => 'データベースユーザー名',
     'db_password' => 'データベースパスワード',
-    'db_password_required' => 'データベースパスワードは必須です。',
+    'db_password_help' => '上のデータベースユーザーのパスワードです。',
     'db_sqlite_path_outside_database_dir' => 'SQLite のデータベースファイルは :directory の中に置いてください。空欄にすると同梱のファイルを使います。',
     'db_database_sqlite_help' => 'SQLite の場合は、空欄にすると同梱の database/database.sqlite を使います。database ディレクトリの中のパスを指定することもできます。ファイルが存在しなければ自動生成されます。',
 
