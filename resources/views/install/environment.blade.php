@@ -177,7 +177,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 <select id="admin_url_prefix" name="admin_url_prefix"
                     x-init="prefix = $el.value"
                     @change="pickPrefix($event)"
-                    class="p-2 bg-gray-50 dark:bg-gray-800 border border-l-0 border-r-0 border-gray-300 dark:border-gray-500 text-sm dark:text-white focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
+                    class="py-2 pl-2 pr-8 bg-gray-50 dark:bg-gray-800 border border-l-0 border-r-0 border-gray-300 dark:border-gray-500 text-sm dark:text-white focus:outline-none focus:ring-indigo-500 focus:border-indigo-500">
                     @foreach($prefixOptions as $val => $label)
                         <option value="{{ $val }}" {{ $currentPrefix === $val ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach
