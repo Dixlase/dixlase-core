@@ -359,6 +359,17 @@ trait MailTestTrait
                 'mail_from_address',
             ]);
 
+            // During the install APP_NAME is written only when the install runs,
+            // so config('app.name') is still the default. Use the site name the
+            // wizard holds for this request, before the sender name, the
+            // subject, the body and the mail layout read it (#1375).
+            if ($context === 'install') {
+                $siteName = session('install_data.site_name');
+                if (is_string($siteName) && trim($siteName) !== '') {
+                    Config::set('app.name', $siteName);
+                }
+            }
+
             // Temporarily change mail settings
             $this->applyMailSettings($mailSettings);
 
