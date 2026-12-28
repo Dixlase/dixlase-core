@@ -406,22 +406,20 @@ class MailTest {
         // テスト完了状態をチェック
         let allTestsComplete = false;
 
-        if (this.isInstall) {
-            const testData = {
-                mail_connection_tested: sessionStorage.getItem('mail_connection_tested') === 'true',
-                mail_send_tested: sessionStorage.getItem('mail_send_tested') === 'true',
-                mail_receive_tested: sessionStorage.getItem('mail_receive_tested') === 'true'
-            };
-            allTestsComplete = testData.mail_connection_tested && testData.mail_send_tested && testData.mail_receive_tested;
-        } else {
-            const connectionIcon = document.getElementById('connection-test-icon');
-            const sendIcon = document.getElementById('send-test-icon');
-            const receiveIcon = document.getElementById('receive-test-icon');
+        // Read the state from the item icons in both contexts. They carry what
+        // the server rendered and every result updateTestStatus() has applied
+        // since. On the install screen sessionStorage was just cleared by
+        // clearInstallTestData(), so it would turn a server-rendered
+        // "complete" back into "incomplete" on every reload (#1374).
+        const connectionIcon = document.getElementById('connection-test-icon');
+        const sendIcon = document.getElementById('send-test-icon');
+        const receiveIcon = document.getElementById('receive-test-icon');
 
-            allTestsComplete = connectionIcon?.classList.contains('fa-circle-check') &&
-                sendIcon?.classList.contains('fa-circle-check') &&
-                receiveIcon?.classList.contains('fa-circle-check');
-        }
+        allTestsComplete = Boolean(
+            connectionIcon?.classList.contains('fa-circle-check') &&
+            sendIcon?.classList.contains('fa-circle-check') &&
+            receiveIcon?.classList.contains('fa-circle-check')
+        );
 
         if (allTestsComplete) {
             if (mainStatusDiv.tagName === 'svg' || mainStatusDiv instanceof SVGElement) {
