@@ -124,7 +124,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     :showPasswordToggle="true"
                     class="input-full"
                 />
-                <x-form-help-text :text="__('install/step3.db_password_required')" />
+                <x-form-help-text :text="__('install/step3.db_password_help')" />
             </div>
         </fieldset>
     </section>
