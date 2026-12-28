@@ -37,6 +37,7 @@
 namespace App\Services\Plugin;
 
 use App\Models\AuthorityPublicKey;
+use App\Support\Signing\KeyCertificate;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -165,8 +166,21 @@ class AuthorityPublicKeyResolver
             // would do (security review X7). Keep the cached key, record the
             // refusal, and only refresh the timestamp so the site does not
             // ask again on every request. A genuine rotation uses a new key_id.
+            // A certificate a pinned root signed for exactly this key_id and
+            // public key is the one thing that may re-key a cached id (#1369):
+            // the root vouches for the new key, so the refusal above has
+            // nothing left to protect against.
+            $certificate = KeyCertificate::fromArray($data['certificate'] ?? null);
+            $certified = $certificate !== null
+                && $certificate->publicKey === $data['public_key']
+                && $certificate->verifiesFor($keyId);
+
             $cached = $this->readCache($keyId);
-            if ($cached !== null && $cached->public_key !== $data['public_key']) {
+            if ($cached !== null && $cached->public_key !== $data['public_key'] && $certified) {
+                Log::info('AuthorityPublicKeyResolver: a certified key replaces the cached key for this key_id', [
+                    'key_id' => $keyId,
+                ]);
+            } elseif ($cached !== null && $cached->public_key !== $data['public_key']) {
                 Log::warning('AuthorityPublicKeyResolver: the Authority returned a different public key for a cached key_id; keeping the cached key', [
                     'key_id' => $keyId,
                 ]);
@@ -179,6 +193,12 @@ class AuthorityPublicKeyResolver
                 ['key_id' => $data['key_id']],
                 [
                     'public_key' => $data['public_key'],
+                    // Stored as received, whether or not it verifies today: it
+                    // is checked again on every use (SigningKeyTrust), and a
+                    // root pinned by a later core release may verify it.
+                    'certificate' => is_array($data['certificate'] ?? null)
+                        ? json_encode($data['certificate'], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+                        : null,
                     'algorithm' => $data['algorithm'] ?? 'ed25519',
                     'is_active' => (bool) ($data['is_active'] ?? true),
                     'expires_at' => $data['expires_at'] ?? null,

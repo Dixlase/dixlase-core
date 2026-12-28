@@ -128,9 +128,14 @@ class CoreSignatureVerifier implements SignatureVerifierInterface
         '.dixlase-pending-install',
     ];
 
+    protected SigningKeyTrust $keyTrust;
+
     public function __construct(
         protected AuthorityPublicKeyResolver $publicKeyResolver,
-    ) {}
+        ?SigningKeyTrust $keyTrust = null,
+    ) {
+        $this->keyTrust = $keyTrust ?? new SigningKeyTrust($publicKeyResolver, app(KeyRevocationService::class));
+    }
 
     /**
      * Verify plugin signature
@@ -255,11 +260,18 @@ class CoreSignatureVerifier implements SignatureVerifierInterface
             ]);
         }
 
-        // Retrieve public key: a pinned key_id is verified with the pinned
-        // key only (see PinnedPublicKeys); anything else is fetched from the
-        // Authority.
-        $publicKey = PinnedPublicKeys::get($signatureKeyId)
-            ?? $this->publicKeyResolver->resolve($signatureKeyId)?->public_key;
+        // Retrieve public key: revoked, then pinned, then certified by a
+        // pinned root, then fetched with nothing vouching for it -- see
+        // SigningKeyTrust (#1369). The tier and the signer's name come from
+        // the same answer, so they can only be what core vouches for.
+        $trusted = $this->keyTrust->resolve($signatureKeyId);
+        if ($trusted->isRevoked()) {
+            return SignatureVerificationResult::invalid(__('services/plugin/core_signature_verifier.signing_key_revoked'), [
+                'signature_key_id' => $signatureKeyId,
+            ]);
+        }
+
+        $publicKey = $trusted->publicKey;
         if ($publicKey === null) {
             // Network unavailable and no cache → verification pending (the
             // require-policy side determines pending = reject). The hashes
@@ -296,8 +308,8 @@ class CoreSignatureVerifier implements SignatureVerifierInterface
 
         return SignatureVerificationResult::valid(
             keyId: $signatureKeyId,
-            keyLabel: $keyLabel,
-            type: $this->determineSignatureType($signatureKeyId),
+            keyLabel: $trusted->label,
+            type: $trusted->tier,
         );
     }
 

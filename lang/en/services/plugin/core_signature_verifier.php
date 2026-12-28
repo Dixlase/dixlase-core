@@ -40,6 +40,7 @@ return [
     'plugin_json_parse_failed' => 'Failed to parse plugin.json.',
     'signature_file_not_found' => 'Signature is declared but signature file not found.',
     'signature_file_parse_failed' => 'Failed to parse signature file.',
+    'signing_key_revoked' => 'The key that signed this extension has been revoked. Do not trust this signature.',
     'signature_mismatch_tampering' => 'Signature mismatch. The plugin may have been tampered with or a different signing key was used.',
     'signature_missing_required_fields' => 'Required fields are missing in signature file.',
     'signature_verification_error' => 'Error occurred during signature verification: ',

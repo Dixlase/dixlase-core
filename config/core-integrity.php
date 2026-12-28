@@ -89,7 +89,8 @@ return [
         // only, never with what the Authority returns -- see
         // App\Support\PinnedPublicKeys. A new official key has to be added
         // here in a core release before extensions signed with it are shown
-        // as official.
+        // as official -- unless a pinned root key certifies it, which is how
+        // every yearly key from 2027 on is trusted (see pinned_root_keys).
         'dixlase-authority-2026' => [
             'key' => 'base64:Xn22kURy4V7xrHup/C4VmwMbr6PDeMNWe15iRZkXQ1Q=',
             'label' => 'Dixlase Authority',
@@ -104,6 +105,43 @@ return [
         //     'tier' => 'partner',
         //     'label' => 'Example Ltd.',
         // ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Pinned root keys
+    |--------------------------------------------------------------------------
+    | Keys that vouch for signing keys instead of signing extensions (#1369).
+    | A root key signs two documents the key-publishing service hands out:
+    |
+    | - a key certificate, which makes a signing key that is NOT pinned above
+    |   trusted at a tier, so a yearly key needs no core release;
+    | - the revocation list, which withdraws a signing key -- pinned ones
+    |   included -- without a core release.
+    |
+    | Each entry lists the tiers its certificates may grant; a certificate
+    | naming any other tier is ignored. Two roots are pinned so that losing
+    | the one in use does not need an urgent release: the second is a sealed
+    | backup. A root key itself can only be withdrawn by a core release.
+    |
+    |     'dixlase-root-a' => [
+    |         'key' => 'base64:...',
+    |         'tiers' => ['official'],
+    |     ],
+    */
+    'pinned_root_keys' => [
+        // The root in use: it certifies each yearly Authority key and signs
+        // the revocation list.
+        'dixlase-root-a' => [
+            'key' => 'base64:t+H3qc4zAUo7syglFWWnsSgNlFtEM/Hf4molUgmxx8Y=',
+            'tiers' => ['official'],
+        ],
+        // The sealed backup, kept apart from A and used only if A is lost or
+        // leaked.
+        'dixlase-root-b' => [
+            'key' => 'base64:ZXlSs0c6Qs12BVjUq+dVatF8TE4q0/9lRz8HCyTjOYA=',
+            'tiers' => ['official'],
+        ],
     ],
 
     /*

@@ -114,6 +114,17 @@ Schedule::command('audit:integrity verify')
     ->runInBackground()
     ->appendOutputTo(storage_path('logs/audit-integrity.log'));
 
+// Signed revocation list of signing keys (runs daily at 4:10 AM, #1369)
+//
+// Fetched before the core and extension checks below, so a key withdrawn
+// since yesterday is already refused when they run. Keeps the last list it
+// accepted when the key-publishing service cannot be reached.
+Schedule::command('dls:signing:revocations')
+    ->dailyAt('04:10')
+    ->withoutOverlapping()
+    ->runInBackground()
+    ->appendOutputTo(storage_path('logs/signing-revocations.log'));
+
 // Core signed-manifest check (runs daily at 4:15 AM)
 //
 // Verifies core against its signed manifest and records the result for the
