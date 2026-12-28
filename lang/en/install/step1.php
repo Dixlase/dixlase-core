@@ -80,7 +80,7 @@ return [
         'medium' => '⚠️ Medium',
         'strong' => '✅ Strong',
     ],
-    'password_strength_error' => 'Password must be at least 8 characters and include at least one uppercase letter, one lowercase letter, and one number.',
+    'password_strength_error' => 'Password must be at least 8 characters and include at least one uppercase letter, one lowercase letter, one number, and one symbol.',
     'password_strength_weak' => 'Password is too weak.',
     'password_strength_medium' => 'Password strength is medium.',
     'password_strength_strong' => 'Password is secure.',

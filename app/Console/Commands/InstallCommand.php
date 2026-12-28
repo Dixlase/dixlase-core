@@ -358,7 +358,7 @@ class InstallCommand extends Command
                 'admin_account_name' => ['required', 'string', 'alpha_num', 'min:3', 'max:20'],
                 'admin_display_name' => 'nullable|string|max:255',
                 'admin_email' => 'required|email',
-                'admin_password' => ['required', 'string', 'min:8', 'regex:/[A-Z]/', 'regex:/[a-z]/', 'regex:/[0-9]/'],
+                'admin_password' => ['required', 'string', 'min:8', 'regex:/[A-Z]/', 'regex:/[a-z]/', 'regex:/[0-9]/', 'regex:/[\p{Z}\p{S}\p{P}]/u'],
                 'app_env' => 'required|in:local,staging,production',
                 'app_url' => ['required', 'string', 'regex:/^[\w.\-]+(:\d+)?$/'],
                 'app_timezone' => 'required|timezone',

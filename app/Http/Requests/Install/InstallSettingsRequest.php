@@ -72,6 +72,9 @@ class InstallSettingsRequest extends FormRequest
                 'regex:/[A-Z]/',
                 'regex:/[a-z]/',
                 'regex:/[0-9]/',
+                // Same definition of a symbol as Password::symbols(), which the
+                // admin password policy uses.
+                'regex:/[\p{Z}\p{S}\p{P}]/u',
             ],
         ];
     }

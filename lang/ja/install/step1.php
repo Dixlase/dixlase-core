@@ -80,7 +80,7 @@ return [
         'medium' => '⚠️ 普通',
         'strong' => '✅ 強い',
     ],
-    'password_strength_error' => 'パスワードは8文字以上で、大文字・小文字・数字を最低1つ含める必要があります。',
+    'password_strength_error' => 'パスワードは8文字以上で、大文字・小文字・数字・記号をそれぞれ最低1つ含める必要があります。',
     'password_strength_weak' => 'パスワードが弱すぎます。',
     'password_strength_medium' => 'パスワードの強度は普通です。',
     'password_strength_strong' => 'パスワードは安全です。',
