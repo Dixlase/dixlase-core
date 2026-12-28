@@ -116,6 +116,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             <li><strong class="text-gray-900 dark:text-gray-100">{{ __('install/step2.force_ssl') }}:</strong> {{ $data['force_ssl'] ? __('install/common.enabled') : __('install/common.disabled') }}</li>
             <!-- ✅ 管理画面URL-->
             <li><strong class="text-gray-900 dark:text-gray-100">{{ __('install/step2.admin_url') }}:</strong> {{ url($data['admin_url']) }}</li>
+            @if(($data['install_mode'] ?? 0) != 0)
+            {{-- Advanced mode: the environment and debug mode were chosen by hand,
+                 so show them here. Easy mode lists them under the auto-configured items. --}}
+            <li><strong class="text-gray-900 dark:text-gray-100">{{ __('install/step2.app_env') }}:</strong> {{ __('install/step2.app_env_options.'.($data['app_env'] ?? 'production')) }}</li>
+            <li><strong class="text-gray-900 dark:text-gray-100">{{ __('install/step2.app_debug') }}:</strong> {{ ! empty($data['app_debug']) ? __('install/common.enabled') : __('install/common.disabled') }}</li>
+            @endif
+            <li><strong class="text-gray-900 dark:text-gray-100">{{ __('install/step2.timezone.label') }}:</strong> {{ $data['app_timezone'] ?? config('app.timezone') }}</li>
         </ul>
     </article>
 
