@@ -87,6 +87,13 @@ class InstallCommandTest extends TestCase
             ->assertExitCode(1);
     }
 
+    public function test_it_rejects_an_admin_password_without_a_symbol(): void
+    {
+        $this->artisan('dls:install '.$this->commandOptions(['--admin-password' => 'Password123']).' --force')
+            ->expectsOutputToContain('These settings are not usable')
+            ->assertExitCode(1);
+    }
+
     public function test_it_rejects_an_admin_name_that_is_not_alphanumeric(): void
     {
         $this->artisan('dls:install '.$this->commandOptions(['--admin-name' => 'ad min!']).' --force')
@@ -127,7 +134,7 @@ class InstallCommandTest extends TestCase
             '--site-name' => 'Test Site',
             '--admin-name' => 'admin',
             '--admin-email' => 'admin@example.com',
-            '--admin-password' => 'Password123',
+            '--admin-password' => 'Password123!',
             '--url' => 'example.com',
             '--admin-url' => 'admin-abcd1234',
             '--db' => 'sqlite',

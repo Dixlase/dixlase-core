@@ -40,8 +40,8 @@ class InstallSettingsRequestTest extends TestCase
             'site_name' => 'My Site',
             'admin_account_name' => 'admin',
             'admin_email' => 'admin@example.com',
-            'admin_password' => 'SecurePass1',
-            'admin_password_confirmation' => 'SecurePass1',
+            'admin_password' => 'SecurePass1!',
+            'admin_password_confirmation' => 'SecurePass1!',
         ];
     }
 
@@ -114,6 +114,18 @@ class InstallSettingsRequestTest extends TestCase
         $validator = $this->validate($data);
 
         $this->assertTrue($validator->fails());
+    }
+
+    public function test_admin_password_requires_symbol(): void
+    {
+        $data = $this->validData();
+        $data['admin_password'] = 'NoSymbolHere1';
+        $data['admin_password_confirmation'] = 'NoSymbolHere1';
+
+        $validator = $this->validate($data);
+
+        $this->assertTrue($validator->fails());
+        $this->assertArrayHasKey('admin_password', $validator->errors()->toArray());
     }
 
     public function test_admin_account_name_must_be_alphanumeric(): void
