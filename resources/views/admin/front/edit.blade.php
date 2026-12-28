@@ -39,9 +39,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         id="front-file-changes"
         :changes="$fileChanges"
         :publishUrl="route('admin.front.publish-file')"
+        :discardUrl="route('admin.front.discard-file')"
         :canPublish="$canPublishFile"
+        :locked="$editLocked"
     />
 
+    {{-- While a file change waits, the editor would hold the files, so a
+         save would take the change in unreviewed. The form comes back once
+         the change is applied or discarded (#1386). --}}
+    @unless ($editLocked)
     <form id="front-page-edit-form"
           action="{{ route('admin.front.edit.update') }}"
           method="POST"
@@ -166,6 +172,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
         </x-admin.right-sidebar>
     </form>
+    @endunless
 
     {{-- Reset Confirmation Modal --}}
     <x-ui-modal id="resetFrontPageEditModal"
@@ -186,6 +193,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 @endsection
 
 @section('save')
+    @unless ($editLocked)
     <x-admin.save-button
         id_confirmation="confirmFrontPageEditModal"
         :label="__('common.save')"
@@ -195,6 +203,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         :cancel_label="__('common.cancel')"
         form="front-page-edit-form"
     />
+    @endunless
 @endsection
 
 @push('styles')

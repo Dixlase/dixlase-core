@@ -34,6 +34,7 @@
 
 namespace App\Http\Controllers\Admin\Front;
 
+use App\Actions\Content\DiscardFileContentAction;
 use App\Actions\Content\PublishFileContentAction;
 use App\Actions\FrontPage\CreateFrontPageAction;
 use App\Actions\FrontPage\DeleteFrontPageAction;
@@ -247,6 +248,9 @@ class AdminFrontController extends AdminLoggedInController
             $fileChanges[$part] = $diffPresenter->buildSideBySide($change['published'], $change['file']);
         }
         $this->viewParams['fileChanges'] = $fileChanges;
+        // The form is not offered until the change is applied or discarded
+        // (#1386); update() refuses a save that arrives anyway.
+        $this->viewParams['editLocked'] = $fileChanges !== [];
         $this->viewParams['canPublishFile'] = AdminHelper::canEditMenu('front');
 
         $this->viewParams['frontPage'] = $frontPage;
@@ -445,6 +449,18 @@ class AdminFrontController extends AdminLoggedInController
             return redirect()->route('admin.front.index');
         }
 
+        // While the files hold a change made outside the admin, a save would
+        // take that change in unreviewed (the editor was loaded from the
+        // files) or throw it away (a tab opened before the change). The
+        // change is applied or discarded first (#1386).
+        $publisher = app(FileContentPublisher::class);
+        $publisher->check($frontPage);
+        if ($publisher->pendingChanges($frontPage) !== []) {
+            return redirect()
+                ->route('admin.front.edit')
+                ->with('error', __('common.file_changes.save_blocked'));
+        }
+
         $actor = new MemberActor(AdminHelper::getMember());
         (new UpdateFrontPageAction($frontPage, $this->contentService, app(FrontPageRevisionService::class)))->execute($actor, $request->validated());
 
@@ -471,6 +487,29 @@ class AdminFrontController extends AdminLoggedInController
             ->route('admin.front.edit')
             ->with($result->success ? 'success' : 'error', $result->success
                 ? __('admin/front.edit.publish_file_success')
+                : $result->message);
+    }
+
+    /**
+     * Discard the changes made to the front page's files
+     *
+     * Writes the published copy back to the files; the site does not change.
+     */
+    public function discardFile(): RedirectResponse
+    {
+        $frontPage = FrontPage::findByType('main_content');
+        if (! $frontPage) {
+            return redirect()->route('admin.front.index');
+        }
+
+        $actor = new MemberActor(AdminHelper::getMember());
+        $result = (new DiscardFileContentAction($frontPage, Permission::SETTINGS_BASE, app(FileContentPublisher::class)))
+            ->execute($actor, []);
+
+        return redirect()
+            ->route('admin.front.edit')
+            ->with($result->success ? 'success' : 'error', $result->success
+                ? __('admin/front.edit.discard_file_success')
                 : $result->message);
     }
 

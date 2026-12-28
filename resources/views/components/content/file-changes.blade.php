@@ -43,6 +43,10 @@ Props:
 - $changes: array<string, list<array{status: string, left: ?string, right: ?string}>>
   part => rows from RevisionDiffPresenter::buildSideBySide(published, file)
 - $publishUrl: the route that runs PublishFileContentAction for this record
+- $discardUrl: optional; the route that runs DiscardFileContentAction for this
+  record. Given, a Discard button sits next to Publish (#1386)
+- $locked: optional; whether the owner keeps the content from being edited
+  until the change is applied or discarded. Says so in the notice (#1386)
 - $canPublish: whether the viewer may publish (edit permission)
 - $partLabels: optional part => label; defaults to common.file_changes.part_{part}
 - $id: id prefix for the form and the confirmation modal
@@ -51,6 +55,8 @@ Props:
 @props([
     'changes' => [],
     'publishUrl' => '',
+    'discardUrl' => '',
+    'locked' => false,
     'canPublish' => true,
     'partLabels' => [],
     'id' => 'file-changes',
@@ -60,6 +66,9 @@ Props:
     @php
         $formId = $id.'-form';
         $modalId = $id.'-confirm';
+        $discardFormId = $id.'-discard-form';
+        $discardModalId = $id.'-discard-confirm';
+        $canDiscard = $canPublish && $discardUrl !== '';
         $rowClasses = [
             'same' => ['', ''],
             'removed' => ['bg-red-500/15', ''],
@@ -80,6 +89,9 @@ Props:
                     <p class="mt-1 text-sm text-amber-800 dark:text-amber-200">
                         {{ __('common.file_changes.description') }}
                     </p>
+                    @if ($locked)
+                        <p class="mt-1 text-sm font-semibold text-amber-900 dark:text-amber-100">{{ __('common.file_changes.locked') }}</p>
+                    @endif
                     @unless ($canPublish)
                         <p class="mt-1 text-xs text-amber-700 dark:text-amber-300">{{ __('common.file_changes.view_only') }}</p>
                     @endunless
@@ -87,17 +99,32 @@ Props:
             </div>
 
             @if ($canPublish)
-                <form id="{{ $formId }}" action="{{ $publishUrl }}" method="POST">
-                    @csrf
-                </form>
-                <x-form-button
-                    type="button"
-                    variant="warning"
-                    size="sm"
-                    :label="__('common.file_changes.publish')"
-                    icon="fas fa-upload"
-                    @click="$openModal('{{ $modalId }}')"
-                />
+                <div class="flex flex-wrap items-center gap-2">
+                    <form id="{{ $formId }}" action="{{ $publishUrl }}" method="POST">
+                        @csrf
+                    </form>
+                    @if ($canDiscard)
+                        <form id="{{ $discardFormId }}" action="{{ $discardUrl }}" method="POST">
+                            @csrf
+                        </form>
+                        <x-form-button
+                            type="button"
+                            variant="secondary"
+                            size="sm"
+                            :label="__('common.file_changes.discard')"
+                            icon="fas fa-rotate-left"
+                            @click="$openModal('{{ $discardModalId }}')"
+                        />
+                    @endif
+                    <x-form-button
+                        type="button"
+                        variant="warning"
+                        size="sm"
+                        :label="__('common.file_changes.publish')"
+                        icon="fas fa-upload"
+                        @click="$openModal('{{ $modalId }}')"
+                    />
+                </div>
             @endif
         </div>
 
@@ -133,6 +160,16 @@ Props:
                 :cancel_label="__('common.cancel')"
                 :form="$formId"
             />
+            @if ($canDiscard)
+                <x-ui-modal
+                    :id="$discardModalId"
+                    :title="__('common.file_changes.discard_confirm_title')"
+                    :message="__('common.file_changes.discard_confirm_message')"
+                    :confirm_label="__('common.file_changes.discard')"
+                    :cancel_label="__('common.cancel')"
+                    :form="$discardFormId"
+                />
+            @endif
         @endpush
     @endif
 @endif
