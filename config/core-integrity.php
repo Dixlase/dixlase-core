@@ -89,16 +89,10 @@ return [
         // only, never with what the Authority returns -- see
         // App\Support\PinnedPublicKeys. A new official key has to be added
         // here in a core release before extensions signed with it are shown
-        // as official.
+        // as official -- unless a pinned root key certifies it, which is how
+        // every yearly key from 2027 on is trusted (see pinned_root_keys).
         'dixlase-authority-2026' => [
             'key' => 'base64:Xn22kURy4V7xrHup/C4VmwMbr6PDeMNWe15iRZkXQ1Q=',
-            'label' => 'Dixlase Authority',
-        ],
-        // The next yearly key, pinned directly as well as certified by a root
-        // key, so a site that skips the release adding root keys still trusts
-        // it the old way (#1369).
-        'dixlase-authority-2027' => [
-            'key' => 'base64:CJ03rBWW+cgdMQeSyHjnltmWeMFB337L/l909nesgcU=',
             'label' => 'Dixlase Authority',
         ],
         // 'dixlase-core-2026' => 'base64:REPLACE_WITH_CORE_PUBLIC_KEY',
@@ -136,6 +130,18 @@ return [
     |     ],
     */
     'pinned_root_keys' => [
+        // The root in use: it certifies each yearly Authority key and signs
+        // the revocation list.
+        'dixlase-root-a' => [
+            'key' => 'base64:t+H3qc4zAUo7syglFWWnsSgNlFtEM/Hf4molUgmxx8Y=',
+            'tiers' => ['official'],
+        ],
+        // The sealed backup, kept apart from A and used only if A is lost or
+        // leaked.
+        'dixlase-root-b' => [
+            'key' => 'base64:ZXlSs0c6Qs12BVjUq+dVatF8TE4q0/9lRz8HCyTjOYA=',
+            'tiers' => ['official'],
+        ],
     ],
 
     /*
