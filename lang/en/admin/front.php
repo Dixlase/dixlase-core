@@ -122,6 +122,7 @@ return [
         'confirm_message' => 'Save the changes to the front page content?',
 
         'save_success' => 'Front page content has been updated.',
+        'discard_file_success' => 'The file changes have been discarded. The files hold the applied content again.',
         'publish_file_success' => 'The file changes have been applied.',
 
         'sidebar_open' => 'Open sidebar',

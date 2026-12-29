@@ -173,6 +173,96 @@ class FrontFileContentPublishTest extends TestCase
         $this->assertSame('<h1>Edited on disk</h1>', $revision->snapshot['content']);
     }
 
+    public function test_the_edit_form_is_withheld_while_a_change_waits(): void
+    {
+        $this->createFilePage();
+        Storage::disk('local')->put('core/front/content.html', '<h1>Edited on disk</h1>');
+
+        $this->actingAs($this->admin, 'member')
+            ->get(route('admin.front.edit'))
+            ->assertOk()
+            ->assertViewHas('editLocked', true)
+            ->assertSee(__('common.file_changes.locked'))
+            ->assertSee(__('common.file_changes.discard'))
+            ->assertSee(route('admin.front.discard-file'))
+            ->assertDontSee('id="front-page-edit-form"', false);
+    }
+
+    public function test_the_edit_form_is_offered_when_nothing_waits(): void
+    {
+        $this->createFilePage();
+
+        $this->actingAs($this->admin, 'member')
+            ->get(route('admin.front.edit'))
+            ->assertOk()
+            ->assertViewHas('editLocked', false)
+            ->assertSee('id="front-page-edit-form"', false);
+    }
+
+    public function test_a_save_is_refused_while_a_change_waits(): void
+    {
+        $page = $this->createFilePage();
+        Storage::disk('local')->put('core/front/content.html', '<h1>Edited on disk</h1>');
+
+        $this->actingAs($this->admin, 'member')->put(route('admin.front.edit.update'), [
+            'content' => '<h1>Edited on disk</h1>',
+            'custom_css' => 'body { color: red; }',
+            'custom_js' => 'console.log(1);',
+        ])
+            ->assertRedirect(route('admin.front.edit'))
+            ->assertSessionHas('error', __('common.file_changes.save_blocked'));
+
+        // Neither taken in nor thrown away: the change still waits.
+        $this->assertSame('<h1>Published</h1>', $page->fresh()->content);
+        $this->assertSame('<h1>Edited on disk</h1>', Storage::disk('local')->get('core/front/content.html'));
+        $this->assertSame(1, app(FileContentRegistry::class)->pendingCount());
+        $this->assertSame(0, AuditLog::where('action', 'front_page.published_from_file')->count());
+    }
+
+    public function test_discarding_writes_the_published_copy_back(): void
+    {
+        $page = $this->createFilePage();
+        Storage::disk('local')->put('core/front/content.html', '<h1>Edited on disk</h1>');
+        Storage::disk('local')->delete('core/front/script.js');
+        $this->content($page);
+        $changed = AuditLog::where('action', 'front_page.file_changed')->sole();
+
+        $this->actingAs($this->admin, 'member')
+            ->post(route('admin.front.discard-file'))
+            ->assertRedirect(route('admin.front.edit'))
+            ->assertSessionHas('success', __('admin/front.edit.discard_file_success'));
+
+        $page = $page->fresh();
+        $this->assertSame('<h1>Published</h1>', $page->content);
+        $this->assertSame('<h1>Published</h1>', Storage::disk('local')->get('core/front/content.html'));
+        $this->assertSame('console.log(1);', Storage::disk('local')->get('core/front/script.js'));
+        $this->assertSame([], app(FileContentPublisher::class)->pendingChanges($page));
+        $this->assertSame(0, app(FileContentRegistry::class)->pendingCount());
+
+        $log = AuditLog::where('action', 'front_page.file_change_discarded')->sole();
+        $this->assertSame(['content', 'custom_js'], $log->context['parts']);
+        $this->assertSame($changed->context['file_hash'], $log->context['discarded_hash']);
+        $this->assertSame($this->admin->id, $log->actor_id);
+        $this->assertSame(0, AuditLog::where('action', 'front_page.published_from_file')->count());
+
+        // The form is back, and a save goes through again.
+        $this->actingAs($this->admin, 'member')
+            ->get(route('admin.front.edit'))
+            ->assertViewHas('editLocked', false);
+    }
+
+    public function test_discarding_with_no_change_does_nothing(): void
+    {
+        $this->createFilePage();
+
+        $this->actingAs($this->admin, 'member')
+            ->post(route('admin.front.discard-file'))
+            ->assertRedirect(route('admin.front.edit'))
+            ->assertSessionHas('error', __('common.file_changes.nothing_to_discard'));
+
+        $this->assertSame(0, AuditLog::where('action', 'front_page.file_change_discarded')->count());
+    }
+
     public function test_publishing_with_no_change_does_nothing(): void
     {
         $this->createFilePage();

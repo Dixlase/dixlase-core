@@ -123,6 +123,7 @@ return [
         'confirm_message' => 'フロントページのコンテンツへの変更を保存しますか？',
 
         'save_success' => 'フロントページのコンテンツを更新しました。',
+        'discard_file_success' => 'ファイルの変更を破棄しました。ファイルを反映済みの内容に戻しました。',
         'publish_file_success' => 'ファイルの変更を反映しました。',
 
         'sidebar_open' => 'サイドバーを開く',

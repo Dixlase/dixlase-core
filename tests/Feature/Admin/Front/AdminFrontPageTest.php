@@ -307,6 +307,9 @@ class AdminFrontPageTest extends TestCase
             'storage_type' => ContentStorageType::FILE,
             'status' => ContentStatus::PUBLISHED,
         ]);
+        // The file matches the record, so no file change waits and the save
+        // is not refused (#1386).
+        Storage::disk('local')->put('core/front/content.html', '<h1>Test</h1>');
 
         $response = $this->actingAs($this->admin, 'member')
             ->put(route('admin.front.edit.update'), [
