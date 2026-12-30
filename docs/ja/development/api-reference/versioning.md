@@ -206,6 +206,7 @@ API クライアントは URL にサイトを含めません。API はリクエ�
   - `X-RateLimit-Remaining`
   - `X-RateLimit-Reset` (Unix タイムスタンプ)
 - 429 レスポンスには `Retry-After` を秒単位で含めます
+- 認証の失敗(キーが無い、または検証できないキー)は IP ごとに数えます。1 分に 10 回を超えると、その IP はキーを照合する前に `429 too_many_requests` を受け取り、時間枠が過ぎるまで続きます
 
 将来のリビジョンで `api_rate_limit` を `Overridable` スコープに昇格させ、サイト管理者が値を上書きできるようにする可能性があります。
 

@@ -42,6 +42,7 @@ use App\Models\AuditLog;
 use App\Support\Api\ApiErrorResponse;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -58,9 +59,20 @@ use Symfony\Component\HttpFoundation\Response;
  * Usage examples:
  *   - Route::middleware('auth.api') ... all scopes allowed
  *   - Route::middleware('auth.api:read:content') ... read:content scope required
+ *
+ * A request without a key, or with one that does not validate, is counted
+ * per IP. Past FAILED_ATTEMPTS_PER_MINUTE such requests the IP is refused
+ * with 429 before the key lookup, so failed authentications are limited
+ * even though ThrottleApiRequest only runs after a successful one.
  */
 class AuthenticateApiKey
 {
+    /**
+     * Failed authentications a minute that one IP may make before it is
+     * refused without a key lookup.
+     */
+    public const FAILED_ATTEMPTS_PER_MINUTE = 10;
+
     /**
      * Handle the request.
      *
@@ -68,9 +80,24 @@ class AuthenticateApiKey
      */
     public function handle(Request $request, Closure $next, string ...$scopes): Response
     {
+        $failureKey = 'api-auth-failure|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($failureKey, self::FAILED_ATTEMPTS_PER_MINUTE)) {
+            $response = ApiErrorResponse::make(
+                code: 'too_many_requests',
+                status: 429,
+                message: 'Too many failed authentication attempts. Try again later.',
+            );
+            $response->headers->set('Retry-After', (string) RateLimiter::availableIn($failureKey));
+
+            return $response;
+        }
+
         $bearerToken = $request->bearerToken();
 
         if (! $bearerToken) {
+            RateLimiter::hit($failureKey, 60);
+
             return ApiErrorResponse::make(
                 code: 'missing_credentials',
                 status: 401,
@@ -81,6 +108,8 @@ class AuthenticateApiKey
         $apiKey = ApiKey::validate($bearerToken);
 
         if (! $apiKey) {
+            RateLimiter::hit($failureKey, 60);
+
             return ApiErrorResponse::make(
                 code: 'invalid_credentials',
                 status: 401,
