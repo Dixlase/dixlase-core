@@ -131,7 +131,8 @@ class VerifiesCaptchaTraitTest extends TestCase
 
     public function test_a_token_the_provider_accepts_passes(): void
     {
-        Http::fake([self::SITEVERIFY => Http::response(['success' => true])]);
+        // Turnstile echoes the widget's data-action, which is the form key
+        Http::fake([self::SITEVERIFY => Http::response(['success' => true, 'action' => 'admin_login'])]);
 
         $this->postJson('/_captcha-probe', ['name' => 'x', 'cf-turnstile-response' => 'good'])
             ->assertOk()->assertJson(['ok' => true]);

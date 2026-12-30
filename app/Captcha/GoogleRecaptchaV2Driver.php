@@ -41,6 +41,8 @@ use Illuminate\Support\Facades\Log;
 
 class GoogleRecaptchaV2Driver implements CaptchaDriver
 {
+    use \App\Captcha\Concerns\ChecksCaptchaHostname;
+
     protected array $config;
 
     public function __construct(array $config = [])
@@ -208,6 +210,22 @@ class GoogleRecaptchaV2Driver implements CaptchaDriver
             $result = $httpResponse->json();
 
             if ($result['success']) {
+                // A token solved on another site
+                if ($this->hostnameMismatch($request, $result['hostname'] ?? null)) {
+                    Log::warning('GoogleRecaptchaV2Driver hostname mismatch', [
+                        'hostname' => $result['hostname'] ?? null,
+                        'ip' => $request->ip(),
+                    ]);
+
+                    return new CaptchaResult(
+                        false,
+                        null,
+                        null,
+                        ['captcha' => 'reCAPTCHA verification failed'],
+                        ['invalid_reason' => 'hostname_mismatch']
+                    );
+                }
+
                 return new CaptchaResult(true, null, null, [], []);
             }
 
