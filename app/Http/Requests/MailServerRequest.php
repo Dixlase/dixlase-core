@@ -34,6 +34,7 @@
 
 namespace App\Http\Requests;
 
+use App\Support\MailMailers;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -57,7 +58,7 @@ class MailServerRequest extends FormRequest
     public function rules()
     {
         return [
-            'mail_mailer' => ['required', 'string', Rule::in(array_keys(trans('mail-server/config.mailers')))],
+            'mail_mailer' => ['required', 'string', Rule::in(MailMailers::KEYS)],
             'mail_host' => 'nullable|string',
             'mail_port' => 'nullable|numeric',
             'mail_username' => 'nullable|string',

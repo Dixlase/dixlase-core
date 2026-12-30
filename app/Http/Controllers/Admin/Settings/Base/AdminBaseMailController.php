@@ -34,6 +34,7 @@
 
 namespace App\Http\Controllers\Admin\Settings\Base;
 
+use App\Support\MailMailers;
 use App\Contracts\Repositories\SiteSettingRepositoryInterface;
 use App\Helpers\AdminModeHelper;
 use App\Helpers\ConfigHelper;
@@ -110,7 +111,7 @@ class AdminBaseMailController extends AdminLoggedInController
         $this->viewParams['mailConnectionTestDate'] = $mailConnectionTestDate;
         $this->viewParams['mailSendTestDate'] = $mailSendTestDate;
         $this->viewParams['mailReceiveTestDate'] = $mailReceiveTestDate;
-        $this->viewParams['mailers'] = __('mail-server/config.mailers');
+        $this->viewParams['mailers'] = MailMailers::options();
         $this->viewParams['encryptions'] = __('mail-server/config.encryptions');
         $this->viewParams['mailSettingsConfig'] = [
             'routes' => [

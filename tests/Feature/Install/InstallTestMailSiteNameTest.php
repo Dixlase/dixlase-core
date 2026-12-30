@@ -40,6 +40,11 @@ class InstallTestMailSiteNameTest extends TestCase
     {
         parent::setUp();
         InstallRunLock::release();
+
+        // The wizard accepts only the mailers the settings can save, so the
+        // test posts `log` and points that mailer at an in-memory transport
+        // to read the message back.
+        config(['mail.mailers.log' => ['transport' => 'array']]);
     }
 
     protected function tearDown(): void
@@ -109,7 +114,7 @@ class InstallTestMailSiteNameTest extends TestCase
     private function mailSettings(): array
     {
         return [
-            'mail_mailer' => 'array',
+            'mail_mailer' => 'log',
             'mail_host' => 'localhost',
             'mail_port' => 1025,
             'mail_encryption' => '',
@@ -119,7 +124,7 @@ class InstallTestMailSiteNameTest extends TestCase
 
     private function sentEmail(): Email
     {
-        $messages = app('mail.manager')->mailer('array')->getSymfonyTransport()->messages();
+        $messages = app('mail.manager')->mailer('log')->getSymfonyTransport()->messages();
         $this->assertCount(1, $messages);
 
         $email = $messages->first()->getOriginalMessage();

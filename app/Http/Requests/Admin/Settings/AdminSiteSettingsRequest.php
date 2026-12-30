@@ -34,6 +34,7 @@
 
 namespace App\Http\Requests\Admin\Settings;
 
+use App\Support\MailMailers;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -72,7 +73,7 @@ class AdminSiteSettingsRequest extends FormRequest
             'site_keywords' => 'nullable|string|max:500',
             'locale' => ['required', Rule::in($availableLocales)],
             'timezone' => 'required|timezone',
-            'mail_mailer' => ['required', Rule::in(array_keys(trans('mail-server/config.mailers')))],
+            'mail_mailer' => ['required', Rule::in(MailMailers::KEYS)],
             'mail_host' => 'nullable|string',
             'mail_port' => 'nullable|numeric',
             'mail_username' => 'nullable|string',
