@@ -74,7 +74,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
     <!-- Action Buttons -->
     <nav class="flex flex-row items-center justify-center md:justify-end gap-2 mb-4">
-        @if($auditLogs->count() > 0)
+        @if($auditLogs->count() > 0 && ($canExportAuditLog ?? false))
             <!-- Export Button -->
             <x-form-button
                 type="link"
