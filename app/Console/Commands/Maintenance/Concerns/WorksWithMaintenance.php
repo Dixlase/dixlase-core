@@ -39,40 +39,17 @@ namespace App\Console\Commands\Maintenance\Concerns;
 use App\Actions\Settings\MaintenanceSettings;
 use App\Actions\Settings\UpdateSettingsAction;
 use App\Actors\MemberActor;
+use App\Console\Traits\SelectsSite;
 use App\Contracts\Repositories\SiteSettingRepositoryInterface;
 use App\Contracts\Site\SiteContextInterface;
 use App\Enums\Permission;
-use App\Models\Site;
 
 /**
  * What the dls:maintenance:on / off / status commands share (#1416).
  */
 trait WorksWithMaintenance
 {
-    /**
-     * Switch to the site --site names (slug or ID), or stay on the current
-     * one. False after printing that there is no such site.
-     */
-    protected function selectSite(): bool
-    {
-        $identifier = trim((string) $this->option('site'));
-        if ($identifier === '') {
-            return true;
-        }
-
-        $site = ctype_digit($identifier)
-            ? Site::find((int) $identifier)
-            : Site::where('slug', $identifier)->first();
-        if (! $site instanceof Site) {
-            $this->error(__('admin/command/maintenance.site_not_found', ['site' => $identifier]));
-
-            return false;
-        }
-
-        app(SiteContextInterface::class)->setCurrent((int) $site->getKey());
-
-        return true;
-    }
+    use SelectsSite;
 
     /**
      * @return array{site: string, maintenance_mode: bool, message: string, auto_release: bool, start_at: ?string, release_at: ?string}

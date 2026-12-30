@@ -36,6 +36,8 @@ declare(strict_types=1);
 
 namespace App\Console\Traits;
 
+use Symfony\Component\Console\Output\OutputInterface;
+
 /**
  * The --json output of the list commands (#1420): raw values, readable
  * slashes and non-ASCII text, one document per run.
@@ -49,6 +51,10 @@ trait PrintsJson
 
     protected function printJson(mixed $value): void
     {
-        $this->line((string) json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+        // Raw: a value such as `<info>` is text, not a console style.
+        $this->output->writeln(
+            (string) json_encode($value, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            OutputInterface::OUTPUT_RAW,
+        );
     }
 }
