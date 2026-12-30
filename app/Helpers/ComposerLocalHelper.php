@@ -282,6 +282,29 @@ class ComposerLocalHelper
      */
     protected static function locateComposer(): ?string
     {
+        foreach (self::composerCandidates(PhpBinary::cli()) as $candidate) {
+            if (is_file($candidate) && is_readable($candidate) && self::isPhpScript($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Where composer may be, in order of preference.
+     *
+     * The directory of the interpreter comes last, and only when PATH has no
+     * composer at all: a wrapper someone put on PATH is their choice and is
+     * left to run through its shebang. Laravel Herd needs this step. It keeps
+     * composer beside php, and neither its FPM nor a CLI process started from
+     * a web request has that directory on PATH.
+     *
+     * @param  string|null  $php  The CLI interpreter that will run composer
+     * @return array<int, string>
+     */
+    protected static function composerCandidates(?string $php): array
+    {
         $candidates = [];
 
         // Set by Composer itself when core runs inside a composer script.
@@ -292,18 +315,20 @@ class ComposerLocalHelper
 
         $candidates[] = base_path('composer.phar');
 
+        $onPath = false;
         foreach (SubprocessEnvironment::pathDirectories() as $directory) {
-            $candidates[] = $directory.'/composer';
-            $candidates[] = $directory.'/composer.phar';
-        }
-
-        foreach ($candidates as $candidate) {
-            if (is_file($candidate) && is_readable($candidate) && self::isPhpScript($candidate)) {
-                return $candidate;
+            foreach (['composer', 'composer.phar'] as $name) {
+                $candidates[] = $directory.'/'.$name;
+                $onPath = $onPath || is_file($directory.'/'.$name);
             }
         }
 
-        return null;
+        if (! $onPath && $php !== null) {
+            $candidates[] = dirname($php).'/composer';
+            $candidates[] = dirname($php).'/composer.phar';
+        }
+
+        return $candidates;
     }
 
     /**
