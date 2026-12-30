@@ -33,7 +33,6 @@
  */
 
 return [
-    'site_not_found' => 'No site matches ":site".',
     'message_too_long' => 'The message may be at most 2000 characters.',
     'invalid_until' => '":until" is not a date and time.',
     'until_in_past' => 'The time given with --until has already passed.',
