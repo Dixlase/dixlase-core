@@ -79,9 +79,11 @@ class MediaCommandsTest extends TestCase
 
     public function test_list_gives_the_newest_files_first_as_json(): void
     {
+        // The factory picks a random date, so both are set here
         $old = $this->media('old.jpg');
         $old->forceFill(['created_at' => now()->subDay()])->save();
         $new = $this->media('new.jpg');
+        $new->forceFill(['created_at' => now()])->save();
 
         Artisan::call('dls:media:list', ['--json' => true]);
         $out = json_decode(Artisan::output(), true);
