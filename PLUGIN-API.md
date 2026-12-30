@@ -400,7 +400,7 @@ If any condition is not met, your plugin/theme is subject to the full AGPL-3.0 t
 `x-form-radio-group`, `x-form-radio-card-group`, `x-form-color`, `x-form-range`,
 `x-form-label`, `x-form-error`, `x-form-help-text`, `x-form-button`, `x-form-hidden`,
 `x-form-input-with-label`, `x-form-password-tools`, `x-form-required-badge`,
-`x-form-content-editor`
+`x-form-content-editor`, `x-form-datetime`
 
 ### 6.2 UI Components
 
@@ -437,7 +437,10 @@ priority order, and nothing when no extension answers.
 `x-content-editor.tabs`, `x-content-editor.preview-tabs`,
 `x-content-editor.preview-pane`, `x-content-editor.new-tab-preview`,
 `x-content-editor.scroll-buttons`, `x-content-editor.storage-info`,
-`x-content-editor.type-badge`, `x-content-editor.sidebar-section`
+`x-content-editor.type-badge`, `x-content-editor.type-icon`,
+`x-content-editor.sidebar-section`
+
+`x-content-editor.type-icon` shows on a list screen which editor a record is written in.
 
 ### 6.6 Security & Auth Components
 
@@ -492,6 +495,7 @@ Beside the groups, a plugin may name this middleware on a route of its own:
 |---|---|
 | `front.ip` | The front-end IP filter. Use it on a public route that does not go through the `plugin.web` group. |
 | `recent_auth` | Recent re-authentication on an admin route. See 7.6. |
+| `plugin.admin.access` | Plugin admin authorization (`App\Http\Middleware\EnsurePluginAdminAccess`): checks the role restrictions the plugin declares in `config/admin/roles.php`. Core already applies it to every route in a plugin's `routes/admin.php` as `plugin.admin.access:<directory>`; name it yourself only on an admin route registered some other way. |
 
 ### 7.3 API URL Versioning & Plugin Route Layout
 
@@ -678,6 +682,8 @@ The remaining services are accessed via their respective interfaces (see Section
 - `App\Services\Media\MediaImportResult`
 - `App\Services\Media\MediaUploadLimits`
 - `App\Services\Front\FrontPageBodyResolver`
+- `App\Services\Content\FileContentRegistry` — register a model whose content is stored in files (`app(FileContentRegistry::class)->register(ExamplePage::class)` from the service provider), so the integrity scan watches it
+- `App\Services\Content\FileContentPublisher` — compare file-stored content with its published copy, record a change made outside the admin, and publish the files
 
 ### 9.3 Mail & Logging
 
@@ -765,14 +771,26 @@ Static presenters that turn core data into the shape an admin view needs. A plug
 | `App\Presenters\Admin\ContentEditorPresenter` | The icons and translated labels for the editor types of `x-form-content-editor`: `editorIcons()`, `editorTranslations()` |
 | `App\Presenters\Admin\RevisionDiffPresenter` | Formats a revision diff into the rows `x-revision.diff` renders |
 
+### 9.6.4 Migration Helpers (`App\Support\Content\*`)
+
+| Helper | Description |
+|---|---|
+| `App\Support\Content\FileContentColumns` | Adds the columns a table needs to publish file-stored content: `FileContentColumns::add($table)` from a migration |
+
 ### 9.7 Actors
 
 - `App\Actors\MemberActor` — Member actor implementation for the Action framework
+
+### 9.7.1 Actions
+
+- `App\Actions\AbstractAction` — Base class for an auditable action (implements `App\Contracts\Action\ActionInterface`); a plugin extends it for its own actions
+- `App\Actions\Content\PublishFileContentAction` — Publish the files of file-stored content from the admin, with a revision and an audit entry
 
 ### 9.8 Events
 
 - `App\Events\AuditLogCreated` — Audit log creation event (for SIEM integration and plugin hooks). Delivers a versioned `App\DTO\Audit\AuditLogPayload` as `$event->payload`. Schema version: `AuditLogCreated::SCHEMA_VERSION`.
 - `App\Events\SecurityAlertEvent` — Security alert event
+- `App\Events\ConsentChanged` — A visitor's cookie consent changed; carries the state before and after, so a listener can react to a category being turned on or off
 - `App\Events\DixlaseEvents` — Constants for all core event names that plugins can listen to (see below)
 
 **Event name constants** (`App\Events\DixlaseEvents::*`): plugins may use any of the following constants as `Event::listen()` targets. The class is part of the Plugin API; constant additions are non-breaking. Removing a constant follows the deprecation policy.
@@ -840,6 +858,7 @@ Facades are wired via the standard Laravel facade pattern; see each facade file 
 - `App\Models\GlobalSetting` — network-wide settings (was part of `BaseSetting` / `SecuritySetting`)
 - `App\Models\SecuritySetting` — alias for security keys (table now `global_settings`)
 - `App\Models\FrontSetting` — per-site front-end settings
+- `App\Models\CaptchaEnabledForm` — the forms CAPTCHA is turned on for; a plugin whose form takes CAPTCHA looks its form up here
 
 ---
 
