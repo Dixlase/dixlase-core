@@ -39,7 +39,8 @@ namespace App\Console\Commands\Maintenance;
 use App\Console\Commands\Maintenance\Concerns\WorksWithMaintenance;
 use App\Console\Commands\Member\Concerns\WorksWithMembers;
 use App\Enums\Permission;
-use Carbon\Carbon;
+use App\Helpers\DateTimeHelper;
+use Carbon\CarbonImmutable;
 use Illuminate\Console\Command;
 
 /**
@@ -54,7 +55,7 @@ class MaintenanceOnCommand extends Command
 
     protected $signature = 'dls:maintenance:on
                             {--message= : The message visitors see (the current one is kept when left out)}
-                            {--until= : Turn maintenance mode off again at this date and time}
+                            {--until= : Turn maintenance mode off again at this date and time (in the site\'s display timezone unless it carries an offset)}
                             {--site= : The site, by slug or ID (the current site when left out)}
                             {--as= : The member the change is recorded under (ID, e-mail address or account name)}
                             {--json : Print the new state as JSON}';
@@ -81,19 +82,20 @@ class MaintenanceOnCommand extends Command
 
         $releaseAt = null;
         if ((string) $this->option('until') !== '') {
-            try {
-                $until = Carbon::parse((string) $this->option('until'));
-            } catch (\Throwable) {
+            // Read the time as the maintenance settings screen does: a bare
+            // wall clock in the site's display timezone, an explicit offset
+            // honoured, and the result stored in UTC.
+            $releaseAt = DateTimeHelper::fromInput((string) $this->option('until'));
+            if ($releaseAt === null) {
                 $this->error(__('admin/command/maintenance.invalid_until', ['until' => (string) $this->option('until')]));
 
                 return self::FAILURE;
             }
-            if (! $until->isFuture()) {
+            if (! CarbonImmutable::parse($releaseAt, (string) config('app.timezone', 'UTC'))->isFuture()) {
                 $this->error(__('admin/command/maintenance.until_in_past'));
 
                 return self::FAILURE;
             }
-            $releaseAt = $until->format('Y-m-d H:i:s');
         }
 
         if (! $this->attempt(fn () => $this->writeSettings($actor, [

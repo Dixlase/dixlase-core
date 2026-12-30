@@ -42,7 +42,9 @@ use App\Actors\MemberActor;
 use App\Contracts\Repositories\SiteSettingRepositoryInterface;
 use App\Contracts\Site\SiteContextInterface;
 use App\Enums\Permission;
+use App\Helpers\DateTimeHelper;
 use App\Models\Site;
+use Carbon\CarbonImmutable;
 
 /**
  * What the dls:maintenance:on / off / status commands share (#1416).
@@ -126,10 +128,30 @@ trait WorksWithMaintenance
             $this->line(__('admin/command/maintenance.state_message', ['message' => $state['message']]));
         }
         if ($state['start_at'] !== null) {
-            $this->line(__('admin/command/maintenance.state_start', ['at' => $state['start_at']]));
+            $this->line(__('admin/command/maintenance.state_start', ['at' => $this->siteClock($state['start_at'])]));
         }
         if ($state['auto_release'] && $state['release_at'] !== null) {
-            $this->line(__('admin/command/maintenance.state_release', ['at' => $state['release_at']]));
+            $this->line(__('admin/command/maintenance.state_release', ['at' => $this->siteClock($state['release_at'])]));
+        }
+    }
+
+    /**
+     * Show a stored UTC time on the site's display clock, naming the zone
+     *
+     * The settings are kept in UTC and --json prints them as stored; the
+     * text lines use the clock --until is read in, so what was typed reads
+     * back the same.
+     */
+    private function siteClock(string $utc): string
+    {
+        $timezone = DateTimeHelper::displayTimezone();
+
+        try {
+            return CarbonImmutable::parse($utc, (string) config('app.timezone', 'UTC'))
+                ->setTimezone($timezone)
+                ->format('Y-m-d H:i').' ('.$timezone.')';
+        } catch (\Throwable) {
+            return $utc;
         }
     }
 }
