@@ -88,4 +88,5 @@ return [
     'please_complete_this_step' => 'この手順を完了させてください。',
     'password_paste_error' => 'パスワードのコピー＆ペーストは禁止されています。手入力してください。',
     'required_issues' => '必須項目に問題があります。インストールを続行するには上記の問題を解決してください。',
+    'connection_test_throttled' => '接続テストの回数が多すぎます。:seconds 秒後にもう一度お試しください。',
 ];
