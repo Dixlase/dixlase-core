@@ -37,6 +37,7 @@
 namespace App\Traits;
 
 use App\Models\SiteSetting;
+use App\Services\Mail\TestedMailSettings;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\Mail;
@@ -460,6 +461,7 @@ trait MailTestTrait
                 session(['install_data' => $installData]);
             } else {
                 // Save to mail_test_results in admin panel (reflected to DB when form is saved)
+                app(TestedMailSettings::class)->rememberSent($mailSettings);
                 session(['mail_test_results.mail_send_tested' => 1]);
                 session(['mail_test_results.mail_send_test_date' => now()->toDateTimeString()]);
                 session()->save(); // Force save session
