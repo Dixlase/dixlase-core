@@ -35,7 +35,9 @@
 namespace App\Helpers;
 
 use App\Models\AuditLog;
+use Illuminate\Http\Exceptions\ThrottleRequestsException;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -49,7 +51,19 @@ use Illuminate\Validation\ValidationException;
 class IdentifierCheckHelper
 {
     /**
+     * Identifier checks allowed per IP and context in one minute.
+     *
+     * Stricter than the login itself: the check answers whether an account
+     * exists, and a person signing in needs it once or twice per attempt.
+     */
+    public const CHECKS_PER_MINUTE = 10;
+
+    /**
      * Execute identifier verification (with rate limiting)
+     *
+     * Every call counts against a per-IP limit of its own
+     * (`CHECKS_PER_MINUTE`), independent of the login lockout settings, so
+     * account names cannot be probed at a rate below the lockout threshold.
      *
      * @param  string  $login  Login identifier (email address or account name)
      * @param  string  $ipAddress  IP address
@@ -59,6 +73,7 @@ class IdentifierCheckHelper
      * @return array ['exists' => bool, 'has_passkey' => bool, 'user' => Model|null]
      *
      * @throws ValidationException
+     * @throws ThrottleRequestsException When this IP has used up its checks
      */
     public static function checkWithRateLimit(
         string $login,
@@ -67,12 +82,34 @@ class IdentifierCheckHelper
         array $settings,
         string $context = 'admin'
     ): array {
-        // Skip if rate limiting is disabled
-        if (! ($settings['enabled'] ?? false)) {
-            return self::performCheck($login, $ipAddress, $userModelClass, $context);
+        $key = self::rateLimitKey($ipAddress, $context);
+
+        if (RateLimiter::tooManyAttempts($key, self::CHECKS_PER_MINUTE)) {
+            $seconds = RateLimiter::availableIn($key);
+
+            Log::warning('Login identifier check rate limited', [
+                'ip' => $ipAddress,
+                'context' => $context,
+            ]);
+
+            throw new ThrottleRequestsException(
+                __('auth.throttle', ['seconds' => $seconds]),
+                null,
+                ['Retry-After' => (string) $seconds]
+            );
         }
 
+        RateLimiter::hit($key, 60);
+
         return self::performCheck($login, $ipAddress, $userModelClass, $context);
+    }
+
+    /**
+     * Rate limiter key for identifier checks, per context and IP.
+     */
+    public static function rateLimitKey(string $ipAddress, string $context): string
+    {
+        return 'login-identifier-check|'.$context.'|'.$ipAddress;
     }
 
     /**

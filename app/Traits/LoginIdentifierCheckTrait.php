@@ -135,6 +135,15 @@ trait LoginIdentifierCheckTrait
                 'exists' => $result['exists'],
                 'has_passkey' => $result['has_passkey'],
             ]);
+        } catch (\Illuminate\Http\Exceptions\ThrottleRequestsException $e) {
+            // Past the per-IP limit: answer 429 in the shape the login form
+            // reads (errors.login), without reloading the page
+            $message = $e->getMessage();
+
+            return response()->json([
+                'message' => $message,
+                'errors' => ['login' => [$message]],
+            ], 429, $e->getHeaders());
         } catch (\Illuminate\Validation\ValidationException $e) {
             // Get error message
             $errors = $e->errors();
