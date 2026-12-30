@@ -89,6 +89,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         </a>
     </div>
 
+    {{-- Signing-key trust warnings: an expired certificate, a stale revocation list (#1389) --}}
+    <x-security.signing-key-warnings />
+
     {{-- Installed theme list section --}}
     <section>
         <div class="mb-6">

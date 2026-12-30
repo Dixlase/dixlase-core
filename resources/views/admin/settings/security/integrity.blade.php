@@ -46,6 +46,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         <x-admin.mode-readonly-banner />
     @endif
 
+    {{-- Signing-key trust warnings: an expired certificate, a stale revocation list (#1389) --}}
+    <x-security.signing-key-warnings />
+
     {{-- Core signed-manifest check (latest result of dls:core:verify) --}}
     <div class="bg-white dark:bg-gray-800 rounded-lg shadow border border-gray-200 dark:border-gray-700 p-6 mb-6">
         <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-1">{{ __('admin/settings/security/integrity.scheduled.core_manifest_heading') }}</h2>
