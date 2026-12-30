@@ -58,7 +58,50 @@ final class PhpBinary
      */
     public static function cli(): ?string
     {
+        $besideServer = self::besideServer();
+        if ($besideServer !== null) {
+            return $besideServer;
+        }
+
         foreach (self::candidates() as $candidate) {
+            if (self::isCliInterpreter($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The CLI interpreter that sits beside the binary serving this web
+     * request, or null under CLI and when there is none.
+     *
+     * Self-contained builds such as Laravel Herd keep everything in one
+     * directory (bin/php84-fpm beside bin/php84), report a PHP_BINDIR that
+     * is not theirs, and start FPM without a PATH. Looking here first also
+     * keeps a subprocess on the PHP version that serves the site, instead
+     * of another PHP that happens to be installed.
+     */
+    public static function besideServer(): ?string
+    {
+        return PHP_SAPI === 'cli' ? null : self::beside(PHP_BINARY);
+    }
+
+    /**
+     * The CLI interpreter in the same directory as an FPM or CGI binary:
+     * the same name without the SAPI part first, then plain `php`.
+     */
+    public static function beside(string $binary): ?string
+    {
+        if ($binary === '') {
+            return null;
+        }
+
+        $names = [str_replace(['-fpm', '-cgi'], '', basename($binary)), 'php'];
+
+        foreach (array_unique($names) as $name) {
+            $candidate = dirname($binary).'/'.$name;
+
             if (self::isCliInterpreter($candidate)) {
                 return $candidate;
             }

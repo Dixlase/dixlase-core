@@ -135,6 +135,17 @@ class ComposerLocalHelperProcessTest extends TestCase
         $this->assertSame(['composer', 'dump-autoload'], $this->composerCommand(['dump-autoload']));
     }
 
+    public function test_composer_is_looked_for_beside_the_interpreter_serving_the_site(): void
+    {
+        $method = new ReflectionMethod(ComposerLocalHelper::class, 'composerBeside');
+
+        $this->assertSame(
+            ['/Application Support/Herd/bin/composer', '/Application Support/Herd/bin/composer.phar'],
+            $method->invoke(null, '/Application Support/Herd/bin/php84')
+        );
+        $this->assertSame([], $method->invoke(null, null));
+    }
+
     public function test_the_composer_environment_carries_a_path(): void
     {
         $method = new ReflectionMethod(ComposerLocalHelper::class, 'composerEnvironment');

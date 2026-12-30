@@ -46,6 +46,27 @@ use Tests\TestCase;
  */
 class PhpBinaryTest extends TestCase
 {
+    private string $workDir = '';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // The space is deliberate: Laravel Herd lives in "Application Support".
+        $this->workDir = storage_path('framework/testing/php binary-'.uniqid());
+        mkdir($this->workDir, 0775, true);
+    }
+
+    protected function tearDown(): void
+    {
+        foreach (glob($this->workDir.'/*') ?: [] as $file) {
+            @unlink($file);
+        }
+        @rmdir($this->workDir);
+
+        parent::tearDown();
+    }
+
     public function test_it_resolves_an_executable_interpreter(): void
     {
         $php = PhpBinary::cli();
@@ -75,6 +96,60 @@ class PhpBinaryTest extends TestCase
         $this->assertSame('cli', trim(implode('', $output)));
     }
 
+    public function test_the_versioned_cli_beside_a_versioned_fpm_binary_is_preferred(): void
+    {
+        // Laravel Herd: php84-fpm, php84 and php in one directory.
+        $this->writeExecutables('php84-fpm', 'php84', 'php');
+
+        $this->assertSame($this->workDir.'/php84', PhpBinary::beside($this->workDir.'/php84-fpm'));
+    }
+
+    public function test_plain_php_beside_the_fpm_binary_is_the_second_choice(): void
+    {
+        $this->writeExecutables('php84-fpm', 'php');
+
+        $this->assertSame($this->workDir.'/php', PhpBinary::beside($this->workDir.'/php84-fpm'));
+    }
+
+    public function test_a_cgi_binary_resolves_to_the_cli_beside_it(): void
+    {
+        $this->writeExecutables('php-cgi', 'php');
+
+        $this->assertSame($this->workDir.'/php', PhpBinary::beside($this->workDir.'/php-cgi'));
+    }
+
+    public function test_an_fpm_binary_without_a_cli_beside_it_resolves_to_nothing(): void
+    {
+        // The official php:*-fpm images (sbin/php-fpm) and Debian
+        // (/usr/sbin/php-fpm8.3): the CLI is in another directory, so the
+        // lookup has to carry on with PHP_BINDIR and PATH.
+        $this->writeExecutables('php-fpm', 'php-fpm8.3');
+
+        $this->assertNull(PhpBinary::beside($this->workDir.'/php-fpm'));
+        $this->assertNull(PhpBinary::beside($this->workDir.'/php-fpm8.3'));
+    }
+
+    public function test_a_file_that_cannot_be_executed_is_not_used(): void
+    {
+        $this->writeExecutables('php84-fpm');
+        file_put_contents($this->workDir.'/php84', '');
+        chmod($this->workDir.'/php84', 0644);
+
+        $this->assertNull(PhpBinary::beside($this->workDir.'/php84-fpm'));
+    }
+
+    public function test_an_unknown_running_binary_resolves_to_nothing(): void
+    {
+        // PHP_BINARY is an empty string when PHP cannot determine it.
+        $this->assertNull(PhpBinary::beside(''));
+    }
+
+    public function test_the_lookup_beside_the_server_is_skipped_under_cli(): void
+    {
+        $this->assertNull(PhpBinary::besideServer());
+        $this->assertSame(PHP_BINARY, PhpBinary::cli());
+    }
+
     public function test_composer_runs_are_not_started_with_php_binary(): void
     {
         // PHP_SAPI is cli under PHPUnit, so PHP_BINARY happens to be right
@@ -88,6 +163,14 @@ class PhpBinaryTest extends TestCase
             'ComposerLocalHelper must resolve an interpreter through PhpBinary, not use PHP_BINARY.'
         );
         $this->assertStringContainsString('PhpBinary::cli()', $code);
+    }
+
+    private function writeExecutables(string ...$names): void
+    {
+        foreach ($names as $name) {
+            file_put_contents($this->workDir.'/'.$name, "#!/bin/sh\n");
+            chmod($this->workDir.'/'.$name, 0755);
+        }
     }
 
     /**

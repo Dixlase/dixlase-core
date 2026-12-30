@@ -297,6 +297,8 @@ class ComposerLocalHelper
             $candidates[] = $directory.'/composer.phar';
         }
 
+        array_push($candidates, ...self::composerBeside(PhpBinary::besideServer()));
+
         foreach ($candidates as $candidate) {
             if (is_file($candidate) && is_readable($candidate) && self::isPhpScript($candidate)) {
                 return $candidate;
@@ -304,6 +306,23 @@ class ComposerLocalHelper
         }
 
         return null;
+    }
+
+    /**
+     * Where composer would be beside an interpreter.
+     *
+     * Laravel Herd ships both in one directory, which is not on the PATH a
+     * web request sees.
+     *
+     * @return array<int, string>
+     */
+    protected static function composerBeside(?string $php): array
+    {
+        if ($php === null) {
+            return [];
+        }
+
+        return [dirname($php).'/composer', dirname($php).'/composer.phar'];
     }
 
     /**
