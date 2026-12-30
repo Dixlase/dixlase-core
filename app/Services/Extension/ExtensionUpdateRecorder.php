@@ -47,7 +47,8 @@ use Illuminate\Support\Facades\Log;
  * Records plugin and theme updates and rollbacks: an audit-log entry and a
  * version-history row, plus the signing-key / author-id change events.
  *
- * Called from dls:{plugin,theme}:update and dls:{plugin,theme}:rollback, so
+ * Called from dls:{plugin,theme}:update and dls:{plugin,theme}:rollback (and,
+ * for installs, dls:{plugin,theme}:install), so
  * every entry point -- the admin updates screen, the rollback buttons, the
  * CLI, dls:extensions:update -- records exactly once. The recording used to
  * live in admin controller actions only, and after those were removed no
@@ -134,6 +135,49 @@ class ExtensionUpdateRecorder
             Log::warning('Failed to record an extension update', [
                 'extension' => $extension->slug,
                 'operation' => $operation,
+                'error' => $e->getMessage(),
+            ]);
+        }
+    }
+
+    /**
+     * Record a finished install as the extension's first version-history row.
+     *
+     * Called from dls:plugin:install and dls:theme:install, which every
+     * install path goes through (the admin panel runs them too), and from
+     * ThemesTableSeeder for the theme the installation wizard registers.
+     * The install itself is audited by the commands; this writes only the
+     * history row, so the history shows when and at which version the
+     * extension arrived.
+     */
+    public static function installed(Plugin|Theme $extension, ?int $appliedById): void
+    {
+        try {
+            self::refreshSupplyChainFields($extension);
+
+            $isPlugin = $extension instanceof Plugin;
+            $historyClass = $isPlugin ? PluginVersionHistory::class : ThemeVersionHistory::class;
+            $historyClass::create([
+                ($isPlugin ? 'plugin_slug' : 'theme_slug') => $extension->slug,
+                'old_version' => null,
+                'new_version' => $extension->version,
+                'old_signing_key_id' => null,
+                'new_signing_key_id' => $extension->signing_key_id,
+                'old_author_id' => null,
+                'new_author_id' => $extension->author_id,
+                'files_changed_count' => 0,
+                'lines_added' => 0,
+                'lines_removed' => 0,
+                'signing_key_changed' => false,
+                'author_id_changed' => false,
+                'installation_method' => $historyClass::METHOD_INSTALL,
+                'installed_from_url' => $extension->installed_from_url,
+                'applied_by_id' => $appliedById,
+                'applied_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('Failed to record an extension install', [
+                'extension' => $extension->slug,
                 'error' => $e->getMessage(),
             ]);
         }

@@ -47,6 +47,7 @@ use App\Services\Extension\ExtensionRefusalReport;
 use App\Services\Extension\ExtensionScanPolicy;
 use App\Services\Extension\ExtensionSourceManager;
 use App\Services\Extension\ExtensionSourceSidecar;
+use App\Services\Extension\ExtensionUpdateRecorder;
 use App\Services\ExtensionOperationService;
 use App\Services\Licensing\LicenseCompatibilityChecker;
 use App\Services\PluginMigrator;
@@ -374,6 +375,12 @@ class PluginInstall extends Command
             'health_status' => $this->extensionHealthStatus(ExtensionOperationService::TYPE_PLUGIN, $slug, rescan: true),
         ]);
 
+        // The first version-history row. Written here rather than in the
+        // admin controller so a CLI install records it too.
+        if ($plugin !== null) {
+            ExtensionUpdateRecorder::installed($plugin, $this->appliedById());
+        }
+
         // Confirm plugin activation (only if --enable option is not specified)
         // When running via web, interactive input is not possible, so judge only by presence of --enable option
         if ($enable) {
@@ -402,5 +409,15 @@ class PluginInstall extends Command
                 'pluginName' => $pluginName,
             ]));
         }
+    }
+
+    /**
+     * The member id the admin screen passes with --applied-by; none for a CLI run.
+     */
+    private function appliedById(): ?int
+    {
+        $id = $this->option('applied-by');
+
+        return is_numeric($id) ? (int) $id : null;
     }
 }
