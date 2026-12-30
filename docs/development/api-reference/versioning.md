@@ -206,6 +206,7 @@ API callers do not put the site in the URL; the API resolves it from the request
   - `X-RateLimit-Remaining`
   - `X-RateLimit-Reset` (Unix timestamp)
 - 429 response includes `Retry-After` in seconds
+- Failed authentications (no key, or a key that does not validate) are counted per IP. Past 10 a minute the IP receives `429 too_many_requests` before the key is looked up, until the window passes
 
 A future revision may promote `api_rate_limit` to `Overridable` scope so per-site administrators can tighten or relax it.
 
