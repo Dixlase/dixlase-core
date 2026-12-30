@@ -36,6 +36,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Role;
 
+use App\Console\Traits\PrintsJson;
 use App\Models\CustomRole;
 use App\Models\CustomRolePermissionOverride;
 use Illuminate\Console\Command;
@@ -49,8 +50,11 @@ use Illuminate\Console\Command;
  */
 class RoleListCommand extends Command
 {
+    use PrintsJson;
+
     protected $signature = 'dls:role:list
-                            {slug? : Show the overrides of this role}';
+                            {slug? : Show the overrides of this role}
+                            {--json : Print the roles or overrides as JSON}';
 
     protected $description = 'List custom roles, or the overrides of one';
 
@@ -64,6 +68,20 @@ class RoleListCommand extends Command
     private function listRoles(): int
     {
         $roles = CustomRole::withCount('members')->orderBy('sort_order')->orderBy('slug')->get();
+
+        if ($this->wantsJson()) {
+            $this->printJson($roles->map(fn (CustomRole $role): array => [
+                'slug' => $role->slug,
+                'name' => $role->displayName(),
+                'base_role' => $role->base_role->translationKey(),
+                'actor_type' => $role->actor_type->value,
+                'active' => (bool) $role->is_active,
+                'members' => (int) $role->members_count,
+                'max_members' => $role->max_members,
+            ])->all());
+
+            return self::SUCCESS;
+        }
 
         if ($roles->isEmpty()) {
             $this->info(__('admin/command/role.no_roles'));
@@ -107,6 +125,16 @@ class RoleListCommand extends Command
             ->orderBy('site_id')
             ->orderBy('permission')
             ->get();
+
+        if ($this->wantsJson()) {
+            $this->printJson($overrides->map(fn (CustomRolePermissionOverride $o): array => [
+                'site_id' => $o->site_id,
+                'permission' => $o->permission,
+                'type' => $o->grant_type->value,
+            ])->all());
+
+            return self::SUCCESS;
+        }
 
         if ($overrides->isEmpty()) {
             $this->info(__('admin/command/role.no_overrides', ['slug' => $slug]));

@@ -23,6 +23,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Site;
 
+use App\Console\Traits\PrintsJson;
 use App\Models\Site;
 use Illuminate\Console\Command;
 
@@ -36,9 +37,12 @@ use Illuminate\Console\Command;
  */
 class SiteListCommand extends Command
 {
+    use PrintsJson;
+
     protected $signature = 'dls:site:list
                             {--include-trashed : Include soft-deleted sites}
-                            {--inactive : Include inactive sites}';
+                            {--inactive : Include inactive sites}
+                            {--json : Print the sites as JSON}';
 
     protected $description = 'List all sites in the multisite installation';
 
@@ -54,26 +58,46 @@ class SiteListCommand extends Command
             $query->where('is_active', true);
         }
 
-        $sites = $query->get();
+        $sites = [];
+        foreach ($query->get() as $site) {
+            $sites[] = [
+                'id' => $site->getKey(),
+                'slug' => $site->getAttribute('slug'),
+                'name' => $site->getAttribute('name'),
+                'host' => $site->getAttribute('host'),
+                'path_prefix' => $site->getAttribute('path_prefix'),
+                'locale' => $site->getAttribute('primary_locale'),
+                'timezone' => $site->getAttribute('timezone'),
+                'primary' => (bool) $site->getAttribute('is_primary'),
+                'active' => (bool) $site->getAttribute('is_active'),
+                'trashed' => $site->trashed(),
+            ];
+        }
 
-        if ($sites->isEmpty()) {
+        if ($this->wantsJson()) {
+            $this->printJson($sites);
+
+            return self::SUCCESS;
+        }
+
+        if ($sites === []) {
             $this->warn('No sites found. Run database seeders to create the primary site.');
 
             return self::SUCCESS;
         }
 
-        $rows = $sites->map(fn (Site $site) => [
-            'id' => $site->id,
-            'slug' => $site->slug,
-            'name' => $site->name,
-            'host' => $site->host ?? '-',
-            'path_prefix' => $site->path_prefix ?? '-',
-            'locale' => $site->primary_locale,
-            'timezone' => $site->timezone,
-            'primary' => $site->is_primary ? 'Y' : '',
-            'active' => $site->is_active ? 'Y' : '',
-            'trashed' => $site->trashed() ? 'Y' : '',
-        ])->toArray();
+        $rows = array_map(fn (array $site): array => [
+            'id' => $site['id'],
+            'slug' => $site['slug'],
+            'name' => $site['name'],
+            'host' => $site['host'] ?? '-',
+            'path_prefix' => $site['path_prefix'] ?? '-',
+            'locale' => $site['locale'],
+            'timezone' => $site['timezone'],
+            'primary' => $site['primary'] ? 'Y' : '',
+            'active' => $site['active'] ? 'Y' : '',
+            'trashed' => $site['trashed'] ? 'Y' : '',
+        ], $sites);
 
         $this->table(
             ['ID', 'Slug', 'Name', 'Host', 'Path', 'Locale', 'TZ', 'Primary', 'Active', 'Trashed'],

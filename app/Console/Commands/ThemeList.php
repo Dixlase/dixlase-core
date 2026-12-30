@@ -34,17 +34,21 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\PrintsJson;
 use App\Models\Theme;
 use Illuminate\Console\Command;
 
 class ThemeList extends Command
 {
+    use PrintsJson;
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'dls:theme:list';
+    protected $signature = 'dls:theme:list
+                            {--json : Print the themes as JSON}';
 
     /**
      * The console command description.
@@ -56,16 +60,28 @@ class ThemeList extends Command
     /**
      * Execute the console command.
      */
-    public function handle()
+    public function handle(): int
     {
         // theme_settings is a key/value store (enabled_theme_id and the
         // like), not the list of themes; installed themes live in themes.
         $themes = Theme::query()->orderBy('name')->get();
 
+        if ($this->wantsJson()) {
+            $this->printJson($themes->map(fn (Theme $theme): array => [
+                'id' => $theme->id,
+                'name' => $theme->name,
+                'directory' => $theme->directory,
+                'version' => $theme->version,
+                'enabled' => $theme->isEnabled(),
+            ])->all());
+
+            return self::SUCCESS;
+        }
+
         if ($themes->isEmpty()) {
             $this->info(__('admin/command/theme-list.no_themes'));
 
-            return;
+            return self::SUCCESS;
         }
 
         $data = $themes->map(function (Theme $theme) {
@@ -79,5 +95,7 @@ class ThemeList extends Command
         })->toArray();
 
         $this->table(['ID', 'Name', 'Directory', 'Version', 'Status'], $data);
+
+        return self::SUCCESS;
     }
 }

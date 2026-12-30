@@ -34,17 +34,21 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\PrintsJson;
 use App\Models\Plugin;
 use Illuminate\Console\Command;
 
 class PluginList extends Command
 {
+    use PrintsJson;
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'dls:plugin:list';
+    protected $signature = 'dls:plugin:list
+                            {--json : Print the plugins as JSON}';
 
     /**
      * The console command description.
@@ -56,9 +60,34 @@ class PluginList extends Command
     /**
      * Execute the console command.
      */
-    public function handle()
+    public function handle(): int
     {
-        $plugins = Plugin::all();
-        $this->table(['ID', 'Name', 'Status'], $plugins->toArray());
+        $plugins = Plugin::query()->orderBy('name')->get()->map(fn (Plugin $plugin): array => [
+            'id' => $plugin->id,
+            'name' => $plugin->name,
+            'slug' => $plugin->slug,
+            'directory' => $plugin->directory,
+            'version' => $plugin->version,
+            'enabled' => $plugin->isEnabled(),
+        ])->all();
+
+        if ($this->wantsJson()) {
+            $this->printJson($plugins);
+
+            return self::SUCCESS;
+        }
+
+        if ($plugins === []) {
+            $this->info('No plugins installed.');
+
+            return self::SUCCESS;
+        }
+
+        $this->table(
+            ['ID', 'Name', 'Slug', 'Version', 'Status'],
+            array_map(fn (array $p): array => [$p['id'], $p['name'], $p['slug'], $p['version'], $p['enabled'] ? 'Enabled' : 'Disabled'], $plugins),
+        );
+
+        return self::SUCCESS;
     }
 }
