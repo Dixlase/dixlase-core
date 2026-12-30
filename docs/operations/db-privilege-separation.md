@@ -5,7 +5,7 @@
 This guide explains how to opt in to running Dixlase with **two** database
 users — one for the application (DML only) and one for migrations (DDL
 included) — so that a misrouted destructive query cannot drop production
-tables. Background: see [2026-05-29 incident post-mortem](../incidents/2026-05-29-mysql-tables-dropped.md).
+tables.
 
 ## What it does
 
@@ -122,6 +122,5 @@ manually re-graded) MySQL data directory.
 
 ## See also
 
-- [2026-05-29 Brand MySQL DROP post-mortem](../incidents/2026-05-29-mysql-tables-dropped.md) — why this feature exists
 - `config/database.php` — the `mysql_migrate` connection definition
 - `dixlase-docker-installer` `mysql-initdb/01-permissions.sh` — the init-time hook for fresh data dirs

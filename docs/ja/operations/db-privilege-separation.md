@@ -5,7 +5,6 @@
 このガイドは、Dixlase を **2 つの DB ユーザー** で運用する手順を解説する。
 アプリ用(DML のみ) と マイグレーション用(DDL 含む)に分離することで、
 誤配信された破壊的クエリが本番テーブルを DROP できない状態を作る。
-背景は [2026-05-29 インシデント post-mortem](../incidents/2026-05-29-mysql-tables-dropped.md) を参照。
 
 ## 何が起きるか
 
@@ -122,6 +121,5 @@ MySQL データディレクトリが必要。
 
 ## 関連
 
-- [2026-05-29 Brand MySQL DROP post-mortem](../incidents/2026-05-29-mysql-tables-dropped.md) — この機能が存在する理由
 - `config/database.php` — `mysql_migrate` 接続定義
 - `dixlase-docker-installer` `mysql-initdb/01-permissions.sh` — 新規データディレクトリ用 init フック

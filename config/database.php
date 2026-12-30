@@ -124,7 +124,6 @@ return [
         //
         // Run migrations with: `php artisan migrate --database=mysql_migrate`
         // See: docs/operations/db-privilege-separation.md
-        // Background: docs/incidents/2026-05-29-mysql-tables-dropped.md
         'mysql_migrate' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),
