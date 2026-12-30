@@ -187,6 +187,11 @@ function initEmailChallenge(config) {
                         updateSubmitButton();
                     } else {
                         showFlashMessage(data.message || config.translations.resend_failed, 'error');
+
+                        // The server refused a resend that came too soon; count down its wait
+                        if (data.retry_after) {
+                            startResendCountdown(data.retry_after);
+                        }
                     }
                 })
                 .catch(error => {

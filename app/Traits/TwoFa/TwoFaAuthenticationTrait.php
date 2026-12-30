@@ -46,9 +46,12 @@ use App\Services\Auth\AuthContextRegistryService;
 use App\Services\TwoFa\TwoFaAttemptService;
 use App\Services\TwoFa\TwoFaPasskeyService;
 use App\Traits\LoginTrait;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Trait that provides two-factor authentication flow control functionality
@@ -64,6 +67,16 @@ use Illuminate\Support\Facades\Log;
 trait TwoFaAuthenticationTrait
 {
     use LoginTrait;
+
+    /**
+     * Most e-mail code resends a member may request per window.
+     */
+    protected static int $emailResendMaxPerWindow = 5;
+
+    /**
+     * Length of the resend window, in seconds.
+     */
+    protected static int $emailResendWindowSeconds = 900;
 
     /**
      * Display email authentication form
@@ -661,6 +674,13 @@ trait TwoFaAuthenticationTrait
             ], 401);
         }
 
+        $refusal = $this->emailResendRefusal($user);
+        if ($refusal !== null) {
+            return $refusal;
+        }
+
+        RateLimiter::hit($this->emailResendLimiterKey($user), self::$emailResendWindowSeconds);
+
         try {
             $this->resendEmailCode($user);
 
@@ -680,6 +700,82 @@ trait TwoFaAuthenticationTrait
                 'message' => __('two-fa/email.send_failed'),
             ], 500);
         }
+    }
+
+    /**
+     * Refuse a resend that comes too soon after the last code, or past the
+     * ceiling of resends allowed in the window.
+     *
+     * The interval is the `two_fa_resend_interval_seconds` setting, measured
+     * from the newest code issued to the member (the first send on the
+     * challenge screen included), so the wait the screen shows is also
+     * enforced here. The ceiling counts resends per member and context, so a
+     * session cannot keep the site sending mail after waiting out each
+     * interval.
+     */
+    protected function emailResendRefusal($user): ?JsonResponse
+    {
+        $settingModelClass = $this->getSettingModelClass();
+        $interval = max(0, (int) $settingModelClass::getValue(
+            'two_fa_resend_interval_seconds',
+            config('two-fa.resend_interval', 60)
+        ));
+
+        $lastIssuedAt = MemberTwoFaToken::where('member_id', $user->id)
+            ->latest()
+            ->value('created_at');
+
+        if ($lastIssuedAt !== null && $interval > 0) {
+            $elapsed = now()->getTimestamp() - Carbon::parse($lastIssuedAt)->getTimestamp();
+
+            if ($elapsed < $interval) {
+                return $this->emailResendRefusalResponse(
+                    $interval - $elapsed,
+                    __('two-fa/email.resend_too_soon', ['seconds' => $interval - $elapsed])
+                );
+            }
+        }
+
+        $key = $this->emailResendLimiterKey($user);
+
+        if (RateLimiter::tooManyAttempts($key, self::$emailResendMaxPerWindow)) {
+            $seconds = RateLimiter::availableIn($key);
+
+            Log::warning('[2FA] Email code resend ceiling reached', [
+                'user_id' => $user->id,
+                'context' => $this->getContext(),
+            ]);
+
+            return $this->emailResendRefusalResponse(
+                $seconds,
+                __('two-fa/email.resend_limit_reached', ['minutes' => (int) ceil($seconds / 60)])
+            );
+        }
+
+        return null;
+    }
+
+    /**
+     * The 429 answer to a refused resend, in the JSON shape the challenge
+     * screen reads, with the seconds to wait.
+     */
+    private function emailResendRefusalResponse(int $seconds, string $message): JsonResponse
+    {
+        $seconds = max(1, $seconds);
+
+        return response()->json([
+            'success' => false,
+            'message' => $message,
+            'retry_after' => $seconds,
+        ], 429, ['Retry-After' => (string) $seconds]);
+    }
+
+    /**
+     * Rate limiter key for e-mail code resends, per context and member.
+     */
+    private function emailResendLimiterKey($user): string
+    {
+        return 'two-fa-email-resend|'.$this->getContext().'|'.$user->id;
     }
 
     /**
