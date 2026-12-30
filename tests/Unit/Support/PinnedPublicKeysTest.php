@@ -153,17 +153,22 @@ class PinnedPublicKeysTest extends TestCase
         }
     }
 
-    public function test_the_key_core_ships_is_official_and_named(): void
+    public function test_core_pins_no_yearly_signing_key_and_its_roots_grant_official(): void
     {
-        // Not a fixture -- the list core actually ships. Every official
-        // extension is signed under this key_id, so a change that stops it
-        // reading as official takes the badge off all of them at once.
-        $this->assertTrue(PinnedPublicKeys::isPinned('dixlase-authority-2026'));
-        $this->assertSame('official', PinnedPublicKeys::tier('dixlase-authority-2026'));
+        // Not a fixture -- the lists core actually ships. The yearly keys that
+        // sign every official extension are trusted through a root key's
+        // certificate, not pinned (#1396), so the roots have to be there and
+        // able to grant 'official', or every official badge goes at once.
+        $this->assertFalse(PinnedPublicKeys::isPinned('dixlase-authority-2026'));
+        $this->assertFalse(PinnedPublicKeys::isPinned('dixlase-authority-2027'));
 
-        // The panel shows this name instead of the key_id, so it has to be
-        // there (#1098).
-        $this->assertNotNull(PinnedPublicKeys::label('dixlase-authority-2026'));
+        $roots = config('core-integrity.pinned_root_keys');
+        $this->assertIsArray($roots);
+        foreach (['dixlase-root-a', 'dixlase-root-b'] as $rootId) {
+            $this->assertArrayHasKey($rootId, $roots);
+            $this->assertNotEmpty($roots[$rootId]['key'] ?? null, $rootId.' must carry a key.');
+            $this->assertContains('official', $roots[$rootId]['tiers'] ?? [], $rootId.' must be able to certify official keys.');
+        }
     }
 
     public function test_an_unpinned_key_id_has_no_label(): void
