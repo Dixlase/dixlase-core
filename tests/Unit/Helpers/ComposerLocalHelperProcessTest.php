@@ -135,15 +135,27 @@ class ComposerLocalHelperProcessTest extends TestCase
         $this->assertSame(['composer', 'dump-autoload'], $this->composerCommand(['dump-autoload']));
     }
 
-    public function test_composer_is_looked_for_beside_the_interpreter_serving_the_site(): void
+    public function test_composer_beside_the_interpreter_is_used_when_path_has_none(): void
     {
-        $method = new ReflectionMethod(ComposerLocalHelper::class, 'composerBeside');
+        // Laravel Herd: a CLI process started from a web request has no PATH,
+        // and composer sits beside php.
+        putenv('PATH='.$this->workDir);
 
         $this->assertSame(
             ['/Application Support/Herd/bin/composer', '/Application Support/Herd/bin/composer.phar'],
-            $method->invoke(null, '/Application Support/Herd/bin/php84')
+            array_slice($this->composerCandidates('/Application Support/Herd/bin/php84'), -2)
         );
-        $this->assertSame([], $method->invoke(null, null));
+        $this->assertNotContains('/composer', $this->composerCandidates(null));
+    }
+
+    public function test_a_composer_on_path_keeps_the_interpreters_directory_out(): void
+    {
+        $this->writeComposer("#!/bin/sh\nexec docker run composer \"\$@\"\n");
+
+        $candidates = $this->composerCandidates('/Application Support/Herd/bin/php84');
+
+        $this->assertContains($this->workDir.'/composer', $candidates);
+        $this->assertNotContains('/Application Support/Herd/bin/composer', $candidates);
     }
 
     public function test_the_composer_environment_carries_a_path(): void
@@ -162,6 +174,14 @@ class ComposerLocalHelperProcessTest extends TestCase
         file_put_contents($this->workDir.'/'.$name, $contents);
         chmod($this->workDir.'/'.$name, 0755);
         putenv('PATH='.$this->workDir);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function composerCandidates(?string $php): array
+    {
+        return (new ReflectionMethod(ComposerLocalHelper::class, 'composerCandidates'))->invoke(null, $php);
     }
 
     /**
