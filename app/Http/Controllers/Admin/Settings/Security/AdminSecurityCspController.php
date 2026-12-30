@@ -46,7 +46,7 @@ use Illuminate\Http\Request;
 
 class AdminSecurityCspController extends AdminLoggedInController
 {
-    protected const SETTING_KEYS = ['csp_enabled', 'csp_mode', 'csp_log_violations', 'csp_exclude_dev_tools', 'csp_trusted_domains', 'csp_denied_domains', 'csp_custom_directives', 'csp_custom_directives_mode', 'csp_blocklist_check_enabled', 'csp_blocklist_action', 'csp_blocklist_enabled_categories', 'csp_embed_x', 'csp_embed_google_maps_api', 'csp_embed_google_maps', 'csp_embed_google_fonts'];
+    protected const SETTING_KEYS = ['csp_enabled', 'csp_mode', 'csp_log_violations', 'csp_exclude_dev_tools', 'csp_trusted_domains', 'csp_denied_domains', 'csp_custom_directives', 'csp_custom_directives_mode', 'csp_blocklist_check_enabled', 'csp_blocklist_action', 'csp_blocklist_enabled_categories', 'csp_embed_youtube', 'csp_embed_x', 'csp_embed_google_maps_api', 'csp_embed_google_maps', 'csp_embed_google_fonts'];
 
     protected SecuritySettingRepositoryInterface $securitySettingRepository;
 

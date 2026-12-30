@@ -62,6 +62,7 @@ class AdminSecurityCspUpdateRequest extends FormRequest
             'csp_mode' => $cspEnabled ? 'required|'.CspMode::validationRule() : 'nullable|'.CspMode::validationRule(),
             'csp_log_violations' => 'boolean',
             'csp_exclude_dev_tools' => 'boolean',
+            'csp_embed_youtube' => 'boolean',
             'csp_embed_x' => 'boolean',
             'csp_embed_google_maps_api' => 'boolean',
             'csp_embed_google_maps' => 'boolean',

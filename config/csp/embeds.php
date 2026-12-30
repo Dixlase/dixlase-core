@@ -56,6 +56,19 @@
 */
 
 return [
+    'youtube' => [
+        'setting' => 'csp_embed_youtube',
+        'default' => true,
+        'scope' => 'page',
+        // <iframe src="https://www.youtube.com/embed/..."> pasted from
+        // YouTube's "Share → Embed", or the youtube-nocookie.com player the
+        // editor's @[youtube](URL) embed renders (#1367)
+        'markers' => ['www.youtube.com/embed', 'www.youtube-nocookie.com/embed'],
+        'directives' => [
+            'frame-src' => ['https://www.youtube.com', 'https://www.youtube-nocookie.com'],
+        ],
+    ],
+
     'x' => [
         'setting' => 'csp_embed_x',
         'default' => false,

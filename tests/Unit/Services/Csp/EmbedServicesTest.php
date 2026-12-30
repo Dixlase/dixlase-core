@@ -40,7 +40,7 @@ class EmbedServicesTest extends TestCase
     {
         $all = array_merge(...array_values($this->frontPolicy()));
 
-        foreach (['https://www.google.com', 'https://platform.twitter.com', 'https://maps.googleapis.com'] as $host) {
+        foreach (['https://www.google.com', 'https://platform.twitter.com', 'https://maps.googleapis.com', 'https://www.youtube.com', 'https://www.youtube-nocookie.com'] as $host) {
             $this->assertNotContains($host, $all);
         }
     }
@@ -58,6 +58,38 @@ class EmbedServicesTest extends TestCase
         $this->embeds()->detectIn('<iframe src="https://www.google.com/maps/embed?pb=abc"></iframe>');
 
         $this->assertNotContains('https://www.google.com', $this->frontPolicy()['frame-src'] ?? []);
+    }
+
+    public function test_a_pasted_youtube_iframe_allows_youtube_in_frame_src(): void
+    {
+        $this->embeds()->detectIn('<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ" allowfullscreen></iframe>');
+
+        $frameSrc = $this->frontPolicy()['frame-src'];
+        $this->assertContains('https://www.youtube.com', $frameSrc);
+        $this->assertContains('https://www.youtube-nocookie.com', $frameSrc);
+    }
+
+    public function test_the_editor_youtube_embed_allows_youtube_in_frame_src(): void
+    {
+        csp_embed_service('youtube');
+
+        $this->assertContains('https://www.youtube-nocookie.com', $this->frontPolicy()['frame-src']);
+    }
+
+    public function test_youtube_is_not_allowed_when_switched_off(): void
+    {
+        SecuritySetting::set('csp_embed_youtube', false);
+        $this->embeds()->detectIn('<iframe src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"></iframe>');
+
+        $frameSrc = $this->frontPolicy()['frame-src'] ?? [];
+        $this->assertNotContains('https://www.youtube.com', $frameSrc);
+        $this->assertNotContains('https://www.youtube-nocookie.com', $frameSrc);
+    }
+
+    public function test_youtube_is_no_longer_a_default_source(): void
+    {
+        $this->assertArrayNotHasKey('https://www.youtube.com', config('csp.default_sources', []));
+        $this->assertSame(true, config('csp.embed_services.youtube.default'));
     }
 
     public function test_x_embed_code_needs_the_switch(): void

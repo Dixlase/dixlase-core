@@ -47,16 +47,13 @@ return [
     | Integrations that need a host only while they are in use add it
     | themselves: the CAPTCHA drivers (www.gstatic.com,
     | challenges.cloudflare.com, ...) through CaptchaCspProvider, plugins
-    | through CspPolicyProvider. Google Fonts, Google Maps and X embeds have
-    | switches of their own in config/csp/embeds.php (#1206). A site that
-    | loads something else adds its hosts as custom directives.
+    | through CspPolicyProvider. YouTube, Google Fonts, Google Maps and X
+    | embeds have switches of their own in config/csp/embeds.php (#1206,
+    | #1367). A site that loads something else adds its hosts as custom
+    | directives.
     |
     */
     'default_sources' => [
-        // YouTube embed
-        'https://www.youtube.com' => ['frame-src'],
-        'https://www.youtube-nocookie.com' => ['frame-src'],
-
         // Gravatar
         'https://www.gravatar.com' => ['img-src'],
     ],
