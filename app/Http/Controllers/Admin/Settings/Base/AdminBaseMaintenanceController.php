@@ -34,17 +34,15 @@
 
 namespace App\Http\Controllers\Admin\Settings\Base;
 
+use App\Actions\Settings\MaintenanceSettings;
 use App\Contracts\Repositories\SiteSettingRepositoryInterface;
 use App\Helpers\AdminModeHelper;
 use App\Helpers\ConfigHelper;
-use App\Helpers\EnvHelper;
 use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Http\Requests\Admin\Settings\Base\AdminBaseMaintenanceUpdateRequest;
 
 class AdminBaseMaintenanceController extends AdminLoggedInController
 {
-    protected const SETTING_KEYS = ['maintenance_mode', 'maintenance_message', 'maintenance_auto_release', 'maintenance_start_at', 'maintenance_release_at'];
-
     protected SiteSettingRepositoryInterface $baseSettingRepository;
 
     public function __construct(SiteSettingRepositoryInterface $baseSettingRepository)
@@ -81,24 +79,9 @@ class AdminBaseMaintenanceController extends AdminLoggedInController
 
         \App\Actions\Settings\UpdateSettingsAction::make(
             repository: $this->baseSettingRepository,
-            settingsPage: 'base.maintenance',
-            settingKeys: static::SETTING_KEYS,
-            writeCallback: function ($repo, $data) {
-                $maintenanceMode = (int) ($data['maintenance_mode'] ?? 0);
-                $autoRelease = (int) ($data['maintenance_auto_release'] ?? 0);
-
-                EnvHelper::update([
-                    'maintenance_mode' => $maintenanceMode ? 'true' : 'false',
-                ]);
-
-                $repo->setMultiple([
-                    'maintenance_mode' => $maintenanceMode ? '1' : '0',
-                    'maintenance_message' => $data['maintenance_message'] ?? '',
-                    'maintenance_auto_release' => $autoRelease ? '1' : '0',
-                    'maintenance_start_at' => $data['maintenance_start_at'] ?? null,
-                    'maintenance_release_at' => $autoRelease ? ($data['maintenance_release_at'] ?? null) : null,
-                ]);
-            },
+            settingsPage: MaintenanceSettings::SETTINGS_PAGE,
+            settingKeys: MaintenanceSettings::KEYS,
+            writeCallback: fn ($repo, $data) => app(MaintenanceSettings::class)->write($repo, $data),
         )->execute($actor, $request->validated());
 
         return redirect()->route('admin.settings.base.maintenance')
