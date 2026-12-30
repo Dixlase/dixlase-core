@@ -40,7 +40,9 @@ use App\Models\Member;
 use App\Services\TwoFa\TwoFaPasskeyService;
 use App\Services\TwoFa\TwoFaStatusService;
 use App\Traits\PasskeyLoginTrait;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * Passkey login controller
@@ -51,7 +53,14 @@ class AdminPasskeyLoginController extends AdminController
 {
     use PasskeyLoginTrait {
         getChallenge as traitGetChallenge;
+        verify as traitVerify;
     }
+
+    /**
+     * Requests a minute that one IP may make to the passkey login,
+     * challenge and verify together.
+     */
+    private const RATE_LIMIT_PER_MINUTE = 20;
 
     public function __construct(TwoFaPasskeyService $passkeyService)
     {
@@ -68,6 +77,11 @@ class AdminPasskeyLoginController extends AdminController
      */
     public function getChallenge(Request $request)
     {
+        $throttled = $this->passkeyRateLimitRefusal($request);
+        if ($throttled !== null) {
+            return $throttled;
+        }
+
         // Mail server settings check
         $twoFaHelper = app(TwoFaHelper::class);
         if (! $twoFaHelper->isMailConfigured()) {
@@ -79,6 +93,51 @@ class AdminPasskeyLoginController extends AdminController
 
         // Call trait method
         return $this->traitGetChallenge($request);
+    }
+
+    /**
+     * Verify the passkey assertion and log in (override)
+     *
+     * Add the rate limit shared with the challenge
+     *
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function verify(Request $request)
+    {
+        $throttled = $this->passkeyRateLimitRefusal($request);
+        if ($throttled !== null) {
+            return $throttled;
+        }
+
+        return $this->traitVerify($request);
+    }
+
+    /**
+     * Refuse the request once this IP has used up its passkey login budget,
+     * and count it otherwise.
+     *
+     * A refused challenge already counts towards the account and IP lockout;
+     * this caps the requests themselves, including challenges for eligible
+     * members and failed assertions, which the lockout never sees. The limit
+     * is checked here rather than by `throttle` middleware so the refusal
+     * keeps the JSON shape the login form reads, in the site's language.
+     */
+    private function passkeyRateLimitRefusal(Request $request): ?JsonResponse
+    {
+        $key = 'admin-passkey-login|'.$request->ip();
+
+        if (RateLimiter::tooManyAttempts($key, self::RATE_LIMIT_PER_MINUTE)) {
+            $seconds = RateLimiter::availableIn($key);
+
+            return response()->json([
+                'success' => false,
+                'error' => __('auth.throttle', ['seconds' => $seconds]),
+            ], 429, ['Retry-After' => (string) $seconds]);
+        }
+
+        RateLimiter::hit($key, 60);
+
+        return null;
     }
 
     /**
