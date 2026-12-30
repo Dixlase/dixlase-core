@@ -42,6 +42,7 @@ use App\Enums\MemberStatus;
 use App\Models\AuditLog;
 use App\Models\Member;
 use App\Models\SiteSetting;
+use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
@@ -98,7 +99,7 @@ class MaintenanceCommandsTest extends TestCase
 
     public function test_until_schedules_the_automatic_release(): void
     {
-        $this->assertSame(0, Artisan::call('dls:maintenance:on', ['--until' => now()->addHour()->format('Y-m-d H:i'), '--as' => 'owner', '--json' => true]));
+        $this->assertSame(0, Artisan::call('dls:maintenance:on', ['--until' => now('Asia/Tokyo')->addHour()->format('Y-m-d H:i'), '--as' => 'owner', '--json' => true]));
         $state = json_decode(Artisan::output(), true);
 
         $this->assertTrue($state['maintenance_mode']);
@@ -110,6 +111,31 @@ class MaintenanceCommandsTest extends TestCase
         $this->assertFalse($state['maintenance_mode']);
         $this->assertFalse($state['auto_release']);
         $this->assertNull($state['release_at']);
+    }
+
+    public function test_until_is_read_in_the_display_timezone_and_stored_in_utc(): void
+    {
+        SiteSetting::setValue('display_timezone', 'Asia/Tokyo');
+        $this->travelTo(CarbonImmutable::parse('2027-01-05 00:00:00', 'UTC'));
+
+        try {
+            // A bare wall clock is the site's clock, as on the settings screen
+            $this->assertSame(0, Artisan::call('dls:maintenance:on', ['--until' => '2027-01-05 18:00', '--as' => 'owner', '--json' => true]));
+            $this->assertSame('2027-01-05 09:00:00', json_decode(Artisan::output(), true)['release_at']);
+
+            // An explicit offset wins over the display timezone
+            $this->assertSame(0, Artisan::call('dls:maintenance:on', ['--until' => '2027-01-05T12:00:00+00:00', '--as' => 'owner', '--json' => true]));
+            $this->assertSame('2027-01-05 12:00:00', json_decode(Artisan::output(), true)['release_at']);
+
+            // The text output reads back on the site's clock
+            Artisan::call('dls:maintenance:status');
+            $this->assertStringContainsString('2027-01-05 21:00 (Asia/Tokyo)', Artisan::output());
+
+            // 08:00 in Tokyo is 23:00 UTC the day before: already past
+            $this->assertSame(1, Artisan::call('dls:maintenance:on', ['--until' => '2027-01-05 08:00', '--as' => 'owner']));
+        } finally {
+            $this->travelBack();
+        }
     }
 
     public function test_status_reports_the_current_state(): void
@@ -131,7 +157,7 @@ class MaintenanceCommandsTest extends TestCase
         $this->assertSame(1, Artisan::call('dls:maintenance:on', []));
         $this->assertSame(1, Artisan::call('dls:maintenance:on', ['--as' => 'writer']));
         $this->assertSame(1, Artisan::call('dls:maintenance:on', ['--until' => 'not a date', '--as' => 'owner']));
-        $this->assertSame(1, Artisan::call('dls:maintenance:on', ['--until' => now()->subHour()->format('Y-m-d H:i'), '--as' => 'owner']));
+        $this->assertSame(1, Artisan::call('dls:maintenance:on', ['--until' => now('Asia/Tokyo')->subHour()->format('Y-m-d H:i'), '--as' => 'owner']));
         $this->assertSame(1, Artisan::call('dls:maintenance:on', ['--site' => 'no-such-site', '--as' => 'owner']));
 
         $this->assertNotSame('1', (string) SiteSetting::getValue('maintenance_mode'));
