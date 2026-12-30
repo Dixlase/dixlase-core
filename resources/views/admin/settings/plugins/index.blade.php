@@ -93,6 +93,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         />
     </div>
 
+    {{-- Signing-key trust warnings: an expired certificate, a stale revocation list (#1389) --}}
+    <x-security.signing-key-warnings />
+
     {{-- Installed plugin list section --}}
     <section>
         <div class="mb-6">
