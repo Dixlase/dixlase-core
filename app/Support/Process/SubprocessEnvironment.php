@@ -56,8 +56,11 @@ final class SubprocessEnvironment
 {
     /**
      * Used when neither the process environment nor $_SERVER carries a PATH.
+     *
+     * Homebrew puts its commands in /usr/local/bin on Intel Macs and in
+     * /opt/homebrew/bin on Apple Silicon.
      */
-    public const FALLBACK_PATH = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
+    public const FALLBACK_PATH = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/opt/homebrew/bin';
 
     /**
      * Variables to hand a subprocess, with PATH guaranteed.
