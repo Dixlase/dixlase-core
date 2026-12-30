@@ -34,7 +34,6 @@
 
 namespace App\Http\Controllers\Admin\Settings\Base;
 
-use App\Support\MailMailers;
 use App\Contracts\Repositories\SiteSettingRepositoryInterface;
 use App\Helpers\AdminModeHelper;
 use App\Helpers\ConfigHelper;
@@ -44,6 +43,7 @@ use App\Http\Requests\Admin\Settings\Base\AdminBaseMailUpdateRequest;
 use App\Http\Requests\MailServerRequest;
 use App\Services\Mail\MailTestStatusMonitor;
 use App\Services\Mail\TestedMailSettings;
+use App\Support\MailMailers;
 use App\Traits\MailTestTrait;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
