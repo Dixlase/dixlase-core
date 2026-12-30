@@ -33,7 +33,6 @@
  */
 
 return [
-    'site_not_found' => '「:site」に当たるサイトがありません。',
     'message_too_long' => 'メッセージは 2000 文字までです。',
     'invalid_until' => '「:until」は日時として読めません。',
     'until_in_past' => '--until の日時はもう過ぎています。',
