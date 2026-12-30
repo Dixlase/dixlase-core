@@ -304,6 +304,67 @@ XML;
         $this->assertStringNotContainsString('<div', $out);
     }
 
+    /**
+     * Elements whose SVG name is camelCase were compared in lowercase against
+     * the list and dropped, although the list contains them.
+     */
+    private function camelCaseElements(): string
+    {
+        return '<defs>'.
+            '<linearGradient id="lg"><stop offset="0" stop-color="#4D82EE"/></linearGradient>'.
+            '<radialGradient id="rg"><stop offset="1" stop-color="#1daf7e"/></radialGradient>'.
+            '<clipPath id="cp"><rect width="5" height="5"/></clipPath>'.
+            '<filter id="blur"><feGaussianBlur stdDeviation="2"/></filter>'.
+            '<path id="curve" d="M0,5h10"/>'.
+            '</defs>'.
+            '<rect width="10" height="10" fill="url(#lg)" clip-path="url(#cp)" filter="url(#blur)"/>'.
+            '<text><textPath href="#curve">label</textPath></text>';
+    }
+
+    public function test_svg_with_camel_case_elements_is_returned_byte_identical(): void
+    {
+        $svg = $this->wrap($this->camelCaseElements());
+
+        $this->assertTrue($this->service->isSafe($svg));
+        $this->assertSame($svg, $this->service->sanitize($svg));
+    }
+
+    public function test_camel_case_elements_survive_when_something_else_is_removed(): void
+    {
+        $out = $this->service->sanitize($this->wrap(
+            $this->camelCaseElements().'<script>alert(1)</script>'
+        ));
+
+        $this->assertStringNotContainsString('<script', $out);
+        foreach (['linearGradient', 'radialGradient', 'clipPath', 'feGaussianBlur', 'textPath'] as $element) {
+            $this->assertStringContainsString('<'.$element, $out);
+        }
+    }
+
+    public function test_camel_case_forbidden_elements_are_removed_in_any_case(): void
+    {
+        foreach (['foreignObject', 'foreignobject', 'animateMotion', 'animateTransform', 'SCRIPT'] as $element) {
+            $svg = $this->wrap('<rect width="1" height="1"/><'.$element.'>x</'.$element.'>');
+
+            $this->assertFalse($this->service->isSafe($svg), $element);
+            $this->assertStringNotContainsStringIgnoringCase('<'.$element, $this->service->sanitize($svg));
+        }
+    }
+
+    public function test_fe_image_is_kept_without_an_external_reference(): void
+    {
+        foreach (['href="https://evil.example.com/x.png"', 'href="//evil.example.com/x.png"', 'xlink:href="https://evil.example.com/x.png"', 'href="data:text/html,x"'] as $reference) {
+            $svg = '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">'.
+                '<filter id="f"><feImage '.$reference.'/></filter></svg>';
+
+            $this->assertFalse($this->service->isSafe($svg), $reference);
+
+            $out = $this->service->sanitize($svg);
+            $this->assertStringContainsString('<feImage', $out);
+            $this->assertStringNotContainsString('href=', $out);
+        }
+    }
+
     public function test_sanitize_file_does_not_rewrite_a_clean_file_in_place(): void
     {
         $svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'><path d='M0 0h10v10H0z'/></svg>";
