@@ -33,7 +33,7 @@
  */
 
 return [
-    'csp_enable_command_signature' => 'dixlase:csp:enable {--mode=development : CSPモード (development/standard/strict)}',
+    'csp_enable_command_signature' => 'dls:csp:enable {--mode=development : CSPモード (development/standard/strict)}',
     'csp_enable_description' => 'CSPを有効化します',
     'csp_enable_failed' => '❌ CSPの有効化に失敗しました: ',
     'csp_enabled_log' => '📝 ログ: CSPが有効化されました - ',

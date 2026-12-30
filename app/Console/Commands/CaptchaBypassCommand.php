@@ -34,6 +34,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Services\AuditService;
 use App\Services\CaptchaBypassService;
 use Illuminate\Console\Command;
@@ -46,12 +47,17 @@ use Illuminate\Console\Command;
  */
 class CaptchaBypassCommand extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['dls:admin:captcha-bypass'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'dls:admin:captcha-bypass
+    protected $signature = 'dls:security:captcha-bypass
                             {action=status : Action to perform (enable, disable, status)}
                             {--minutes=10 : Duration in minutes (max 60)}
                             {--scope=admin_login : Scope of bypass (admin_login, all)}

@@ -76,7 +76,7 @@ class AuditLogIntegrityService
 
     /**
      * A completed day is expected to be sealed by this time on the next day
-     * (the scheduler runs `audit:integrity seal` at 03:30; see routes/console.php)
+     * (the scheduler runs `dls:audit:integrity seal` at 03:30; see routes/console.php)
      */
     public const SEAL_DUE_HOUR = 4;
 
@@ -637,10 +637,10 @@ class AuditLogIntegrityService
      * States, from worst to best:
      * - tampered:           a chain row or a daily seal failed verification
      * - chain_stalled:      rows have waited longer than CHAIN_STALL_HOURS to
-     *                       be chained (the hourly `audit:integrity build`
+     *                       be chained (the hourly `dls:audit:integrity build`
      *                       is not running)
      * - seal_overdue:       the most recent past day with entries has no
-     *                       seal although the daily `audit:integrity seal`
+     *                       seal although the daily `dls:audit:integrity seal`
      *                       run is past due (day one never trips this: a
      *                       seal only exists for completed days)
      * - verification_stale: a row chained more than VERIFY_RECOMMENDED_DAYS

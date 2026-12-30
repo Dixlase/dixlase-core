@@ -38,7 +38,7 @@ return [
     'admin_csp_mode_set_to_same_success' => '✅ 管理画面のCSPモードをフロントエンドと同じに設定しました',
     'admin_panel_mode_display' => '  - 管理画面: :mode',
     'command_csp_set_admin_description' => '管理画面専用のCSPモードを設定します（sameでフロントと同じモードを使用）',
-    'command_csp_set_admin_signature' => 'dixlase:csp:set-admin {mode? : CSPモード (development/standard/strict/same)}',
+    'command_csp_set_admin_signature' => 'dls:csp:set-admin {mode? : CSPモード (development/standard/strict/same)}',
     'current_settings' => '📊 現在の設定:',
     'frontend_mode_display' => '  - フロントエンド: :frontModeName',
     'invalid_mode' => '❌ 無効なモード: :mode',

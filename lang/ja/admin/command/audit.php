@@ -89,7 +89,7 @@ return [
         'invalid_seals_detected' => '検証に失敗した日次封印:',
         'verifying_chain_from' => '前回の検証位置 (ID :id) 以降のハッシュチェーンを検証中...',
         'tampered_total' => '✗ 現在 :count 件のレコードが改ざん検知済みとして記録されています。',
-        'full_verify_hint' => '前回の検証位置以降の行のみを再ハッシュしました。全行を再検証するには定期的に `audit:integrity verify --all` を実行してください。',
+        'full_verify_hint' => '前回の検証位置以降の行のみを再ハッシュしました。全行を再検証するには定期的に `dls:audit:integrity verify --all` を実行してください。',
         'action_stats' => '統計を表示',
     ],
 ];

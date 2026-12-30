@@ -353,7 +353,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                             <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">Created At</dt>
                             <dd class="mt-1 text-sm text-gray-900 dark:text-white"><x-ui-datetime :value="$auditLog->created_at" format="full" /></dd>
                         </div>
-                        {{-- Integrity (read-only; maintained by `audit:integrity`) --}}
+                        {{-- Integrity (read-only; maintained by `dls:audit:integrity`) --}}
                         <div>
                             <dt class="text-sm font-medium text-gray-500 dark:text-gray-400">{{ __('admin/settings/systems/logs/index.chain_sequence') }}</dt>
                             <dd class="mt-1 text-sm text-gray-900 dark:text-white">{{ $auditLog->chain_sequence ?? '-' }}</dd>

@@ -19,48 +19,48 @@
 
 ```bash
 # 完全ロックダウン（確認あり）
-php artisan lockdown activate
+php artisan dls:security:lockdown activate
 
 # タイプを指定
-php artisan lockdown activate --type=admin
+php artisan dls:security:lockdown activate --type=admin
 
 # 理由を指定
-php artisan lockdown activate --reason="不正アクセス検知"
+php artisan dls:security:lockdown activate --reason="不正アクセス検知"
 
 # 自動解除時間を設定（30分後に自動解除）
-php artisan lockdown activate --duration=30
+php artisan dls:security:lockdown activate --duration=30
 
 # 特定のIPを許可
-php artisan lockdown activate --allow-ip=192.168.1.1 --allow-ip=10.0.0.1
+php artisan dls:security:lockdown activate --allow-ip=192.168.1.1 --allow-ip=10.0.0.1
 
 # 特定のメンバーを許可
-php artisan lockdown activate --allow-member=1 --allow-member=2
+php artisan dls:security:lockdown activate --allow-member=1 --allow-member=2
 
 # 確認なしで実行
-php artisan lockdown activate --force
+php artisan dls:security:lockdown activate --force
 ```
 
 ### ロックダウン解除
 
 ```bash
 # 解除（確認あり）
-php artisan lockdown deactivate
+php artisan dls:security:lockdown deactivate
 
 # 確認なしで解除
-php artisan lockdown deactivate --force
+php artisan dls:security:lockdown deactivate --force
 
 # 理由を指定して解除
-php artisan lockdown deactivate --reason="脅威が解消されたため"
+php artisan dls:security:lockdown deactivate --reason="脅威が解消されたため"
 ```
 
 ### 状態確認
 
 ```bash
 # 現在の状態を表示
-php artisan lockdown status
+php artisan dls:security:lockdown status
 
 # 履歴を表示
-php artisan lockdown history
+php artisan dls:security:lockdown history
 ```
 
 ## プログラムからの使用

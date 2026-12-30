@@ -48,7 +48,7 @@ use App\Support\Core\CoreOperationContext;
  * administrative action Dixlase has, yet neither dls:core:update nor
  * dls:core:rollback wrote to the audit log: CoreVersionHistory records the
  * transition, but it is not the hash-chained, sealed log that
- * audit:integrity verifies, so "who updated the core, and when" had no
+ * dls:audit:integrity verifies, so "who updated the core, and when" had no
  * answer there. Both the success and the failure of each operation are
  * recorded.
  *

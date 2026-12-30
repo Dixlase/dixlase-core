@@ -22,9 +22,9 @@ waiting has not taken an id yet.
 
 - Rows still waiting from before the upgrade, or from a failed link, are linked first,
   oldest first, up to 100 per write. With a longer backlog the new row waits too, and
-  `audit:integrity build` links them all in order.
+  `dls:audit:integrity build` links them all in order.
 - If linking fails, the row is still written, unchained, and the hourly
-  `audit:integrity build` links it. An audit row is never dropped to keep the chain
+  `dls:audit:integrity build` links it. An audit row is never dropped to keep the chain
   tidy.
 - A row that has an id below the chain head and is still unchained cannot be linked
   without breaking the order. It is left unchained, and `build` reports it as
@@ -203,7 +203,7 @@ Each completed day is pinned by a daily seal. Deleting or inserting a row, or re
 
 ## Retention (Deleting Old Rows)
 
-Old audit rows are deleted through one path, whichever screen or command starts it: the cleanup on the audit log screen, the **Audit Logs** entry on the database screen, and `php artisan dls:cleanup --type=audit_logs --days=N`. All three are super-administrator or operator actions, and all three do the same thing:
+Old audit rows are deleted through one path, whichever screen or command starts it: the cleanup on the audit log screen, the **Audit Logs** entry on the database screen, and `php artisan dls:database:cleanup --type=audit_logs --days=N`. All three are super-administrator or operator actions, and all three do the same thing:
 
 1. **Record the run first.** An `audit_log.cleanup` row (actor, number of days, cutoff, expected count, and where it came from) is written before anything is deleted, so the deletion is part of the chain it shortens. If that row cannot be written, nothing is deleted.
 2. **Delete whole days from the start of the chain.** The cutoff is moved back to the start of a day, and rows are removed from the start of the chain by id, so what is left has no holes. At least one day is always kept; asking for `0` days is refused.
@@ -212,7 +212,7 @@ Old audit rows are deleted through one path, whichever screen or command starts 
 
 Rows deleted any other way — directly in the database, or past the latest retention point — are still reported: the first row then matches no valid point (`invalid_genesis`), and the seals of the affected days fail.
 
-**A site that deleted rows before this existed** reports `invalid_genesis` and failed seals for those days. Run a retention once (any number of days that keeps the rows you want): even when it has nothing left to delete, it adopts the current first row as a retention point and removes the seals of rows that are gone. That run is in the audit log like any other. Then run `audit:integrity verify --all` so the rows marked as tampered are verified again.
+**A site that deleted rows before this existed** reports `invalid_genesis` and failed seals for those days. Run a retention once (any number of days that keeps the rows you want): even when it has nothing left to delete, it adopts the current first row as a retention point and removes the seals of rows that are gone. That run is in the audit log like any other. Then run `dls:audit:integrity verify --all` so the rows marked as tampered are verified again.
 
 ## Commands
 
@@ -220,26 +220,26 @@ Rows deleted any other way — directly in the database, or past the latest rete
 
 ```bash
 # Set up hash chain for unprocessed logs
-php artisan audit:integrity build
+php artisan dls:audit:integrity build
 
 # Limit the number of records to process
-php artisan audit:integrity build --limit=500
+php artisan dls:audit:integrity build --limit=500
 ```
 
 ### Verifying Integrity
 
 ```bash
 # Standard pass: every daily seal + the chain since the last verified record
-php artisan audit:integrity verify
+php artisan dls:audit:integrity verify
 
 # Full pass: every daily seal + every chained record
-php artisan audit:integrity verify --all
+php artisan dls:audit:integrity verify --all
 
 # Verify a specific ID range only
-php artisan audit:integrity verify --from=1000 --to=2000
+php artisan dls:audit:integrity verify --from=1000 --to=2000
 
 # Verify the daily seal for a specific date (including the chain inside that day)
-php artisan audit:integrity verify --date=2025-12-20
+php artisan dls:audit:integrity verify --date=2025-12-20
 ```
 
 What the standard pass covers:
@@ -262,19 +262,19 @@ still marked as tampered from an earlier run.
 
 ```bash
 # Create daily seals for the past 7 days
-php artisan audit:integrity seal
+php artisan dls:audit:integrity seal
 
 # Specify the number of days
-php artisan audit:integrity seal --days=30
+php artisan dls:audit:integrity seal --days=30
 
 # Create a seal for a specific date
-php artisan audit:integrity seal --date=2025-12-20
+php artisan dls:audit:integrity seal --date=2025-12-20
 ```
 
 ### Displaying Statistics
 
 ```bash
-php artisan audit:integrity stats
+php artisan dls:audit:integrity stats
 ```
 
 Example output:
@@ -379,15 +379,15 @@ item derived from `AuditLogIntegrityService::getHealth()`:
 | State | Badge | Meaning |
 |-------|-------|---------|
 | Tampered | Critical | A record or a daily seal failed verification |
-| Chain stalled | Warning | Entries have waited more than 2 hours to be chained — linking on write failed for them and the hourly `audit:integrity build` is not running |
-| Seal overdue | Warning | The most recent completed day with entries has no seal after 04:30 the next day — the daily `audit:integrity seal` is not running |
+| Chain stalled | Warning | Entries have waited more than 2 hours to be chained — linking on write failed for them and the hourly `dls:audit:integrity build` is not running |
+| Seal overdue | Warning | The most recent completed day with entries has no seal after 04:30 the next day — the daily `dls:audit:integrity seal` is not running |
 | Not keyed | Recommended | No integrity key is configured, so the chain is unkeyed (shown only when nothing worse applies). Run `php artisan dls:integrity:key` |
 | Verification stale | Recommended | An entry chained more than 30 days ago has never been verified, or the oldest verification is older than 30 days (an incremental pass does not refresh old rows — run `verify --all`). Entries chained since the last pass are expected to be unverified and do not count |
 | OK | OK | Chain and seals are up to date (day one shows OK: seals only exist for completed days) |
 
 This is the safety net for a missing cron: without it a scheduler that never
 runs leaves the chain silently empty. The snapshot is cached for five minutes;
-every `audit:integrity` run clears the cache.
+every `dls:audit:integrity` run clears the cache.
 
 ### Audit Log Detail
 
@@ -406,16 +406,16 @@ from cron):
 
 | Task | Schedule |
 |------|----------|
-| `audit:integrity build` | hourly (links rows that could not be linked on write) |
-| `audit:integrity seal` | daily at 03:30 (after the 03:00 file-integrity scan) |
-| `audit:integrity verify` | daily at 03:45 (after the seal) |
+| `dls:audit:integrity build` | hourly (links rows that could not be linked on write) |
+| `dls:audit:integrity seal` | daily at 03:30 (after the 03:00 file-integrity scan) |
+| `dls:audit:integrity verify` | daily at 03:45 (after the seal) |
 
 Rows are linked as they are written. The chain is also built once when the web
 installer completes, which links anything written before the lock table existed.
 
 Generation is always on and has no switch: a record cannot be protected
 retroactively, so protection must not depend on someone remembering to run it.
-Verification runs daily (an incremental `audit:integrity verify`, which meets the
+Verification runs daily (an incremental `dls:audit:integrity verify`, which meets the
 daily review PCI DSS 10.4.1 expects; NIST AU-9 sets no cadence). When it fails, every
 administrator who can open **Security → Integrity** sees a banner across the admin
 panel, and the admin notification mail is sent when notifications and a mail server are
@@ -428,7 +428,7 @@ periodically (see "Verifying Integrity").
 ### Security Considerations
 
 1. **Protect the integrity key**: The chain and the seals detect tampering **in the database**. An attacker who can also read `.env` can recompute both, and so can code running inside the application. Rotate the key when you suspect it has leaked (see "Rotating the key"), and keep the previous keys for as long as what they signed is kept. Seals made before keying stay on `AUDIT_LOG_SECRET` (or `APP_KEY`); do not change it while they are kept
-2. **Regular verification**: Run `audit:integrity verify` on a documented cadence and `verify --all` periodically (see "Verifying Integrity")
+2. **Regular verification**: Run `dls:audit:integrity verify` on a documented cadence and `verify --all` periodically (see "Verifying Integrity")
 3. **Alert configuration**: Configure the notification e-mail and the mail server so that a failed daily verification is mailed as well as shown as a banner
 4. **Backups**: Include the daily seal table in your backups
 5. **Access control**: Restrict direct access to the audit log table

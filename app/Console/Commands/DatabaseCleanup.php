@@ -34,17 +34,23 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Services\DatabaseCleanupService;
 use Illuminate\Console\Command;
 
 class DatabaseCleanup extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['dls:cleanup'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'dls:cleanup 
+    protected $signature = 'dls:database:cleanup 
                             {--type= : Cleanup type (e.g., login_attempts, two_fa_tokens, all, or plugin:slug:type)}
                             {--days=30 : Number of days to keep records}
                             {--all : Delete all records}
@@ -219,10 +225,10 @@ class DatabaseCleanup extends Command
 
         $this->newLine();
         $this->line(__('admin/command/database-cleanup.usage_examples'));
-        $this->line('  php artisan dls:cleanup --type=login_attempts --days=30');
-        $this->line('  php artisan dls:cleanup --type=all --days=30');
-        $this->line('  php artisan dls:cleanup --type=plugin:inquiry:submissions --days=60');
-        $this->line('  php artisan dls:cleanup --type=login_attempts --all --force');
+        $this->line('  php artisan dls:database:cleanup --type=login_attempts --days=30');
+        $this->line('  php artisan dls:database:cleanup --type=all --days=30');
+        $this->line('  php artisan dls:database:cleanup --type=plugin:inquiry:submissions --days=60');
+        $this->line('  php artisan dls:database:cleanup --type=login_attempts --all --force');
 
         return 0;
     }

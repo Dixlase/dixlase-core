@@ -142,7 +142,7 @@ class TwoFaService
      * holds a recovery code that can be used. The mail state alone does not
      * describe it: a recovery code needs no mail server.
      *
-     * While `security:mail-bypass` is active the e-mailed code counts as
+     * While `dls:security:mail-bypass` is active the e-mailed code counts as
      * unavailable, whatever the recorded tests say.
      *
      * @param  mixed  $user  User model

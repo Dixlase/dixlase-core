@@ -33,7 +33,7 @@ class CleanupLoginAttemptsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->markTestSkipped('admin:cleanup-login-attempts コマンドは dls:cleanup --type=login_attempts に統合済み');
+        $this->markTestSkipped('admin:cleanup-login-attempts コマンドは dls:database:cleanup --type=login_attempts に統合済み');
     }
 
     public function test_cleanup_command_removes_old_attempts()

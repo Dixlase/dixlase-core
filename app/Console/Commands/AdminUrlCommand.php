@@ -34,6 +34,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Route;
 
@@ -45,12 +46,17 @@ use Illuminate\Support\Facades\Route;
  */
 class AdminUrlCommand extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['security:admin-url'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'security:admin-url';
+    protected $signature = 'dls:security:admin-url';
 
     /**
      * The console command description.

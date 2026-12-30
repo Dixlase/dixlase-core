@@ -34,6 +34,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Enums\AuthenticationMode;
 use App\Models\Member;
 use App\Services\TwoFa\TwoFaRecoveryCodeService;
@@ -51,12 +52,17 @@ use Illuminate\Support\Facades\DB;
  */
 class TwoFaRecoveryCommand extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['security:two-fa-recovery'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'security:two-fa-recovery
+    protected $signature = 'dls:security:two-fa-recovery
                             {action=status : Action to perform (disable, reset-codes, status, list)}
                             {--member= : Member ID or email to recover}
                             {--reason= : Reason for recovery (required)}

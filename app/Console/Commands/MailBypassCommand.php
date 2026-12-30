@@ -34,6 +34,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Services\MailBypassService;
 use Illuminate\Console\Command;
 
@@ -45,12 +46,17 @@ use Illuminate\Console\Command;
  */
 class MailBypassCommand extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['security:mail-bypass'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'security:mail-bypass
+    protected $signature = 'dls:security:mail-bypass
                             {action=status : Action to perform (enable, disable, status)}
                             {--minutes=30 : Duration in minutes (max 120)}
                             {--scope=two_fa : Scope of bypass (two_fa)}

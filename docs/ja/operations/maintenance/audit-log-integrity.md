@@ -21,8 +21,8 @@ id を取っていないので、挿入もロックの中で行います。
 
 - アップグレード前から残っている行や、つなぐのに失敗した行は、古い順に 1 回の書き込みにつき
   100 件まで先につなぎます。それより多く残っている場合は新しい行も待たせ、
-  `audit:integrity build` がまとめて順につなぎます。
-- つなぐのに失敗しても、行はチェーンに入らないまま書き込まれ、毎時の `audit:integrity build` が
+  `dls:audit:integrity build` がまとめて順につなぎます。
+- つなぐのに失敗しても、行はチェーンに入らないまま書き込まれ、毎時の `dls:audit:integrity build` が
   つなぎます。チェーンを整えるために監査の行を捨てることはしません。
 - チェーンの先頭より小さい id のまま残っている行は、順序を崩さずにはつなげません。チェーンに
   入れないまま残し、`build` が残件として報告します。
@@ -193,7 +193,7 @@ $hash = hash('sha256', $data);
 
 ## 保持期間（古い行の削除）
 
-古い監査ログの行は、どの画面やコマンドから始めても 1 つの経路で削除します。監査ログの画面の整理、データベースの画面の **監査ログ**、`php artisan dls:cleanup --type=audit_logs --days=N` の 3 つです。どれもスーパー管理者か運用者の操作で、どれも同じことをします。
+古い監査ログの行は、どの画面やコマンドから始めても 1 つの経路で削除します。監査ログの画面の整理、データベースの画面の **監査ログ**、`php artisan dls:database:cleanup --type=audit_logs --days=N` の 3 つです。どれもスーパー管理者か運用者の操作で、どれも同じことをします。
 
 1. **先に実行を記録します。** 何かを消す前に `audit_log.cleanup` の行（操作した人、日数、境界、消す予定の件数、どこから実行したか）を書くので、削除は自分が短くするチェーンの一部になります。この行を書けなければ、何も消しません。
 2. **チェーンの先頭から日単位で消します。** 境界は日の始まりまで前に戻し、行はチェーンの先頭から id の順に消すので、残ったチェーンに穴は開きません。少なくとも 1 日分は必ず残し、`0` 日は断ります。
@@ -202,7 +202,7 @@ $hash = hash('sha256', $data);
 
 ほかの方法で消した行、つまりデータベースで直接消した行や、最新の保持の起点より後の行は、これまでどおり報告されます。最初の行がどの正しい起点とも一致しない（`invalid_genesis`）ためで、その日の封印も失敗します。
 
-**この仕組みより前に行を消したサイト**では、`invalid_genesis` と、その日の封印の失敗が出ます。保持期間の整理を 1 回実行してください（残したい行が残る日数で構いません）。消す行が無くても、その実行で今の最初の行を保持の起点として記録し、もう無い行の封印を削除します。この実行もほかと同じく監査ログに残ります。そのあと `audit:integrity verify --all` を実行すると、改ざんの印が付いていた行が検証し直されます。
+**この仕組みより前に行を消したサイト**では、`invalid_genesis` と、その日の封印の失敗が出ます。保持期間の整理を 1 回実行してください（残したい行が残る日数で構いません）。消す行が無くても、その実行で今の最初の行を保持の起点として記録し、もう無い行の封印を削除します。この実行もほかと同じく監査ログに残ります。そのあと `dls:audit:integrity verify --all` を実行すると、改ざんの印が付いていた行が検証し直されます。
 
 ## コマンド
 
@@ -210,26 +210,26 @@ $hash = hash('sha256', $data);
 
 ```bash
 # 未処理のログにハッシュチェーンを設定
-php artisan audit:integrity build
+php artisan dls:audit:integrity build
 
 # 処理件数を制限
-php artisan audit:integrity build --limit=500
+php artisan dls:audit:integrity build --limit=500
 ```
 
 ### 整合性の検証
 
 ```bash
 # 標準の検証: 全日次封印 + 前回の検証位置以降のチェーン
-php artisan audit:integrity verify
+php artisan dls:audit:integrity verify
 
 # 全件検証: 全日次封印 + チェーン全行
-php artisan audit:integrity verify --all
+php artisan dls:audit:integrity verify --all
 
 # ID範囲を指定して検証
-php artisan audit:integrity verify --from=1000 --to=2000
+php artisan dls:audit:integrity verify --from=1000 --to=2000
 
 # 特定日の日次封印を検証（その日のチェーンも含む）
-php artisan audit:integrity verify --date=2025-12-20
+php artisan dls:audit:integrity verify --date=2025-12-20
 ```
 
 標準の検証が対象にするもの:
@@ -250,19 +250,19 @@ php artisan audit:integrity verify --date=2025-12-20
 
 ```bash
 # 過去7日分の日次封印を作成
-php artisan audit:integrity seal
+php artisan dls:audit:integrity seal
 
 # 日数を指定
-php artisan audit:integrity seal --days=30
+php artisan dls:audit:integrity seal --days=30
 
 # 特定日の日次封印を作成
-php artisan audit:integrity seal --date=2025-12-20
+php artisan dls:audit:integrity seal --date=2025-12-20
 ```
 
 ### 統計表示
 
 ```bash
-php artisan audit:integrity stats
+php artisan dls:audit:integrity stats
 ```
 
 出力例：
@@ -367,14 +367,14 @@ foreach ($tamperedLogs as $log) {
 | 状態 | バッジ | 意味 |
 |------|--------|------|
 | 改ざん検知 | 重大 | レコードまたは日次封印の検証に失敗している |
-| チェーン停滞 | 警告 | 2 時間以上チェーンに連結されていない行がある — 書き込み時の連結に失敗し、毎時の `audit:integrity build` も動いていない |
-| 封印の遅れ | 警告 | 直近の完了日（ログあり）の日次封印が翌日 04:30 を過ぎても無い — 日次の `audit:integrity seal` が動いていない |
+| チェーン停滞 | 警告 | 2 時間以上チェーンに連結されていない行がある — 書き込み時の連結に失敗し、毎時の `dls:audit:integrity build` も動いていない |
+| 封印の遅れ | 警告 | 直近の完了日（ログあり）の日次封印が翌日 04:30 を過ぎても無い — 日次の `dls:audit:integrity seal` が動いていない |
 | 鍵なし | 推奨 | 整合性の鍵が設定されておらず、チェーンが鍵なしになっている（ほかに悪い状態が無いときだけ表示）。`php artisan dls:integrity:key` を実行する |
 | 検証が古い | 推奨 | 連結から 30 日以上経っても一度も検証されていないエントリがある、または最も古い検証が 30 日以上前（増分検証では古い行は更新されないため `verify --all` を実行する）。前回の検証以降に連結された行は未検証で正常なので対象外 |
 | OK | OK | チェーンと日次封印が最新（初日は OK 表示: 日次封印は完了した日にしか存在しない） |
 
 これは cron 未設定に対する安全装置です。これが無いと、スケジューラが動いていないままチェーンが
-静かに空のままになります。この状態は 5 分間キャッシュされ、`audit:integrity` を実行するたびに
+静かに空のままになります。この状態は 5 分間キャッシュされ、`dls:audit:integrity` を実行するたびに
 クリアされます。
 
 ### 監査ログ詳細
@@ -392,16 +392,16 @@ foreach ($tamperedLogs as $log) {
 
 | タスク | スケジュール |
 |--------|--------------|
-| `audit:integrity build` | 毎時（書き込み時につなげなかった行をつなぐ） |
-| `audit:integrity seal` | 毎日 03:30（03:00 のファイル整合性スキャンの後） |
-| `audit:integrity verify` | 毎日 03:45（封印の後） |
+| `dls:audit:integrity build` | 毎時（書き込み時につなげなかった行をつなぐ） |
+| `dls:audit:integrity seal` | 毎日 03:30（03:00 のファイル整合性スキャンの後） |
+| `dls:audit:integrity verify` | 毎日 03:45（封印の後） |
 
 行は書き込み時にチェーンにつながれます。Web インストーラの完了時にもチェーンを 1 回構築し、
 ロック用テーブルができる前に書かれた行をつなぎます。
 
 生成は常時有効で、ON/OFF はありません。レコードは後から遡って保護できないため、保護を
 「誰かが実行を思い出すこと」に依存させないためです。検証は毎日実行します（差分の
-`audit:integrity verify`。PCI DSS 10.4.1 が求める日次レビューに当たります。NIST AU-9 は頻度を
+`dls:audit:integrity verify`。PCI DSS 10.4.1 が求める日次レビューに当たります。NIST AU-9 は頻度を
 定めていません）。失敗すると、**セキュリティ → 整合性** を開ける管理者全員に、管理画面全体の
 バナーが出ます。通知とメールサーバーを設定していれば、管理者向けの通知メールも送ります。
 メールは失敗を最初に見つけたときに 1 回だけ送り、バナーは後の検証が通るまで残ります。
@@ -412,7 +412,7 @@ foreach ($tamperedLogs as $log) {
 ### セキュリティ考慮事項
 
 1. **整合性の鍵の保護**: チェーンと封印が検知するのは**データベース上の**改ざんです。`.env` まで読める攻撃者は両方を計算し直せ、アプリケーションの中で動くコードも同じです。鍵の漏えいを疑ったらローテーションし（「鍵をローテーションする」を参照）、以前の鍵は、それで署名したものを残すあいだ残してください。鍵を付ける前の封印は `AUDIT_LOG_SECRET`（または `APP_KEY`）のままなので、それらを残すあいだは変更しないでください
-2. **定期検証**: 定めた頻度で `audit:integrity verify` を実行し、定期的に `verify --all` も実行する（「整合性の検証」を参照）
+2. **定期検証**: 定めた頻度で `dls:audit:integrity verify` を実行し、定期的に `verify --all` も実行する（「整合性の検証」を参照）
 3. **アラート設定**: 通知先のメールアドレスとメールサーバーを設定し、毎日の検証の失敗をバナーに加えてメールでも受け取る
 4. **バックアップ**: 日次封印テーブルも含めてバックアップ
 5. **アクセス制限**: 監査ログテーブルへの直接アクセスを制限

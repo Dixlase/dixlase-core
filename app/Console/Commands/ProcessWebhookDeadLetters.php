@@ -36,6 +36,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Services\WebhookDeadLetterService;
 use Illuminate\Console\Command;
 
@@ -46,12 +47,17 @@ use Illuminate\Console\Command;
  */
 class ProcessWebhookDeadLetters extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['webhooks:dead-letters'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'webhooks:dead-letters
+    protected $signature = 'dls:webhooks:dead-letters
                             {--notify : Send notifications for unnotified dead letters}
                             {--cleanup : Clean up old dead letter records}
                             {--days=90 : Days to keep dead letters (for cleanup)}

@@ -4,8 +4,8 @@
 
 Dixlaseには、CAPTCHAシステムを管理するための2つの主要なコマンドがあります：
 
-1. **`dls:admin:captcha-failover`** - CAPTCHA設定とフェイルオーバー管理（通常運用）
-2. **`dls:admin:captcha-bypass`** - 緊急時のCAPTCHAバイパス（災害復旧専用）
+1. **`dls:security:captcha-failover`** - CAPTCHA設定とフェイルオーバー管理（通常運用）
+2. **`dls:security:captcha-bypass`** - 緊急時のCAPTCHAバイパス（災害復旧専用）
 
 これらのコマンドは、CAPTCHAプロバイダーの障害時や緊急時に管理者がシステムにアクセスできるようにするための重要なツールです。
 
@@ -13,7 +13,7 @@ Dixlaseには、CAPTCHAシステムを管理するための2つの主要なコ�
 
 ## 1. CAPTCHAフェイルオーバー管理コマンド
 
-### コマンド: `dls:admin:captcha-failover`
+### コマンド: `dls:security:captcha-failover`
 
 CAPTCHAプロバイダーの状態確認、切り替え、フェイルオーバー設定を管理します。
 
@@ -31,7 +31,7 @@ CAPTCHAプロバイダーの状態確認、切り替え、フェイルオーバ�
 現在のCAPTCHAプロバイダーの状態を確認します。
 
 ```bash
-php artisan dls:admin:captcha-failover status
+php artisan dls:security:captcha-failover status
 ```
 
 **出力例:**
@@ -77,7 +77,7 @@ php artisan dls:admin:captcha-failover status
 システムでサポートされているCAPTCHAプロバイダーの一覧を表示します。
 
 ```bash
-php artisan dls:admin:captcha-failover providers
+php artisan dls:security:captcha-failover providers
 ```
 
 **出力例:**
@@ -98,7 +98,7 @@ CAPTCHAプロバイダーを別のプロバイダーに切り替えます。
 #### 一時的な切り替え（推奨）
 
 ```bash
-php artisan dls:admin:captcha-failover switch --provider=turnstile
+php artisan dls:security:captcha-failover switch --provider=turnstile
 ```
 
 一時的な切り替えは、次回のデフォルトリセットまで有効です。
@@ -106,7 +106,7 @@ php artisan dls:admin:captcha-failover switch --provider=turnstile
 #### 永続的な切り替え
 
 ```bash
-php artisan dls:admin:captcha-failover switch --provider=turnstile --permanent
+php artisan dls:security:captcha-failover switch --provider=turnstile --permanent
 ```
 
 永続的な切り替えは、確認プロンプトが表示されます：
@@ -124,7 +124,7 @@ php artisan dls:admin:captcha-failover switch --provider=turnstile --permanent
 
 **エラー例:**
 ```bash
-php artisan dls:admin:captcha-failover switch --provider=google
+php artisan dls:security:captcha-failover switch --provider=google
 ```
 ```
 Switch failed. Please verify the provider is configured, enabled, and verified.
@@ -137,7 +137,7 @@ Switch failed. Please verify the provider is configured, enabled, and verified.
 一時的な切り替えを解除し、デフォルトのプロバイダーに戻します。
 
 ```bash
-php artisan dls:admin:captcha-failover reset
+php artisan dls:security:captcha-failover reset
 ```
 
 **出力:**
@@ -154,7 +154,7 @@ CAPTCHAプロバイダーの障害時に、自動的に別のプロバイダー�
 #### 自動フェイルオーバーを有効化
 
 ```bash
-php artisan dls:admin:captcha-failover --auto-failover=on
+php artisan dls:security:captcha-failover --auto-failover=on
 ```
 
 **出力:**
@@ -165,7 +165,7 @@ php artisan dls:admin:captcha-failover --auto-failover=on
 #### 自動フェイルオーバーを無効化
 
 ```bash
-php artisan dls:admin:captcha-failover --auto-failover=off
+php artisan dls:security:captcha-failover --auto-failover=off
 ```
 
 **出力:**
@@ -188,7 +188,7 @@ php artisan dls:admin:captcha-failover --auto-failover=off
 
 ## 2. CAPTCHA緊急バイパスコマンド（ブレークグラス）
 
-### コマンド: `dls:admin:captcha-bypass`
+### コマンド: `dls:security:captcha-bypass`
 
 **⚠️ 警告: このコマンドは緊急時専用です**
 
@@ -215,7 +215,7 @@ php artisan dls:admin:captcha-failover --auto-failover=off
 現在のバイパス状態と履歴を確認します。
 
 ```bash
-php artisan dls:admin:captcha-bypass status
+php artisan dls:security:captcha-bypass status
 ```
 
 **出力例（無効状態）:**
@@ -257,13 +257,13 @@ CAPTCHA検証を一時的にバイパスします。
 #### 基本的な使用方法（デフォルト: 10分間、admin_loginのみ）
 
 ```bash
-php artisan dls:admin:captcha-bypass enable --reason="全プロバイダー障害"
+php artisan dls:security:captcha-bypass enable --reason="全プロバイダー障害"
 ```
 
 #### オプションを指定した使用方法
 
 ```bash
-php artisan dls:admin:captcha-bypass enable \
+php artisan dls:security:captcha-bypass enable \
   --minutes=30 \
   --scope=all \
   --reason="Google/Cloudflare両方ダウン、緊急メンテナンス必要"
@@ -295,7 +295,7 @@ Settings: 30 minutes, scope: all, reason: Google/Cloudflare両方ダウン、緊
 有効なバイパスを手動で無効化します。
 
 ```bash
-php artisan dls:admin:captcha-bypass disable
+php artisan dls:security:captcha-bypass disable
 ```
 
 **出力（バイパスが有効な場合）:**
@@ -339,20 +339,20 @@ CAPTCHA bypass is not currently active.
 
 ```bash
 # 1. 現在の状態を確認
-php artisan dls:admin:captcha-failover status
+php artisan dls:security:captcha-failover status
 
 # 2. Cloudflare Turnstileに一時切り替え
-php artisan dls:admin:captcha-failover switch --provider=turnstile
+php artisan dls:security:captcha-failover switch --provider=turnstile
 
 # 3. 問題が解決したらデフォルトに戻す
-php artisan dls:admin:captcha-failover reset
+php artisan dls:security:captcha-failover reset
 ```
 
 #### シナリオ2: 定期メンテナンスでプロバイダー変更
 
 ```bash
 # 永続的にCloudflare Turnstileに切り替え
-php artisan dls:admin:captcha-failover switch --provider=turnstile --permanent
+php artisan dls:security:captcha-failover switch --provider=turnstile --permanent
 ```
 
 ---
@@ -363,10 +363,10 @@ php artisan dls:admin:captcha-failover switch --provider=turnstile --permanent
 
 ```bash
 # 1. 状態確認（念のため）
-php artisan dls:admin:captcha-failover status
+php artisan dls:security:captcha-failover status
 
 # 2. 緊急バイパスを有効化（最小時間で）
-php artisan dls:admin:captcha-bypass enable \
+php artisan dls:security:captcha-bypass enable \
   --minutes=15 \
   --scope=admin_login \
   --reason="Google/Cloudflare両方ダウン、緊急対応必要"
@@ -374,10 +374,10 @@ php artisan dls:admin:captcha-bypass enable \
 # 3. 管理画面にログインして対応
 
 # 4. 対応完了後、バイパスを無効化
-php artisan dls:admin:captcha-bypass disable
+php artisan dls:security:captcha-bypass disable
 
 # 5. 履歴確認
-php artisan dls:admin:captcha-bypass status
+php artisan dls:security:captcha-bypass status
 ```
 
 ---
@@ -389,12 +389,12 @@ php artisan dls:admin:captcha-bypass status
 1. **定期的な状態確認**
    ```bash
    # 週次で実行
-   php artisan dls:admin:captcha-failover status
+   php artisan dls:security:captcha-failover status
    ```
 
 2. **自動フェイルオーバーを有効化**
    ```bash
-   php artisan dls:admin:captcha-failover --auto-failover=on
+   php artisan dls:security:captcha-failover --auto-failover=on
    ```
 
 3. **複数プロバイダーの設定**
@@ -449,7 +449,7 @@ Reason for enabling bypass is required.
 **対処:**
 ```bash
 # --reasonオプションを必ず指定
-php artisan dls:admin:captcha-bypass enable --reason="緊急対応"
+php artisan dls:security:captcha-bypass enable --reason="緊急対応"
 ```
 
 ### 4.3 コマンドが見つからない
@@ -462,10 +462,10 @@ Command "dls:admin:captcha" not found.
 **対処:**
 ```bash
 # 正しいコマンド名を使用
-php artisan dls:admin:captcha-failover status
+php artisan dls:security:captcha-failover status
 
 # または
-php artisan dls:admin:captcha-bypass status
+php artisan dls:security:captcha-bypass status
 ```
 
 ---
@@ -520,7 +520,7 @@ php artisan tinker
 ### Q3: バイパス中にログインできない場合は？
 
 **A:** 
-1. バイパスが本当に有効か確認: `php artisan dls:admin:captcha-bypass status`
+1. バイパスが本当に有効か確認: `php artisan dls:security:captcha-bypass status`
 2. スコープが正しいか確認（`admin_login` vs `all`）
 3. キャッシュクリア: `php artisan cache:clear`
 
@@ -533,8 +533,8 @@ php artisan tinker
 **A:**
 ```bash
 # Dockerコンテナ内で実行
-docker exec dixlase-laravel.test-1 php artisan dls:admin:captcha-failover status
-docker exec dixlase-laravel.test-1 php artisan dls:admin:captcha-bypass status
+docker exec dixlase-laravel.test-1 php artisan dls:security:captcha-failover status
+docker exec dixlase-laravel.test-1 php artisan dls:security:captcha-bypass status
 ```
 
 ---
@@ -553,7 +553,7 @@ docker exec dixlase-laravel.test-1 php artisan dls:admin:captcha-bypass status
 
 1. 実行したコマンド
 2. エラーメッセージ
-3. `php artisan dls:admin:captcha-failover status`の出力
+3. `php artisan dls:security:captcha-failover status`の出力
 4. `storage/logs/dixlase.log`の関連ログ
 5. 監査ログの該当エントリ
 

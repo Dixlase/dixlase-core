@@ -34,6 +34,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Facades\Audit;
 use App\Models\Member;
 use App\Models\MemberLoginAttempt;
@@ -52,12 +53,17 @@ use Illuminate\Support\Facades\Validator;
  */
 class PasswordResetCommand extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['security:reset-password'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'security:reset-password
+    protected $signature = 'dls:security:reset-password
                             {--member= : Member ID, email or account name}
                             {--reason= : Reason for the reset (required)}
                             {--force : Skip confirmation}';

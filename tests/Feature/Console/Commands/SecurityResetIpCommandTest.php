@@ -44,7 +44,7 @@ class SecurityResetIpCommandTest extends TestCase
         SecuritySetting::set('enable_allowed_front_ips', '1');
         SecuritySetting::set('enable_blocked_front_ips', '1');
 
-        $this->artisan('security:reset-ip', [
+        $this->artisan('dls:security:reset-ip', [
             '--disable-all' => true,
             '--force' => true,
         ])->assertExitCode(0);
@@ -59,7 +59,7 @@ class SecurityResetIpCommandTest extends TestCase
     {
         SecuritySetting::set('allowed_admin_ips', '');
 
-        $this->artisan('security:reset-ip', [
+        $this->artisan('dls:security:reset-ip', [
             '--add-ip' => '192.168.1.0/24',
             '--force' => true,
         ])->assertExitCode(0);
@@ -71,7 +71,7 @@ class SecurityResetIpCommandTest extends TestCase
     {
         SecuritySetting::set('allowed_admin_ips', "10.0.0.1\n10.0.0.2");
 
-        $this->artisan('security:reset-ip', [
+        $this->artisan('dls:security:reset-ip', [
             '--add-ip' => '10.0.0.3',
             '--force' => true,
         ])->assertExitCode(0);
@@ -84,7 +84,7 @@ class SecurityResetIpCommandTest extends TestCase
 
     public function test_add_ip_rejects_invalid_value(): void
     {
-        $this->artisan('security:reset-ip', [
+        $this->artisan('dls:security:reset-ip', [
             '--add-ip' => 'not_an_ip',
             '--force' => true,
         ])->assertExitCode(1);
@@ -94,7 +94,7 @@ class SecurityResetIpCommandTest extends TestCase
     {
         SecuritySetting::set('blocked_admin_ips', "10.0.0.1\n10.0.0.2\n10.0.0.3");
 
-        $this->artisan('security:reset-ip', [
+        $this->artisan('dls:security:reset-ip', [
             '--remove-blocked' => '10.0.0.2',
             '--force' => true,
         ])->assertExitCode(0);

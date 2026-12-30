@@ -297,7 +297,7 @@ class AuditLogRetentionTest extends TestCase
     {
         $this->sealedDays([10, 2]);
 
-        $this->artisan('dls:cleanup', ['--type' => 'audit_logs', '--days' => 5, '--force' => true])
+        $this->artisan('dls:database:cleanup', ['--type' => 'audit_logs', '--days' => 5, '--force' => true])
             ->assertSuccessful();
 
         $this->assertSame(['day.2', 'day.2'], $this->remainingFixtures());

@@ -34,18 +34,24 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Models\SecuritySetting;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
 class CspSetMode extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['dixlase:csp:set'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'dixlase:csp:set {mode : CSP mode (development/standard/strict)}';
+    protected $signature = 'dls:csp:set {mode : CSP mode (development/standard/strict)}';
 
     /**
      * The console command description.
@@ -89,7 +95,7 @@ class CspSetMode extends Command
 
             // Log to record
             \Log::channel('stack')->warning('Executing CSP mode change command', [
-                'command' => 'dixlase:csp:set',
+                'command' => 'dls:csp:set',
                 'mode' => $mode,
                 'user' => 'CLI',
                 'timestamp' => now(),

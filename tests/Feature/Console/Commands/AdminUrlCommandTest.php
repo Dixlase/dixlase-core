@@ -27,7 +27,7 @@ class AdminUrlCommandTest extends TestCase
 {
     public function test_it_shows_the_address_the_site_answers_to(): void
     {
-        $this->artisan('security:admin-url')
+        $this->artisan('dls:security:admin-url')
             ->expectsOutput(route('admin.login'))
             ->assertExitCode(0);
     }

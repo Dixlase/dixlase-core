@@ -34,6 +34,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Enums\CaptchaProvider;
 use App\Services\CaptchaFailoverService;
 use Illuminate\Console\Command;
@@ -43,7 +44,12 @@ use Illuminate\Console\Command;
  */
 class CaptchaFailoverCommand extends Command
 {
-    protected $signature = 'dls:admin:captcha-failover 
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['dls:admin:captcha-failover'];
+
+    protected $signature = 'dls:security:captcha-failover 
                             {action? : status / switch / reset / providers}
                             {--provider= : 切り替え先のプロバイダー}
                             {--permanent : 永続的な切り替え}

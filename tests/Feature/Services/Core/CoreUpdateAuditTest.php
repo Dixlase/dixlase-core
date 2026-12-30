@@ -34,7 +34,7 @@ use Tests\TestCase;
  *
  * Regression: on a Docker installer sandbox, a core update (0.3.56 → 0.3.57)
  * and its rollback left no row at all in dls_audit_logs — only the ledger in
- * CoreVersionHistory, which is not the hash-chained log audit:integrity
+ * CoreVersionHistory, which is not the hash-chained log dls:audit:integrity
  * verifies. "Who updated the core, and when" had no answer there.
  */
 class CoreUpdateAuditTest extends TestCase

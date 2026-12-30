@@ -50,7 +50,7 @@ use Throwable;
  *
  * Three checks feed it:
  *  - the core signed-manifest check (`dls:core:verify`)
- *  - the audit log hash chain / daily seal verification (`audit:integrity verify`)
+ *  - the audit log hash chain / daily seal verification (`dls:audit:integrity verify`)
  *  - the daily rescan of enabled plugins and themes (`dls:extensions:rescan`):
  *    a worse health status or a signature that stopped verifying
  *

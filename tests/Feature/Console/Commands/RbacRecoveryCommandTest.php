@@ -37,7 +37,7 @@ class RbacRecoveryCommandTest extends TestCase
     {
         $member = Member::factory()->create();
 
-        $this->artisan('security:rbac-recovery', [
+        $this->artisan('dls:security:rbac-recovery', [
             'action' => 'grant-super-admin',
             '--member' => $member->id,
             '--reason' => 'test',

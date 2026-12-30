@@ -153,7 +153,7 @@ class InstallFinalizer
      * account that became its first administrator -- was the one event the
      * log did not hold. `core_version_history` answers "which version";
      * only the hash-chained log answers "when, by whom, from where", and
-     * it is the log `audit:integrity` verifies.
+     * it is the log `dls:audit:integrity` verifies.
      *
      * Both install paths reach this through finalize(): the wizard's
      * InstallCompleteController and `dls:install`.

@@ -36,6 +36,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Services\WebhookDispatcher;
 use Illuminate\Console\Command;
 
@@ -47,12 +48,17 @@ use Illuminate\Console\Command;
  */
 class ProcessWebhookRetries extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['webhooks:retry'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'webhooks:retry';
+    protected $signature = 'dls:webhooks:retry';
 
     /**
      * The console command description.

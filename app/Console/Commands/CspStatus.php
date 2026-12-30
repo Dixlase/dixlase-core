@@ -34,17 +34,23 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Models\SecuritySetting;
 use Illuminate\Console\Command;
 
 class CspStatus extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['dixlase:csp:status'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'dixlase:csp:status';
+    protected $signature = 'dls:csp:status';
 
     /**
      * The console command description.

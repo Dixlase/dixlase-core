@@ -34,6 +34,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Models\SecuritySetting;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -46,16 +47,21 @@ use Illuminate\Support\Facades\Cache;
  * CAPTCHA driver specified, circular references, etc).
  *
  * Scope: keys registered in the security settings registry. Lockdown is a
- * separate subsystem (see `php artisan lockdown ...`) and is not touched here.
+ * separate subsystem (see `php artisan dls:security:lockdown ...`) and is not touched here.
  */
 class SecurityResetCommand extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['security:reset'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'security:reset
+    protected $signature = 'dls:security:reset
                             {action=status : Action to perform (minimal, full, status, export)}
                             {--category= : Reset specific category only (auth, captcha, ip, login)}
                             {--reason= : Reason for reset (required)}

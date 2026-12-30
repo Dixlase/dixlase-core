@@ -34,18 +34,24 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Models\SecuritySetting;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
 class CspDisable extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['dixlase:csp:disable'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'dixlase:csp:disable';
+    protected $signature = 'dls:csp:disable';
 
     /**
      * The console command description.
@@ -71,7 +77,7 @@ class CspDisable extends Command
 
             // Log to record
             \Log::channel('stack')->warning('Executing CSP disable command', [
-                'command' => 'dixlase:csp:disable',
+                'command' => 'dls:csp:disable',
                 'user' => 'CLI',
                 'timestamp' => now(),
             ]);

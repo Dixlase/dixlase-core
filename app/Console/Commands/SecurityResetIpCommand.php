@@ -34,6 +34,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Facades\Audit;
 use App\Helpers\IpAccessControlHelper;
 use App\Models\SecuritySetting;
@@ -47,12 +48,17 @@ use Illuminate\Support\Facades\Schema;
  */
 class SecurityResetIpCommand extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['security:reset-ip'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'security:reset-ip
+    protected $signature = 'dls:security:reset-ip
                             {--disable-all : Disable all IP restrictions}
                             {--add-ip= : Add IP to allow list}
                             {--remove-blocked= : Remove IP from block list}

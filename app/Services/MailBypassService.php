@@ -49,7 +49,7 @@ use Illuminate\Support\Facades\Log;
  *
  * Resetting a password without an e-mail is deliberately not offered here. The
  * reset screen is public, so skipping the e-mail would let anyone take over an
- * account; `security:reset-password` does it from the command line instead.
+ * account; `dls:security:reset-password` does it from the command line instead.
  *
  * Features:
  * - Time-limited (max 120 minutes)

@@ -36,6 +36,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Services\LockdownService;
 use Illuminate\Console\Command;
 
@@ -46,12 +47,17 @@ use Illuminate\Console\Command;
  */
 class LockdownCommand extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['lockdown'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'lockdown
+    protected $signature = 'dls:security:lockdown
                             {action : Action to perform (activate, deactivate, status, history)}
                             {--type=full : Lockdown type (full, admin, api, login)}
                             {--reason= : Reason for lockdown}

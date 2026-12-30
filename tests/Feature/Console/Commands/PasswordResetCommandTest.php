@@ -47,7 +47,7 @@ class PasswordResetCommandTest extends TestCase
 
     private function reset(string $identifier, string $password = self::NEW_PASSWORD, string $again = self::NEW_PASSWORD): PendingCommand
     {
-        return $this->artisan('security:reset-password', [
+        return $this->artisan('dls:security:reset-password', [
             '--member' => $identifier,
             '--reason' => 'mail is down',
             '--force' => true,
@@ -103,14 +103,14 @@ class PasswordResetCommandTest extends TestCase
 
     public function test_an_unknown_member_is_refused(): void
     {
-        $this->artisan('security:reset-password', ['--member' => 'nobody', '--reason' => 'test'])
+        $this->artisan('dls:security:reset-password', ['--member' => 'nobody', '--reason' => 'test'])
             ->expectsOutput(__('admin/command/reset-password.member_not_found', ['identifier' => 'nobody']))
             ->assertExitCode(1);
     }
 
     public function test_declining_the_confirmation_changes_nothing(): void
     {
-        $this->artisan('security:reset-password', ['--member' => 'locked-member', '--reason' => 'test'])
+        $this->artisan('dls:security:reset-password', ['--member' => 'locked-member', '--reason' => 'test'])
             ->expectsConfirmation(__('admin/command/reset-password.confirm', [
                 'name' => $this->member->display_name,
                 'email' => $this->member->email,

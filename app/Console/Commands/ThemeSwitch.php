@@ -34,6 +34,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Console\Traits\GuardsExtensionActivation;
 use App\Console\Traits\RecordsExtensionOperation;
 use App\Contracts\Site\SiteContextInterface;
@@ -44,6 +45,7 @@ use Illuminate\Support\Facades\DB;
 
 class ThemeSwitch extends Command
 {
+    use AnnouncesRenamedName;
     use GuardsExtensionActivation;
     use RecordsExtensionOperation;
 
@@ -61,9 +63,7 @@ class ThemeSwitch extends Command
      */
     protected $description = 'Switch the active theme';
 
-    /**
-     * Alias for backward compatibility
-     */
+    /** A second name for this command, kept until GA (#1404) */
     protected $aliases = ['dls:theme:enable'];
 
     /**

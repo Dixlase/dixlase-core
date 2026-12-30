@@ -228,7 +228,7 @@ function verifyWebhookSignature(payload, signature, timestamp, secret) {
 
 ```bash
 # 保留中のリトライを処理
-php artisan webhooks:retry
+php artisan dls:webhooks:retry
 ```
 
 ### 6.3 スケジューラーへの登録
@@ -237,7 +237,7 @@ php artisan webhooks:retry
 // app/Console/Kernel.php
 protected function schedule(Schedule $schedule): void
 {
-    $schedule->command('webhooks:retry')->everyMinute();
+    $schedule->command('dls:webhooks:retry')->everyMinute();
 }
 ```
 
@@ -371,13 +371,13 @@ UsedNonce::create(['nonce' => $nonce, 'timestamp' => $timestamp]);
 
 ```bash
 # 統計を表示
-php artisan webhooks:dead-letters --stats
+php artisan dls:webhooks:dead-letters --stats
 
 # 未通知のデッドレターの通知を送信
-php artisan webhooks:dead-letters --notify
+php artisan dls:webhooks:dead-letters --notify
 
 # 古いデッドレターをクリーンアップ（90日以上前）
-php artisan webhooks:dead-letters --cleanup --days=90
+php artisan dls:webhooks:dead-letters --cleanup --days=90
 ```
 
 ### 11.3 デッドレターテーブル構造

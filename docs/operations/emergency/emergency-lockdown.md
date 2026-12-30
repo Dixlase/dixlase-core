@@ -19,48 +19,48 @@ The emergency lockdown feature is designed to immediately protect the system whe
 
 ```bash
 # Full lockdown (with confirmation)
-php artisan lockdown activate
+php artisan dls:security:lockdown activate
 
 # Specify type
-php artisan lockdown activate --type=admin
+php artisan dls:security:lockdown activate --type=admin
 
 # Specify reason
-php artisan lockdown activate --reason="Unauthorized access detected"
+php artisan dls:security:lockdown activate --reason="Unauthorized access detected"
 
 # Set auto-release timer (auto-release after 30 minutes)
-php artisan lockdown activate --duration=30
+php artisan dls:security:lockdown activate --duration=30
 
 # Allow specific IPs
-php artisan lockdown activate --allow-ip=192.168.1.1 --allow-ip=10.0.0.1
+php artisan dls:security:lockdown activate --allow-ip=192.168.1.1 --allow-ip=10.0.0.1
 
 # Allow specific members
-php artisan lockdown activate --allow-member=1 --allow-member=2
+php artisan dls:security:lockdown activate --allow-member=1 --allow-member=2
 
 # Execute without confirmation
-php artisan lockdown activate --force
+php artisan dls:security:lockdown activate --force
 ```
 
 ### Deactivate Lockdown
 
 ```bash
 # Deactivate (with confirmation)
-php artisan lockdown deactivate
+php artisan dls:security:lockdown deactivate
 
 # Deactivate without confirmation
-php artisan lockdown deactivate --force
+php artisan dls:security:lockdown deactivate --force
 
 # Deactivate with reason
-php artisan lockdown deactivate --reason="Threat has been resolved"
+php artisan dls:security:lockdown deactivate --reason="Threat has been resolved"
 ```
 
 ### Check Status
 
 ```bash
 # Display current status
-php artisan lockdown status
+php artisan dls:security:lockdown status
 
 # Display history
-php artisan lockdown history
+php artisan dls:security:lockdown history
 ```
 
 ## Programmatic Usage

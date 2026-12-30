@@ -48,7 +48,7 @@ use Tests\TestCase;
 
 /**
  * Core #629: an audit row used to stay outside the hash chain until the
- * hourly `audit:integrity build` linked it. It is now linked in the same
+ * hourly `dls:audit:integrity build` linked it. It is now linked in the same
  * transaction that writes it, under a lock that keeps concurrent writers
  * in id order.
  */
