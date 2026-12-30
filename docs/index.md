@@ -32,7 +32,3 @@ Technical documentation for developers building on or extending Dixlase.
 - [Security](development/security/) - CSP coding rules, security registry
 - [Members](development/members/) - RBAC and permission system
 - [Plugins](development/plugins/) - Plugin permission framework
-
-## Settings Reference
-
-- [Settings Overview](settings/index.md) - Configuration reference with links to related guides

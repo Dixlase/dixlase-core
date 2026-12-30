@@ -11,9 +11,6 @@
 開発・テスト用のローカル環境を構築します。
 
 - [Docker](development/docker.md) — 推奨。全サービスがコンテナで事前設定済み
-- [Laravel Herd](development/laravel-herd.md) — Mac/Windows向けワンクリックPHP + Nginx
-- [XAMPP / MAMP](development/xampp-mamp.md) — クラシックなGUIベースのローカルサーバー
-- [Valet](development/valet.md) — Mac向け軽量バックグラウンドサーバー
 - [手動セットアップ](development/manual.md) — PHP、Composer、データベースを個別にインストール
 
 ## 本番環境
