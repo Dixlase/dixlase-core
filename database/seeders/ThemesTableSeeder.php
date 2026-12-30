@@ -36,6 +36,7 @@ namespace Database\Seeders;
 
 use App\Models\Theme;
 use App\Services\Extension\ExtensionSourceManager;
+use App\Services\Extension\ExtensionUpdateRecorder;
 use Illuminate\Database\Seeder;
 
 class ThemesTableSeeder extends Seeder
@@ -64,7 +65,7 @@ class ThemesTableSeeder extends Seeder
             $linkage = app(ExtensionSourceManager::class)
                 ->officialLinkage($slug, 'theme', $themeJson['package_name'] ?? null);
 
-            Theme::create([
+            $theme = Theme::create([
                 'name' => $themeJson['name'] ?? 'DixlaseOnePage',
                 'package_name' => $themeJson['package_name'] ?? null,
                 'directory' => 'DixlaseOnePage',
@@ -93,7 +94,7 @@ class ThemesTableSeeder extends Seeder
             ]);
         } else {
             // Create with minimal information if theme.json does not exist
-            Theme::create([
+            $theme = Theme::create([
                 'name' => 'DixlaseOnePage',
                 'slug' => 'dixlase-onepage',
                 'directory' => 'DixlaseOnePage',
@@ -104,5 +105,9 @@ class ThemesTableSeeder extends Seeder
                 'updated_at' => now(),
             ]);
         }
+
+        // The bundled theme's first version-history row, as an install
+        // through dls:theme:install writes one.
+        ExtensionUpdateRecorder::installed($theme, null);
     }
 }

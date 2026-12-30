@@ -23,18 +23,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Settings;
 
-use App\Http\Controllers\Admin\Settings\AdminThemesSettingsController;
 use App\Models\AuditLog;
 use App\Models\Theme;
 use App\Models\ThemeVersionHistory;
+use App\Services\Extension\ExtensionUpdateRecorder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use ReflectionMethod;
 use Tests\TestCase;
 
 /**
- * Mirror of PluginVersionHistoryRecordingTest for themes — covers the
- * supply-chain version-history recording path inside
- * AdminThemesSettingsController.
+ * Mirror of PluginVersionHistoryRecordingTest for themes: the supply-chain
+ * fields of the version-history rows ExtensionUpdateRecorder writes.
  */
 class ThemeVersionHistoryRecordingTest extends TestCase
 {
@@ -48,7 +46,7 @@ class ThemeVersionHistoryRecordingTest extends TestCase
             'authority_key_id' => 'dixlase-authority-2026',
         ]);
 
-        $this->invokeRecordVersionHistory(
+        $this->recordHistory(
             theme: $theme,
             oldVersion: null,
             oldSigningKeyId: null,
@@ -74,7 +72,7 @@ class ThemeVersionHistoryRecordingTest extends TestCase
             'author_id' => 'exc-d-inc',
         ]);
 
-        $this->invokeRecordVersionHistory(
+        $this->recordHistory(
             theme: $theme,
             oldVersion: '1.0.0',
             oldSigningKeyId: 'dixlase-authority-2026',
@@ -101,7 +99,7 @@ class ThemeVersionHistoryRecordingTest extends TestCase
             'author_id' => 'new-owner',
         ]);
 
-        $this->invokeRecordVersionHistory(
+        $this->recordHistory(
             theme: $theme,
             oldVersion: '1.0.0',
             oldSigningKeyId: 'dixlase-authority-2026',
@@ -128,7 +126,7 @@ class ThemeVersionHistoryRecordingTest extends TestCase
             'author_id' => 'exc-d-inc',
         ]);
 
-        $this->invokeRecordVersionHistory(
+        $this->recordHistory(
             theme: $theme,
             oldVersion: null,
             oldSigningKeyId: null,
@@ -161,16 +159,27 @@ class ThemeVersionHistoryRecordingTest extends TestCase
         ], $overrides));
     }
 
-    private function invokeRecordVersionHistory(
+    /**
+     * Record through ExtensionUpdateRecorder, which every install and update
+     * path uses: an install row for METHOD_INSTALL, an update row otherwise.
+     */
+    private function recordHistory(
         Theme $theme,
         ?string $oldVersion,
         ?string $oldSigningKeyId,
         ?string $oldAuthorId,
         string $installationMethod,
     ): void {
-        $controller = $this->app->make(AdminThemesSettingsController::class);
-        $method = new ReflectionMethod($controller, 'recordVersionHistory');
-        $method->setAccessible(true);
-        $method->invoke($controller, $theme, $oldVersion, $oldSigningKeyId, $oldAuthorId, $installationMethod);
+        if ($installationMethod === ThemeVersionHistory::METHOD_INSTALL) {
+            ExtensionUpdateRecorder::installed($theme, null);
+
+            return;
+        }
+
+        ExtensionUpdateRecorder::succeeded('update', $theme, [
+            'version' => $oldVersion,
+            'signing_key_id' => $oldSigningKeyId,
+            'author_id' => $oldAuthorId,
+        ], null);
     }
 }
