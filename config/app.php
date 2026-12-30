@@ -206,6 +206,13 @@ return [
     'installed' => env('INSTALLED', false),
 
     /*
+    | The file that records the installation outside .env, relative to
+    | storage/ unless absolute (App\Support\Install\InstalledMarker).
+    */
+
+    'installed_marker' => 'framework/installed',
+
+    /*
     |--------------------------------------------------------------------------
     | Custom File Types (from custom.php)
     |--------------------------------------------------------------------------

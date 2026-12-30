@@ -154,6 +154,16 @@ abstract class TestCase extends BaseTestCase
             @unlink($scheduledChecksState);
         });
 
+        // The installed marker (InstalledMarker) makes a missing .env stop
+        // with a 503. A request that runs with INSTALLED=true writes it, so
+        // give every test its own path, or one test's install would refuse
+        // the next test's wizard and the real storage/framework is written.
+        $installedMarker = storage_path('framework/testing/installed-'.uniqid('', true));
+        config(['app.installed_marker' => $installedMarker]);
+        $this->beforeApplicationDestroyed(static function () use ($installedMarker): void {
+            @unlink($installedMarker);
+        });
+
         $this->ensurePrimarySiteSeeded();
     }
 

@@ -48,4 +48,5 @@ return [
     'skip_direct_sql_execution' => 'SKIP (possible direct SQL execution)',
     'skip_migrations_table_not_found' => 'SKIP (migrations table not found)',
     'installed_site_without_app_key' => 'This site is installed, but its application key is missing. Restore the original .env file (or APP_KEY) on the server.',
+    'installed_site_without_env' => 'This site is installed, but its .env file is missing or incomplete. Restore the original .env file on the server.',
 ];
