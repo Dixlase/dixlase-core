@@ -97,23 +97,39 @@ class ThrottleApiRequestTest extends TestCase
         ]);
         $apiKey = $apiKeyData['model'];
 
-        // レートリミットを超えるまでログを記録
-        for ($i = 0; $i < 2; $i++) {
-            $this->rateLimitService->logRequest(
-                Request::create('/api/test', 'GET'),
-                $apiKey,
-                200,
-            );
+        $statuses = [];
+        for ($i = 0; $i < 3; $i++) {
+            $request = Request::create('/api/test', 'GET');
+            $request->attributes->set('api_key', $apiKey);
+            $response = $this->middleware->handle($request, fn () => response()->json(['ok' => true]));
+            $statuses[] = $response->getStatusCode();
         }
+
+        $this->assertSame([200, 200, 429], $statuses);
+        $decoded = json_decode($response->getContent(), true);
+        $this->assertEquals('rate_limit_exceeded', $decoded['error']);
+        $this->assertTrue($response->headers->has('Retry-After'));
+        $this->assertGreaterThan(0, (int) $response->headers->get('Retry-After'));
+    }
+
+    /**
+     * The request log records the count the middleware admitted the
+     * request with.
+     */
+    public function test_the_request_log_records_the_admitted_count(): void
+    {
+        $apiKey = ApiKey::generate('Logged Key', ApiKey::ENV_TEST, [], null, [
+            'rate_limit' => 1,
+        ])['model'];
 
         $request = Request::create('/api/test', 'GET');
         $request->attributes->set('api_key', $apiKey);
+        $this->middleware->handle($request, fn () => response()->json(['ok' => true]));
 
-        $response = $this->middleware->handle($request, fn () => response()->json(['ok' => true]));
+        $log = $this->rateLimitService->logRequest($request, $apiKey, 200);
 
-        $this->assertEquals(429, $response->getStatusCode());
-        $decoded = json_decode($response->getContent(), true);
-        $this->assertEquals('rate_limit_exceeded', $decoded['error']);
+        $this->assertFalse((bool) $log->rate_limited);
+        $this->assertEquals(1, $log->current_rate);
     }
 
     /**

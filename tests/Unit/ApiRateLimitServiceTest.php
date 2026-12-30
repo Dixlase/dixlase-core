@@ -26,6 +26,7 @@ use App\Models\ApiRequestLog;
 use App\Services\ApiRateLimitService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class ApiRateLimitServiceTest extends TestCase
@@ -64,20 +65,11 @@ class ApiRateLimitServiceTest extends TestCase
         $apiKeyData = ApiKey::generate('Test Key', ApiKey::ENV_TEST, [], null, ['rate_limit' => 5]);
         $apiKey = $apiKeyData['model'];
 
-        // 5件のリクエストを記録
         for ($i = 0; $i < 5; $i++) {
-            ApiRequestLog::create([
-                'api_key_id' => $apiKey->id,
-                'method' => 'GET',
-                'endpoint' => '/api/test',
-                'path' => 'api/test',
-                'ip_address' => '127.0.0.1',
-                'response_code' => 200,
-                'requested_at' => Carbon::now(),
-            ]);
+            $this->assertFalse($this->service->attemptRateLimit($apiKey)['is_limited']);
         }
 
-        $result = $this->service->checkRateLimit($apiKey);
+        $result = $this->service->attemptRateLimit($apiKey);
 
         $this->assertTrue($result['is_limited']);
         $this->assertEquals(5, $result['limit']);
@@ -105,19 +97,11 @@ class ApiRateLimitServiceTest extends TestCase
         $ip = '192.168.1.100';
         $limit = 3;
 
-        // 3件のリクエストを記録
         for ($i = 0; $i < 3; $i++) {
-            ApiRequestLog::create([
-                'method' => 'GET',
-                'endpoint' => '/api/test',
-                'path' => 'api/test',
-                'ip_address' => $ip,
-                'response_code' => 200,
-                'requested_at' => Carbon::now(),
-            ]);
+            $this->service->attemptIpRateLimit($ip, $limit);
         }
 
-        $result = $this->service->checkIpRateLimit($ip, $limit);
+        $result = $this->service->attemptIpRateLimit($ip, $limit);
 
         $this->assertTrue($result['is_limited']);
         $this->assertEquals(0, $result['remaining']);
@@ -296,14 +280,35 @@ class ApiRateLimitServiceTest extends TestCase
     }
 
     /**
-     * ウィンドウ外のリクエストはカウントされない
+     * The window expires: a request after it is admitted again.
      */
-    public function test_old_requests_not_counted_in_rate_limit(): void
+    public function test_requests_from_an_expired_window_are_not_counted(): void
     {
         $apiKeyData = ApiKey::generate('Test Key', ApiKey::ENV_TEST, [], null, ['rate_limit' => 5]);
         $apiKey = $apiKeyData['model'];
 
-        // ウィンドウ外（2分前）のリクエストを記録
+        for ($i = 0; $i < 5; $i++) {
+            $this->service->attemptRateLimit($apiKey);
+        }
+        $this->assertTrue($this->service->attemptRateLimit($apiKey)['is_limited']);
+
+        $this->travel(61)->seconds();
+
+        $result = $this->service->attemptRateLimit($apiKey);
+
+        $this->assertFalse($result['is_limited']);
+        $this->assertEquals(1, $result['current']);
+    }
+
+    /**
+     * Request log rows no longer feed the limit, and admitting a request
+     * does not query them.
+     */
+    public function test_the_per_key_limit_does_not_read_the_request_log(): void
+    {
+        $apiKeyData = ApiKey::generate('Test Key', ApiKey::ENV_TEST, [], null, ['rate_limit' => 2]);
+        $apiKey = $apiKeyData['model'];
+
         for ($i = 0; $i < 5; $i++) {
             ApiRequestLog::create([
                 'api_key_id' => $apiKey->id,
@@ -312,13 +317,57 @@ class ApiRateLimitServiceTest extends TestCase
                 'path' => 'api/test',
                 'ip_address' => '127.0.0.1',
                 'response_code' => 200,
-                'requested_at' => Carbon::now()->subMinutes(2),
+                'requested_at' => Carbon::now(),
             ]);
         }
 
-        $result = $this->service->checkRateLimit($apiKey);
+        $queries = [];
+        DB::listen(function ($query) use (&$queries): void {
+            $queries[] = $query->sql;
+        });
+
+        $result = $this->service->attemptRateLimit($apiKey);
 
         $this->assertFalse($result['is_limited']);
-        $this->assertEquals(0, $result['current']);
+        $this->assertEquals(1, $result['current']);
+        $this->assertSame([], array_values(array_filter(
+            $queries,
+            fn (string $sql): bool => str_contains($sql, 'api_request_logs'),
+        )));
+    }
+
+    /**
+     * checkRateLimit() reports without counting, and a refused request is
+     * not counted either.
+     */
+    public function test_check_and_refused_requests_do_not_count(): void
+    {
+        $apiKeyData = ApiKey::generate('Test Key', ApiKey::ENV_TEST, [], null, ['rate_limit' => 2]);
+        $apiKey = $apiKeyData['model'];
+
+        $this->service->checkRateLimit($apiKey);
+        $this->service->checkRateLimit($apiKey);
+        $this->assertEquals(0, $this->service->checkRateLimit($apiKey)['current']);
+
+        $this->service->attemptRateLimit($apiKey);
+        $this->service->attemptRateLimit($apiKey);
+        $this->assertTrue($this->service->attemptRateLimit($apiKey)['is_limited']);
+        $this->assertTrue($this->service->attemptRateLimit($apiKey)['is_limited']);
+
+        $this->assertEquals(2, $this->service->checkRateLimit($apiKey)['current']);
+    }
+
+    /**
+     * Keys count separately.
+     */
+    public function test_each_key_has_its_own_count(): void
+    {
+        $first = ApiKey::generate('First', ApiKey::ENV_TEST, [], null, ['rate_limit' => 1])['model'];
+        $second = ApiKey::generate('Second', ApiKey::ENV_TEST, [], null, ['rate_limit' => 1])['model'];
+
+        $this->service->attemptRateLimit($first);
+
+        $this->assertTrue($this->service->attemptRateLimit($first)['is_limited']);
+        $this->assertFalse($this->service->attemptRateLimit($second)['is_limited']);
     }
 }

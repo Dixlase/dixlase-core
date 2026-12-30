@@ -40,6 +40,7 @@ use App\Models\ApiKey;
 use App\Models\ApiRequestLog;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * API Rate Limit Service
@@ -64,43 +65,97 @@ class ApiRateLimitService
     protected int $windowSeconds = 60;
 
     /**
-     * Check rate limit for API key
+     * Request attribute the throttle middleware stores its result under, so
+     * the request log records the count the request was admitted with.
+     */
+    public const REQUEST_ATTRIBUTE = 'api_rate_limit';
+
+    /**
+     * Count one request against the API key's limit and report the result.
+     *
+     * The count lives in Laravel's cache-backed RateLimiter, so admitting a
+     * request no longer counts ApiRequestLog rows. A refused request is not
+     * counted, which keeps a caller that keeps retrying from extending its
+     * own window.
+     */
+    public function attemptRateLimit(ApiKey $apiKey): array
+    {
+        return $this->attempt($this->apiKeyLimiterKey($apiKey), $this->apiKeyLimit($apiKey));
+    }
+
+    /**
+     * Count one request against the per-IP limit and report the result.
+     */
+    public function attemptIpRateLimit(string $ipAddress, ?int $limit = null): array
+    {
+        return $this->attempt($this->ipLimiterKey($ipAddress), $limit ?? $this->defaultIpRateLimit);
+    }
+
+    /**
+     * Report the API key's current count without counting a request.
      */
     public function checkRateLimit(ApiKey $apiKey): array
     {
-        $limit = $apiKey->rate_limit ?? $this->defaultRateLimit;
-        $currentCount = ApiRequestLog::getRequestCount($apiKey->id, $this->windowSeconds);
-        $remaining = max(0, $limit - $currentCount);
-        $isLimited = $currentCount >= $limit;
+        return $this->report($this->apiKeyLimiterKey($apiKey), $this->apiKeyLimit($apiKey));
+    }
+
+    /**
+     * Report the IP address's current count without counting a request.
+     */
+    public function checkIpRateLimit(string $ipAddress, ?int $limit = null): array
+    {
+        return $this->report($this->ipLimiterKey($ipAddress), $limit ?? $this->defaultIpRateLimit);
+    }
+
+    /**
+     * Count a request against a limiter key unless the limit is reached.
+     */
+    protected function attempt(string $key, int $limit): array
+    {
+        if (RateLimiter::tooManyAttempts($key, $limit)) {
+            return $this->report($key, $limit, true);
+        }
+
+        RateLimiter::hit($key, $this->windowSeconds);
+
+        return $this->report($key, $limit, false);
+    }
+
+    /**
+     * Build the rate limit result for a limiter key.
+     *
+     * @param  bool|null  $limited  Whether the request was refused; null
+     *                              means "would the next request be refused"
+     */
+    protected function report(string $key, int $limit, ?bool $limited = null): array
+    {
+        $currentCount = (int) RateLimiter::attempts($key);
+        $availableIn = $currentCount > 0 ? RateLimiter::availableIn($key) : $this->windowSeconds;
 
         return [
-            'is_limited' => $isLimited,
+            'is_limited' => $limited ?? $currentCount >= $limit,
             'limit' => $limit,
-            'remaining' => $remaining,
+            'remaining' => max(0, $limit - $currentCount),
             'current' => $currentCount,
-            'reset_at' => Carbon::now()->addSeconds($this->windowSeconds),
+            'reset_at' => Carbon::now()->addSeconds($availableIn),
+            'retry_after' => $availableIn,
             'window_seconds' => $this->windowSeconds,
         ];
     }
 
-    /**
-     * Check per-IP rate limit
-     */
-    public function checkIpRateLimit(string $ipAddress, ?int $limit = null): array
+    protected function apiKeyLimit(ApiKey $apiKey): int
     {
-        $limit = $limit ?? $this->defaultIpRateLimit;
-        $currentCount = ApiRequestLog::getRequestCountByIp($ipAddress, $this->windowSeconds);
-        $remaining = max(0, $limit - $currentCount);
-        $isLimited = $currentCount >= $limit;
+        return $apiKey->rate_limit ?? $this->defaultRateLimit;
+    }
 
-        return [
-            'is_limited' => $isLimited,
-            'limit' => $limit,
-            'remaining' => $remaining,
-            'current' => $currentCount,
-            'reset_at' => Carbon::now()->addSeconds($this->windowSeconds),
-            'window_seconds' => $this->windowSeconds,
-        ];
+    protected function apiKeyLimiterKey(ApiKey $apiKey): string
+    {
+        return 'api-rate-limit|key|'.$apiKey->id.'|'.$this->windowSeconds;
+    }
+
+    protected function ipLimiterKey(string $ipAddress): string
+    {
+        return 'api-rate-limit|ip|'.$ipAddress.'|'.$this->windowSeconds;
     }
 
     /**
@@ -137,9 +192,12 @@ class ApiRateLimitService
         ?string $errorCode = null,
         ?string $errorMessage = null
     ): ApiRequestLog {
-        $rateLimitInfo = $apiKey
-            ? $this->checkRateLimit($apiKey)
-            : $this->checkIpRateLimit($request->ip());
+        $rateLimitInfo = $request->attributes->get(self::REQUEST_ATTRIBUTE);
+        if (! is_array($rateLimitInfo)) {
+            $rateLimitInfo = $apiKey
+                ? $this->checkRateLimit($apiKey)
+                : $this->checkIpRateLimit((string) $request->ip());
+        }
 
         return ApiRequestLog::logRequest([
             'api_key_id' => $apiKey?->id,
@@ -201,7 +259,7 @@ class ApiRateLimitService
         return [
             'error' => 'rate_limit_exceeded',
             'message' => 'Too many requests. Please try again later.',
-            'retry_after' => $this->windowSeconds,
+            'retry_after' => $rateLimitInfo['retry_after'] ?? $this->windowSeconds,
             'limit' => $rateLimitInfo['limit'],
             'current' => $rateLimitInfo['current'],
         ];
