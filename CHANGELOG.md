@@ -43,6 +43,43 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.3.11] — 2026-12-30
+
+Version 0.3.11 is named by the maintainer; it collects every change since 0.3.10 (#1385, #1390, #1392,
+#1395, #1397, #1399). The extension API (`dixlase_api`) stays at 0.1.
+
+Upgrading: the 2026 signing key is no longer pinned. A site trusts it through its certificate, which it
+fetches once from the key-publishing service and then caches, as it already does for the 2027 key. Until
+that first fetch succeeds, an extension signed with the 2026 key is reported as pending rather than
+official. No migrations.
+
+### Security
+
+- `egulias/email-validator` is updated to 4.0.7 (GHSA-gqww-hx7q-rvqm, GHSA-8fc8-4g95-gg3h; high),
+  `league/commonmark` to 2.12.1 (GHSA-5gh6-chcf-gvwv; medium) and `nette/utils` to 4.1.7
+  (GHSA-hccp-p4jh-xqp3; low) (#1392)
+- The 2026 signing key is trusted through its root-key certificate instead of being pinned, so every
+  official signing key is now trusted the same way and can be withdrawn by the revocation list.
+  Extensions signed with it stay official, under the same name. The defaults of
+  `extension-sources.default_authority_key_id` and `official_key_id` move to `dixlase-authority-2027`
+  (#1397)
+
+### Changed
+
+- While a file change made outside the admin is waiting, the front page cannot be edited: the form and
+  the Save button are withheld, a save sent from an older tab is refused, and a new Discard button writes
+  the applied content back to the files and records `front_page.file_change_discarded` in the audit log.
+  `<x-content.file-changes>` takes optional `discardUrl` and `locked`; without them it renders as before
+  (#1390)
+
+### Fixed
+
+- Profile Settings shows the appearance mode's name instead of its translation key (#1385)
+- Uploaded SVGs keep their gradients, clip paths, filters and other camelCase elements; the sanitizer
+  compared them in lower case against a list written in SVG spelling and dropped them (#1395)
+- Installing or updating an extension from the admin finds the PHP and Composer beside the PHP-FPM
+  binary serving the site, for self-contained PHP builds that start FPM without a PATH (#1399)
+
 ## [0.3.10] — 2026-12-28
 
 Version 0.3.10 is named by the maintainer; it collects every change since 0.3.9 (#1344, #1362, #1366,
