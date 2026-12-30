@@ -241,6 +241,7 @@ class SecuritySettingDefinitions
             'csp_blocklist_enabled_categories' => ['type' => 'string'],
             'csp_exclude_dev_tools' => ['type' => 'bool'],
             // Embed services (#1206); keep the defaults in step with config/csp/embeds.php
+            'csp_embed_youtube' => ['default' => true, 'type' => 'bool'],
             'csp_embed_x' => ['default' => false, 'type' => 'bool'],
             'csp_embed_google_maps_api' => ['default' => false, 'type' => 'bool'],
             'csp_embed_google_maps' => ['default' => true, 'type' => 'bool'],

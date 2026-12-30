@@ -45,8 +45,9 @@ use League\CommonMark\Util\Xml;
 /**
  * Render an embed for an allowlisted service
  *
- * A YouTube video becomes an iframe on youtube-nocookie.com, and the page's
- * CSP gains that origin in frame-src. An X post or a GitHub repository becomes
+ * A YouTube video becomes an iframe on youtube-nocookie.com, and the page
+ * reports the YouTube embed service, so CSP allows that origin in frame-src
+ * while the service is switched on. An X post or a GitHub repository becomes
  * a link card; no third-party script is loaded. A URL that does not match the
  * service's pattern stays a plain link, and one that is not http(s) stays text.
  */
@@ -129,7 +130,9 @@ class ContentEmbedRenderer implements NodeRendererInterface
             return null;
         }
 
-        csp_add_frame_src(self::YOUTUBE_ORIGIN);
+        // Allowed in frame-src while the YouTube switch on the CSP settings
+        // screen is on (config/csp/embeds.php, #1367).
+        csp_embed_service('youtube');
 
         $start = $this->seconds($url['query']['t'] ?? $url['query']['start'] ?? null);
         $src = self::YOUTUBE_ORIGIN.'/embed/'.$id.($start > 0 ? '?start='.$start : '');

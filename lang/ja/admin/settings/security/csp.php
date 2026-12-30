@@ -66,6 +66,8 @@ return [
     'embed_services_help' => '外部の埋め込みが必要とするホストを許可します。「埋め込んだページだけ」のサービスは、HTML にその埋め込みコードがあるページでだけ許可し、ほかのページでは許可しません。',
     'embed_scope_page' => '埋め込んだページだけ',
     'embed_scope_site' => 'すべてのページ',
+    'embed_service_youtube' => 'YouTube の動画の埋め込み',
+    'embed_service_youtube_help' => 'YouTube の「共有 → 埋め込む」で出るプレーヤー（www.youtube.com/embed）と、エディターの埋め込みボタンで入れた動画（www.youtube-nocookie.com で再生）。',
     'embed_service_x' => 'X（Twitter）のポストの埋め込み',
     'embed_service_x_help' => 'X が出す埋め込みコード（blockquote と platform.twitter.com/widgets.js）を使うとき。エディターの埋め込みボタンで入れたポストはリンクカードで表示するので、不要です。',
     'embed_service_google_maps_api' => 'Google Maps JavaScript API',

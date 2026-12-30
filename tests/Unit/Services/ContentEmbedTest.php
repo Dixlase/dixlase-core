@@ -37,7 +37,7 @@ namespace Tests\Unit\Services;
 use App\Enums\ContentEditorType;
 use App\Enums\ContentStorageType;
 use App\Services\ContentPreviewService;
-use App\Services\Csp\CspPolicyRegistry;
+use App\Services\Csp\CspEmbedServices;
 use App\Services\PageContentService;
 use Tests\TestCase;
 
@@ -57,7 +57,9 @@ class ContentEmbedTest extends TestCase
      */
     private function frameSrc(): array
     {
-        return app(CspPolicyRegistry::class)->collectDirectives()['frame-src'] ?? [];
+        // The renderer reports the YouTube embed service; its hosts reach
+        // frame-src through the embed switches (#1367).
+        return app(CspEmbedServices::class)->directives()['frame-src'] ?? [];
     }
 
     public function test_a_youtube_video_plays_from_youtube_nocookie(): void

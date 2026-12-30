@@ -66,6 +66,8 @@ return [
     'embed_services_help' => 'Allow the hosts an external embed needs. A service marked "pages that embed it" is allowed only on pages whose HTML contains its embed code; other pages stay closed to it.',
     'embed_scope_page' => 'Pages that embed it',
     'embed_scope_site' => 'Every page',
+    'embed_service_youtube' => 'YouTube video embed',
+    'embed_service_youtube_help' => 'The player from YouTube\'s "Share → Embed" (www.youtube.com/embed), and videos added with the editor\'s embed button, which play from www.youtube-nocookie.com.',
     'embed_service_x' => 'X (Twitter) post embed',
     'embed_service_x_help' => 'The embed code X gives you (a blockquote and platform.twitter.com/widgets.js). Posts added with the editor\'s embed button are shown as link cards and need nothing.',
     'embed_service_google_maps_api' => 'Google Maps JavaScript API',

@@ -85,10 +85,11 @@ class CspEmbedServiceSettingsTest extends TestCase
             ->get(route('admin.settings.security.csp'));
 
         $response->assertOk();
-        foreach (['csp_embed_x', 'csp_embed_google_maps_api', 'csp_embed_google_maps', 'csp_embed_google_fonts'] as $name) {
+        foreach (['csp_embed_youtube', 'csp_embed_x', 'csp_embed_google_maps_api', 'csp_embed_google_maps', 'csp_embed_google_fonts'] as $name) {
             $response->assertSee('name="'.$name.'"', false);
         }
         $response->assertSee(__('admin/settings/security/csp.embed_service_x_help'));
+        $response->assertSee(__('admin/settings/security/csp.embed_service_youtube'));
     }
 
     public function test_saving_stores_each_switch(): void
@@ -98,6 +99,7 @@ class CspEmbedServiceSettingsTest extends TestCase
                 'csp_enabled' => '1',
                 'csp_mode' => (string) CspMode::Standard->value,
                 'csp_blocklist_action' => (string) CspBlocklistAction::Warn->value,
+                'csp_embed_youtube' => '0',
                 'csp_embed_x' => '1',
                 'csp_embed_google_maps_api' => '0',
                 'csp_embed_google_maps' => '0',
@@ -106,6 +108,7 @@ class CspEmbedServiceSettingsTest extends TestCase
             ->assertSessionHasNoErrors()
             ->assertRedirect();
 
+        $this->assertFalse((bool) SecuritySetting::get('csp_embed_youtube'));
         $this->assertTrue((bool) SecuritySetting::get('csp_embed_x'));
         $this->assertFalse((bool) SecuritySetting::get('csp_embed_google_maps_api'));
         $this->assertFalse((bool) SecuritySetting::get('csp_embed_google_maps'));
