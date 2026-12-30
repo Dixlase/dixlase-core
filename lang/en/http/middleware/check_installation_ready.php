@@ -47,4 +47,5 @@ return [
     'migration_count_required' => ':migrationCount migrations (required: :minRequiredMigrations)',
     'skip_direct_sql_execution' => 'SKIP (possible direct SQL execution)',
     'skip_migrations_table_not_found' => 'SKIP (migrations table not found)',
+    'installed_site_without_app_key' => 'This site is installed, but its application key is missing. Restore the original .env file (or APP_KEY) on the server.',
 ];

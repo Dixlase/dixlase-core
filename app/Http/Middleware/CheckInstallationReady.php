@@ -83,86 +83,38 @@ class CheckInstallationReady
             app()->setLocale(session('install_locale'));
         }
 
-        $envPath = base_path('.env');
+        // The environment file the framework loaded (base_path('.env') in
+        // production; a test points it elsewhere).
+        $envPath = app()->environmentFilePath();
         $envExamplePath = base_path('.env.example');
 
-        try {
-            // If .env file does not exist, copy from .env.example to generate it
-            $freshlyCreated = false;
-            if (! file_exists($envPath)) {
-                if (file_exists($envExamplePath)) {
-                    $copied = copy($envExamplePath, $envPath);
-                    if ($copied) {
-                        chmod($envPath, 0664);
-                        $freshlyCreated = true;
-                        Log::channel('install')->info('.env file was created from .env.example');
-                    } else {
-                        Log::error('Failed to copy .env.example to .env');
-                        throw new \RuntimeException('Failed to create .env file');
-                    }
-                } else {
-                    Log::error('.env.example file not found');
-                    throw new \RuntimeException('.env.example file not found. Please create one.');
-                }
-            }
+        // Creating .env and generating APP_KEY is the installer's job, for a
+        // site that has never been installed. On a site that has been — by
+        // its flag, or by a database that already holds a completed install
+        // after .env was lost — a new key would make every session,
+        // encrypted setting and signed URL unreadable and hide the original
+        // problem behind a different one. A web request must not rewrite an
+        // installed site's configuration, so it stops here instead.
+        if ($this->environmentFileNeedsSetup($envPath)) {
+            $probe = [];
+            if ($isInstalled || $this->checkMigrationCompleted($probe)) {
+                if (empty(config('app.key'))) {
+                    Log::critical('The site is installed but has no APP_KEY. Refusing to create .env or generate a key from a web request; restore the original .env (or APP_KEY).', [
+                        'env_file_exists' => file_exists($envPath),
+                        'installed_flag' => $isInstalled,
+                    ]);
 
-            // On first creation, overwrite the placeholder APP_URL with a value
-            // derived from the current request so the installer's asset() / route()
-            // helpers emit URLs that match the scheme the browser is using.
-            // Without this, a site served via HTTPS behind a reverse proxy ends up
-            // with APP_URL=http://localhost from .env.example, which breaks CSP
-            // and causes mixed-content warnings on the install screens.
-            if ($freshlyCreated) {
-                $this->seedAppUrl($request, $envPath);
-            }
-
-            // Get .env file contents
-            $envContent = file_get_contents($envPath);
-            if ($envContent === false) {
-                Log::error('Failed to read .env file');
-                throw new \RuntimeException('Failed to read .env file');
-            }
-
-            // Check if APP_KEY is set
-            if (! preg_match('/^APP_KEY=(.+)$/m', $envContent, $matches) || empty(trim($matches[1] ?? ''))) {
-                // Generate new APP_KEY
-                $newKey = 'base64:'.base64_encode(random_bytes(32));
-
-                // Update .env file
-                $updatedContent = preg_replace(
-                    '/^APP_KEY=.*$/m',
-                    'APP_KEY='.$newKey,
-                    $envContent,
-                    -1,
-                    $count
-                );
-
-                // Append if no match found
-                if ($count === 0) {
-                    $updatedContent .= "\nAPP_KEY=".$newKey."\n";
+                    abort(503, __('http/middleware/check_installation_ready.installed_site_without_app_key'));
                 }
 
-                // Write to file
-                $written = file_put_contents($envPath, $updatedContent, LOCK_EX);
-                if ($written === false) {
-                    Log::error('Failed to write to .env file');
-                    throw new \RuntimeException('Failed to update APP_KEY in .env file');
+                // The key reaches the application from the process
+                // environment; leave the file alone.
+            } else {
+                $redirect = $this->prepareEnvironmentFile($request, $envPath, $envExamplePath);
+                if ($redirect !== null) {
+                    return $redirect;
                 }
-
-                Log::channel('install')->info('APP_KEY was generated and saved to .env');
-
-                // Reflect settings to runtime
-                config(['app.key' => $newKey]);
-                if (function_exists('opcache_invalidate')) {
-                    opcache_invalidate($envPath, true);
-                }
-
-                // Reload .env and redirect (to ensure encryption key is applied)
-                return redirect($request->fullUrl());
             }
-        } catch (\Exception $e) {
-            Log::error('Environment setup error: '.$e->getMessage());
-            throw $e;
         }
 
         // Check installation status (prioritize .env settings)
@@ -249,6 +201,115 @@ class CheckInstallationReady
         }
 
         return $next($request);
+    }
+
+    /**
+     * Whether the environment file is missing or carries no APP_KEY.
+     */
+    private function environmentFileNeedsSetup(string $envPath): bool
+    {
+        if (! file_exists($envPath)) {
+            return true;
+        }
+
+        $envContent = @file_get_contents($envPath);
+        if ($envContent === false) {
+            // Unreadable: let prepareEnvironmentFile() report it.
+            return true;
+        }
+
+        return ! preg_match('/^APP_KEY=(.+)$/m', $envContent, $matches) || trim($matches[1]) === '';
+    }
+
+    /**
+     * Create .env from .env.example and generate APP_KEY, for a site that
+     * has not been installed yet.
+     *
+     * Returns a redirect when a key was generated, so the next request runs
+     * with it.
+     */
+    private function prepareEnvironmentFile(Request $request, string $envPath, string $envExamplePath): ?Response
+    {
+        try {
+            // If .env file does not exist, copy from .env.example to generate it
+            $freshlyCreated = false;
+            if (! file_exists($envPath)) {
+                if (file_exists($envExamplePath)) {
+                    $copied = copy($envExamplePath, $envPath);
+                    if ($copied) {
+                        chmod($envPath, 0664);
+                        $freshlyCreated = true;
+                        Log::channel('install')->info('.env file was created from .env.example');
+                    } else {
+                        Log::error('Failed to copy .env.example to .env');
+                        throw new \RuntimeException('Failed to create .env file');
+                    }
+                } else {
+                    Log::error('.env.example file not found');
+                    throw new \RuntimeException('.env.example file not found. Please create one.');
+                }
+            }
+
+            // On first creation, overwrite the placeholder APP_URL with a value
+            // derived from the current request so the installer's asset() / route()
+            // helpers emit URLs that match the scheme the browser is using.
+            // Without this, a site served via HTTPS behind a reverse proxy ends up
+            // with APP_URL=http://localhost from .env.example, which breaks CSP
+            // and causes mixed-content warnings on the install screens.
+            if ($freshlyCreated) {
+                $this->seedAppUrl($request, $envPath);
+            }
+
+            // Get .env file contents
+            $envContent = file_get_contents($envPath);
+            if ($envContent === false) {
+                Log::error('Failed to read .env file');
+                throw new \RuntimeException('Failed to read .env file');
+            }
+
+            // Check if APP_KEY is set
+            if (! preg_match('/^APP_KEY=(.+)$/m', $envContent, $matches) || empty(trim($matches[1] ?? ''))) {
+                // Generate new APP_KEY
+                $newKey = 'base64:'.base64_encode(random_bytes(32));
+
+                // Update .env file
+                $updatedContent = preg_replace(
+                    '/^APP_KEY=.*$/m',
+                    'APP_KEY='.$newKey,
+                    $envContent,
+                    -1,
+                    $count
+                );
+
+                // Append if no match found
+                if ($count === 0) {
+                    $updatedContent .= "\nAPP_KEY=".$newKey."\n";
+                }
+
+                // Write to file
+                $written = file_put_contents($envPath, $updatedContent, LOCK_EX);
+                if ($written === false) {
+                    Log::error('Failed to write to .env file');
+                    throw new \RuntimeException('Failed to update APP_KEY in .env file');
+                }
+
+                Log::channel('install')->info('APP_KEY was generated and saved to .env');
+
+                // Reflect settings to runtime
+                config(['app.key' => $newKey]);
+                if (function_exists('opcache_invalidate')) {
+                    opcache_invalidate($envPath, true);
+                }
+
+                // Reload .env and redirect (to ensure encryption key is applied)
+                return redirect($request->fullUrl());
+            }
+        } catch (\Exception $e) {
+            Log::error('Environment setup error: '.$e->getMessage());
+            throw $e;
+        }
+
+        return null;
     }
 
     /**
