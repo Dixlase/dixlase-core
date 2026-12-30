@@ -97,6 +97,17 @@ curl -sS https://install.dixlase.net | php
 
 Docker 環境のホストでは [Docker インストーラ](https://github.com/Dixlase/dixlase-docker-installer) を利用し、`docker compose` 経由で Dixlase を立ち上げます。前提条件と手順はインストーラリポジトリの README をご確認ください。
 
+### Laravel Herd（macOS）
+
+[Laravel Herd](https://herd.laravel.com) を使う場合は、`~/Herd` に Dixlase をインストールします:
+
+```bash
+cd ~/Herd
+curl -sS https://install.dixlase.net | php
+```
+
+そのあとブラウザで `http://dixlase.test` を開くと、インストールウィザードが始まります。ウィザードで SQLite を選べば、データベースサーバーの用意は要りません。
+
 ### Composer create-project
 
 PHP 8.3 以上、Composer、Node.js が用意された環境では、[Packagist](https://packagist.org/packages/dixlase/dixlase-core) からインストールできます:
