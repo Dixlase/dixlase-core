@@ -44,6 +44,9 @@ return [
     'maintenance_inactive' => '通常運用中',
     'auto_configured' => 'この設定はかんたんモードでは自動で構成されます。',
 
+    'revision_retention' => 'リビジョン保持件数: :count 件',
+    'revision_disabled' => 'リビジョンを残さない',
+
     'no_gui_editor' => 'GUIエディターなし',
 
     'nav' => [
@@ -53,5 +56,6 @@ return [
         'maintenance' => 'メンテナンス設定',
         'mode' => 'モード設定',
         'editor' => 'GUIエディター設定',
+        'content' => 'コンテンツ設定',
     ],
 ];

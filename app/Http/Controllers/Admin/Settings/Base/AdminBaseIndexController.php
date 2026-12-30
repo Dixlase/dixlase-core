@@ -41,6 +41,7 @@ use App\Helpers\AdminModeHelper;
 use App\Helpers\ConfigHelper;
 use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Services\Editor\EditorManager;
+use App\Services\FrontPageRevisionService;
 
 class AdminBaseIndexController extends AdminLoggedInController
 {
@@ -103,8 +104,17 @@ class AdminBaseIndexController extends AdminLoggedInController
         $preferredEditor = $this->editorManager->getPreferredEditor('gui');
         $this->viewParams['preferredEditorName'] = $preferredEditor?->label ?? '';
 
+        // Content settings
+        $this->viewParams['revisionRetentionCount'] = max(0, min(
+            FrontPageRevisionService::MAX_RETENTION,
+            (int) $this->baseSettingRepository->get(
+                FrontPageRevisionService::SETTING_KEY_RETENTION,
+                FrontPageRevisionService::DEFAULT_RETENTION
+            ),
+        ));
+
         // Determine whether to display subpages (hidden subpages do not show cards)
-        $subPageKeys = ['site', 'admin', 'mail', 'maintenance', 'mode', 'editor'];
+        $subPageKeys = ['site', 'admin', 'mail', 'maintenance', 'mode', 'editor', 'content'];
         $subPageVisible = [];
         foreach ($subPageKeys as $key) {
             $visibility = AdminModeHelper::getMenuVisibility("settings.base.{$key}");
