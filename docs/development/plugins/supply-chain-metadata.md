@@ -48,12 +48,12 @@ to look up the key without round-tripping through the file contents:
 
 ```json
 {
-    "authority_key_id": "dixlase-authority-2026"
+    "authority_key_id": "dixlase-authority-2027"
 }
 ```
 
 - **Format:** lowercase kebab-case with a year segment is conventional
-  (e.g. `dixlase-authority-2026`). The year segment makes annual rotation
+  (e.g. `dixlase-authority-2027`). The year segment makes annual rotation
   obvious.
 - **Rotation:** when you rotate the signing key, publish the new public key
   under a new `authority_key_id` and update each in-tree extension's
@@ -72,7 +72,7 @@ to look up the key without round-tripping through the file contents:
     "version": "0.1.0",
     "author": "exc-D inc.",
     "author_id": "exc-d-inc",
-    "authority_key_id": "dixlase-authority-2026",
+    "authority_key_id": "dixlase-authority-2027",
     "license": "GPL-3.0-only",
     "requires": {
         "dixlase": "^0.1.0"

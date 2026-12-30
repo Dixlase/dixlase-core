@@ -43,12 +43,12 @@
 
 ```json
 {
-    "authority_key_id": "dixlase-authority-2026"
+    "authority_key_id": "dixlase-authority-2027"
 }
 ```
 
 - **形式:** 小文字 kebab-case で年セグメント付きが慣例（例:
-  `dixlase-authority-2026`）。年セグメントは年次ローテーションを明示する目的。
+  `dixlase-authority-2027`）。年セグメントは年次ローテーションを明示する目的。
 - **ローテーション:** 署名鍵をローテーションする際は、新しい `authority_key_id`
   で新公開鍵を公開し、各 in-tree 拡張の `plugin.json` / `theme.json` を次の
   リリースで更新する。更新時に `signing_key_changed` フラグが立つが、これは
@@ -65,7 +65,7 @@
     "version": "0.1.0",
     "author": "exc-D inc.",
     "author_id": "exc-d-inc",
-    "authority_key_id": "dixlase-authority-2026",
+    "authority_key_id": "dixlase-authority-2027",
     "license": "GPL-3.0-only",
     "requires": {
         "dixlase": "^0.1.0"

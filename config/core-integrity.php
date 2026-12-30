@@ -84,17 +84,16 @@ return [
     | release -- a third party's key included.
     */
     'pinned_public_keys' => [
-        // The Authority key that signs the official plugins and themes
-        // (rotated 2026-09-26). A pinned key_id is verified with this value
-        // only, never with what the Authority returns -- see
-        // App\Support\PinnedPublicKeys. A new official key has to be added
-        // here in a core release before extensions signed with it are shown
-        // as official -- unless a pinned root key certifies it, which is how
-        // every yearly key from 2027 on is trusted (see pinned_root_keys).
-        'dixlase-authority-2026' => [
-            'key' => 'base64:Xn22kURy4V7xrHup/C4VmwMbr6PDeMNWe15iRZkXQ1Q=',
-            'label' => 'Dixlase Authority',
-        ],
+        // No official signing key is pinned. The yearly Authority keys that
+        // sign the official plugins and themes (dixlase-authority-2026 on)
+        // are trusted through a certificate from a pinned root key -- see
+        // pinned_root_keys below -- so a new yearly key needs no core release
+        // and any of them can be withdrawn by the revocation list (#1396).
+        //
+        // A pinned key_id is verified with the value written here only, never
+        // with what the key-publishing service returns -- see
+        // App\Support\PinnedPublicKeys. Pin a key only when it must be
+        // trusted without that service, or to grant a third party a tier.
         // 'dixlase-core-2026' => 'base64:REPLACE_WITH_CORE_PUBLIC_KEY',
         //
         // A third party's key names its tier, because nothing else grants
