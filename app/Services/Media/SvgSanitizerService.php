@@ -134,6 +134,18 @@ class SvgSanitizerService
     ];
 
     /**
+     * Lowercase the element lists once.
+     *
+     * They are written in the SVG spelling (`linearGradient`, `foreignObject`),
+     * while the checks below look up a lowercased element name.
+     */
+    public function __construct()
+    {
+        $this->allowedElements = array_map(strtolower(...), $this->allowedElements);
+        $this->forbiddenElements = array_map(strtolower(...), $this->forbiddenElements);
+    }
+
+    /**
      * Sanitize SVG content.
      *
      * Fast path: if isSafe() confirms nothing would be stripped, return the
