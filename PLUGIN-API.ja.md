@@ -3,7 +3,7 @@
 > **注記 — 暫定版。** 本書は Dixlase プラグイン API 境界定義の暫定版であり、プラグイン・テーマ例外条項（`LICENSE-EXCEPTIONS` を参照）が初期リリース時点で参照可能な API 境界を持てるよう公開するものです。境界定義は今後のリリースで精緻化される可能性があり、特定のリリースに適用されるのは、そのリリースと共に配布された版です。
 
 **バージョン:** dev
-**最終更新日:** 2026-12-22
+**最終更新日:** 2026-12-30
 **目的:** AGPL ライセンス例外条項のための公開プラグイン API 境界の定義（`LICENSE-EXCEPTIONS` を参照）
 
 このドキュメントは「プラグイン API」を構成するすべてのコンポーネントを定義します。
@@ -400,7 +400,7 @@ Dixlase と**このドキュメントに記載されたインターフェース�
 `x-form-radio-group`, `x-form-radio-card-group`, `x-form-color`, `x-form-range`,
 `x-form-label`, `x-form-error`, `x-form-help-text`, `x-form-button`, `x-form-hidden`,
 `x-form-input-with-label`, `x-form-password-tools`, `x-form-required-badge`,
-`x-form-content-editor`
+`x-form-content-editor`、`x-form-datetime`
 
 ### 6.2 UI コンポーネント
 
@@ -437,7 +437,10 @@ Dixlase と**このドキュメントに記載されたインターフェース�
 `x-content-editor.tabs`, `x-content-editor.preview-tabs`,
 `x-content-editor.preview-pane`, `x-content-editor.new-tab-preview`,
 `x-content-editor.scroll-buttons`, `x-content-editor.storage-info`,
-`x-content-editor.type-badge`、`x-content-editor.sidebar-section`
+`x-content-editor.type-badge`、`x-content-editor.type-icon`、
+`x-content-editor.sidebar-section`
+
+`x-content-editor.type-icon` は、一覧画面で、レコードがどのエディターで書かれているかを示します。
 
 ### 6.6 セキュリティ・認証コンポーネント
 
@@ -492,6 +495,7 @@ Dixlase と**このドキュメントに記載されたインターフェース�
 |---|---|
 | `front.ip` | 公開側の IP フィルタ。`plugin.web` グループを通さない公開ルートで使います。 |
 | `recent_auth` | 管理画面のルートで直近の再認証を求めます。7.6 を参照してください。 |
+| `plugin.admin.access` | プラグインの管理画面の認可（`App\Http\Middleware\EnsurePluginAdminAccess`）。プラグインが `config/admin/roles.php` で宣言したロールの制限を確かめます。プラグインの `routes/admin.php` のルートには、コアが `plugin.admin.access:<ディレクトリ>` としてすでに付けています。自分で付けるのは、別の方法で登録した管理画面のルートだけです。 |
 
 ### 7.3 API URL バージョニングとプラグインルートのレイアウト
 
@@ -673,6 +677,8 @@ return [
 - `App\Services\Media\MediaImportResult`
 - `App\Services\Media\MediaUploadLimits`
 - `App\Services\Front\FrontPageBodyResolver`
+- `App\Services\Content\FileContentRegistry` — 内容をファイルに保存するモデルを登録します（サービスプロバイダーから `app(FileContentRegistry::class)->register(ExamplePage::class)`）。整合性スキャンがそのモデルを見るようになります
+- `App\Services\Content\FileContentPublisher` — ファイルに保存した内容を公開中のものと比べ、管理画面の外での変更を記録し、ファイルを公開します
 
 ### 9.3 メール & ログ
 
@@ -759,14 +765,26 @@ Dixlase の命名規約 `dixlase:{scope}:{owner}:{domain}:{key}` に従って
 | `App\Presenters\Admin\ContentEditorPresenter` | `x-form-content-editor` のエディタタイプのアイコンと訳された表示名。`editorIcons()`、`editorTranslations()` |
 | `App\Presenters\Admin\RevisionDiffPresenter` | リビジョンの差分を `x-revision.diff` が描く行の形に整えます |
 
+### 9.6.4 マイグレーションのヘルパー (`App\Support\Content\*`)
+
+| ヘルパー | 説明 |
+|---|---|
+| `App\Support\Content\FileContentColumns` | ファイルに保存した内容を公開するのに要るカラムを足します。マイグレーションから `FileContentColumns::add($table)` |
+
 ### 9.7 アクター
 
 - `App\Actors\MemberActor` — Action フレームワーク用のメンバーアクター実装
+
+### 9.7.1 アクション
+
+- `App\Actions\AbstractAction` — 監査されるアクションの基底クラス（`App\Contracts\Action\ActionInterface` を実装）。プラグインは自分のアクションをこれを継承して作ります
+- `App\Actions\Content\PublishFileContentAction` — ファイルに保存した内容を管理画面から公開します。リビジョンと監査ログを残します
 
 ### 9.8 イベント
 
 - `App\Events\AuditLogCreated` — 監査ログ作成イベント（SIEM 連携・プラグインフック用）。`$event->payload` でバージョン管理された型付き `App\DTO\Audit\AuditLogPayload` を運ぶ。スキーマバージョン: `AuditLogCreated::SCHEMA_VERSION`。
 - `App\Events\SecurityAlertEvent` — セキュリティアラートイベント
+- `App\Events\ConsentChanged` — 訪問者のクッキーの同意が変わったときに発行されます。変更の前と後の状態を運ぶので、リスナーはカテゴリが有効・無効になったことに応じて動けます
 - `App\Events\DixlaseEvents` — プラグインがリッスン可能なコアイベント名定数（下表参照）
 
 **イベント名定数** (`App\Events\DixlaseEvents::*`): プラグインは以下の定数を `Event::listen()` のターゲットに使用できます。クラス自体が Plugin API の一部であり、定数の追加は非破壊変更として扱います。定数の削除は廃止ポリシーに従います。
@@ -834,6 +852,7 @@ Dixlase の命名規約 `dixlase:{scope}:{owner}:{domain}:{key}` に従って
 - `App\Models\GlobalSetting` — ネットワーク全体の設定(旧 `BaseSetting` / `SecuritySetting` の一部)
 - `App\Models\SecuritySetting` — セキュリティキー用エイリアス(テーブルは `global_settings`)
 - `App\Models\FrontSetting` — サイト単位のフロント設定
+- `App\Models\CaptchaEnabledForm` — CAPTCHA を有効にしたフォームの一覧。CAPTCHA を使うフォームを持つプラグインは、ここで自分のフォームを引きます
 
 ---
 

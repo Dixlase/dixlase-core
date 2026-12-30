@@ -96,6 +96,17 @@ The script checks PHP version and required extensions, downloads the latest rele
 
 For Docker-equipped hosts, use the [Docker installer](https://github.com/Dixlase/dixlase-docker-installer), which brings up Dixlase via `docker compose`. See the installer repository's README for prerequisites and step-by-step instructions.
 
+### Laravel Herd (macOS)
+
+With [Laravel Herd](https://herd.laravel.com), install Dixlase in `~/Herd`:
+
+```bash
+cd ~/Herd
+curl -sS https://install.dixlase.net | php
+```
+
+Then open `http://dixlase.test` in a browser to start the installation wizard. Choose SQLite in the wizard if you do not want to set up a database server.
+
 ### Composer create-project
 
 For hosts with PHP 8.3+, Composer and Node.js, install from [Packagist](https://packagist.org/packages/dixlase/dixlase-core):
