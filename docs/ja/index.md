@@ -32,7 +32,3 @@ Dixlase を拡張・開発するための技術ドキュメントです。
 - [セキュリティ](development/security/) - CSPコーディングルール、セキュリティレジストリ
 - [メンバー](development/members/) - RBACとパーミッションシステム
 - [プラグイン](development/plugins/) - プラグインパーミッション基盤
-
-## 設定リファレンス
-
-- [設定概要](settings/index.md) - 設定リファレンスと関連ガイドへのリンク

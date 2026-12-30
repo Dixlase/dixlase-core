@@ -90,4 +90,4 @@ If you haven't set up a queue worker yet, see the [Manual Installation](manual.m
 
 - [Beginner's Guide](../beginners-guide/index.md) - Learn the admin panel layout and core features
 - [Operations Guide](../operations/index.md) - Ongoing maintenance and security management
-- [Settings Reference](../settings/index.md) - Detailed configuration reference
+- [Settings Reference](../operations/admin-guide/settings/index.md) - Detailed configuration reference

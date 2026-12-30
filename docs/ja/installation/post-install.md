@@ -90,4 +90,4 @@ php artisan view:cache
 
 - [初心者ガイド](../beginners-guide/index.md) - 管理パネルのレイアウトとコア機能を学ぶ
 - [運用ガイド](../operations/index.md) - 継続的なメンテナンスとセキュリティ管理
-- [設定リファレンス](../settings/index.md) - 詳細な設定リファレンス
+- [設定リファレンス](../operations/admin-guide/settings/index.md) - 詳細な設定リファレンス

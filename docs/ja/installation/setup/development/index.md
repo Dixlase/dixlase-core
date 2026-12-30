@@ -8,7 +8,4 @@ Dixlaseのローカル開発環境を構築します。ワークフローに合�
 
 ## その他の方法
 
-- [Laravel Herd](laravel-herd.md) — Mac/Windows向けワンクリックPHP + Nginxセットアップ
-- [XAMPP / MAMP](xampp-mamp.md) — クラシックなGUIベースのローカルサーバーパッケージ
-- [Valet](valet.md) — Mac向け軽量バックグラウンドサーバー
 - [手動セットアップ](manual.md) — PHP、Composer、データベースを個別にインストール

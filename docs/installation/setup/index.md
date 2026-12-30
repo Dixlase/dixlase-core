@@ -11,9 +11,6 @@ First, obtain the Dixlase source code. See [Download & Obtain](download/index.md
 Set up a local environment for development and testing.
 
 - [Docker](development/docker.md) — Recommended. All services pre-configured in containers
-- [Laravel Herd](development/laravel-herd.md) — One-click PHP + Nginx for Mac/Windows
-- [XAMPP / MAMP](development/xampp-mamp.md) — Classic GUI-based local server
-- [Valet](development/valet.md) — Lightweight background server for Mac
 - [Manual Setup](development/manual.md) — Install PHP, Composer, and database individually
 
 ## Production Environment
