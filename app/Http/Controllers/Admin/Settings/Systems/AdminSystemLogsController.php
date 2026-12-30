@@ -41,6 +41,7 @@ use App\Helpers\AdminHelper;
 use App\Helpers\AdminModeHelper;
 use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Models\AuditLog;
+use App\Services\Audit\AuditLogFilter;
 use App\Services\AuditLogRetentionService;
 use App\Services\PermissionService;
 use Illuminate\Http\Request;
@@ -553,44 +554,7 @@ class AdminSystemLogsController extends AdminLoggedInController
             return view('admin::settings.systems.logs.audit', $this->viewParams);
         }
 
-        $query = AuditLog::query()->orderByDesc('occurred_at');
-
-        if ($request->filled('category')) {
-            $query->where('category', $request->category);
-        }
-        if ($request->filled('action')) {
-            $query->where('action', $request->action);
-        }
-        if ($request->filled('severity')) {
-            $query->where('severity', $request->severity);
-        }
-        if ($request->filled('outcome')) {
-            $query->where('outcome', $request->outcome);
-        }
-        if ($request->filled('actor_name')) {
-            $query->where('actor_name', 'like', '%'.$request->actor_name.'%');
-        }
-        if ($request->filled('ip_address')) {
-            $query->where('ip_address', 'like', '%'.$request->ip_address.'%');
-        }
-        if ($request->filled('plugin_name')) {
-            $query->where('plugin_name', $request->plugin_name);
-        }
-        if ($request->filled('date_from')) {
-            $query->where('occurred_at', '>=', $request->date_from.' 00:00:00');
-        }
-        if ($request->filled('date_to')) {
-            $query->where('occurred_at', '<=', $request->date_to.' 23:59:59');
-        }
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('actor_name', 'like', '%'.$search.'%')
-                    ->orWhere('target_label', 'like', '%'.$search.'%')
-                    ->orWhere('action', 'like', '%'.$search.'%')
-                    ->orWhere('ip_address', 'like', '%'.$search.'%');
-            });
-        }
+        $query = AuditLogFilter::query($request->only(AuditLogFilter::FILTERS));
 
         $perPage = $request->input('per_page', 50);
         $allowedPerPage = [25, 50, 100, 200];
@@ -653,40 +617,9 @@ class AdminSystemLogsController extends AdminLoggedInController
                 ->with('error', __('admin/settings/systems/logs/index.table_not_exists'));
         }
 
-        $query = AuditLog::query()->orderByDesc('occurred_at');
+        $query = AuditLogFilter::query($request->only(AuditLogFilter::FILTERS));
 
-        if ($request->filled('category')) {
-            $query->where('category', $request->category);
-        }
-        if ($request->filled('action')) {
-            $query->where('action', $request->action);
-        }
-        if ($request->filled('severity')) {
-            $query->where('severity', $request->severity);
-        }
-        if ($request->filled('outcome')) {
-            $query->where('outcome', $request->outcome);
-        }
-        if ($request->filled('ip_address')) {
-            $query->where('ip_address', 'like', '%'.$request->ip_address.'%');
-        }
-        if ($request->filled('date_from')) {
-            $query->where('occurred_at', '>=', $request->date_from.' 00:00:00');
-        }
-        if ($request->filled('date_to')) {
-            $query->where('occurred_at', '<=', $request->date_to.' 23:59:59');
-        }
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('actor_name', 'like', '%'.$search.'%')
-                    ->orWhere('target_label', 'like', '%'.$search.'%')
-                    ->orWhere('action', 'like', '%'.$search.'%')
-                    ->orWhere('ip_address', 'like', '%'.$search.'%');
-            });
-        }
-
-        $logs = $query->limit(10000)->get();
+        $logs = $query->limit(AuditLogFilter::EXPORT_LIMIT)->get();
 
         $filename = 'audit_logs_'.now()->format('Y-m-d_His').'.csv';
 
@@ -699,34 +632,10 @@ class AdminSystemLogsController extends AdminLoggedInController
             $file = fopen('php://output', 'w');
             fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
 
-            fputcsv($file, [
-                'ID', 'Category', 'Action', 'Severity', 'Outcome',
-                'Actor Type', 'Actor ID', 'Actor Name',
-                'Target Type', 'Target ID', 'Target Label',
-                'IP Address', 'User Agent', 'Plugin', 'Request ID',
-                'Message', 'Occurred At',
-            ]);
+            fputcsv($file, AuditLogFilter::EXPORT_HEADERS);
 
             foreach ($logs as $log) {
-                fputcsv($file, [
-                    $log->id,
-                    $log->category,
-                    $log->action,
-                    $log->severity,
-                    $log->outcome,
-                    $log->actor_type,
-                    $log->actor_id,
-                    $log->actor_name,
-                    $log->target_type,
-                    $log->target_id,
-                    $log->target_label,
-                    $log->ip_address,
-                    $log->user_agent,
-                    $log->plugin_name,
-                    $log->request_id,
-                    $log->message,
-                    $log->occurred_at?->format('Y-m-d H:i:s'),
-                ]);
+                fputcsv($file, AuditLogFilter::exportRow($log));
             }
 
             fclose($file);
