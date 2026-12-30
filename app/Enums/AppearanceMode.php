@@ -53,7 +53,7 @@ enum AppearanceMode: int
             self::Dark => 'dark',
         };
 
-        return __("member.appearance.{$key}");
+        return __("appearance.{$key}");
     }
 
     public function translationKey(): string
@@ -75,7 +75,7 @@ enum AppearanceMode: int
     public static function translationOptions(): array
     {
         return collect(self::cases())->mapWithKeys(fn ($mode) => [
-            $mode->value => "member.appearance.{$mode->translationKey()}",
+            $mode->value => "appearance.{$mode->translationKey()}",
         ])->toArray();
     }
 }
