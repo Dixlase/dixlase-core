@@ -88,4 +88,5 @@ return [
     'please_complete_this_step' => 'Please complete this step.',
     'password_paste_error' => 'Pasting is not allowed in the password confirmation field. Please type it manually.',
     'required_issues' => 'There are issues with required items. Please resolve the above issues to continue installation.',
+    'connection_test_throttled' => 'Too many connection tests. Please try again in :seconds seconds.',
 ];
