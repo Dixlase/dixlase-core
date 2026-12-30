@@ -24,6 +24,7 @@ namespace Tests\Feature\Admin\Settings\Base;
 use App\Enums\AuthenticationMode;
 use App\Enums\MemberRole;
 use App\Enums\MemberStatus;
+use App\Helpers\ConfigHelper;
 use App\Http\Middleware\CheckInstallationReady;
 use App\Http\Middleware\CheckMenuAccess;
 use App\Http\Middleware\CheckMenuEdit;
@@ -33,6 +34,7 @@ use App\Models\MemberTwoFaRecoveryCode;
 use App\Models\SecuritySetting;
 use App\Models\SiteSetting;
 use App\Services\Mail\MailTestStatusMonitor;
+use App\Services\Mail\TestedMailSettings;
 use App\Services\SystemWarningService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\App;
@@ -50,6 +52,16 @@ class MailTestResetWarningTest extends TestCase
 {
     use BypassesRecentAuthentication;
     use RefreshDatabase;
+
+    private const NEW_SETTINGS = [
+        'mail_mailer' => 'smtp',
+        'mail_host' => 'smtp.new.test',
+        'mail_port' => '2525',
+        'mail_username' => '',
+        'mail_password' => 'new-password',
+        'mail_encryption' => '',
+        'mail_from_address' => 'new-from@example.org',
+    ];
 
     private Member $admin;
 
@@ -196,6 +208,68 @@ class MailTestResetWarningTest extends TestCase
             ->assertSessionMissing('warning');
 
         $this->assertTrue((bool) SiteSetting::getValue('mail_send_tested', false));
+    }
+
+    public function test_new_settings_that_passed_the_tests_keep_them_when_saved(): void
+    {
+        $this->passTheTestsWith(self::NEW_SETTINGS);
+
+        $this->post(route('admin.settings.base.mail.update'), [...self::NEW_SETTINGS, 'system_admin_email' => 'ops@example.org'])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('success')
+            ->assertSessionMissing('warning');
+
+        $this->assertTrue($this->monitor()->testsComplete());
+    }
+
+    public function test_a_value_changed_after_the_tests_resets_them(): void
+    {
+        $this->passTheTestsWith(self::NEW_SETTINGS);
+
+        $this->post(route('admin.settings.base.mail.update'), [
+            ...self::NEW_SETTINGS,
+            'mail_password' => 'another-password',
+            'system_admin_email' => 'ops@example.org',
+        ])
+            ->assertSessionHasNoErrors()
+            ->assertSessionHas('warning');
+
+        $this->assertFalse($this->monitor()->testsComplete());
+    }
+
+    public function test_a_send_test_with_other_settings_drops_the_confirmed_receipt(): void
+    {
+        $this->passTheTestsWith(self::NEW_SETTINGS);
+
+        $other = [...self::NEW_SETTINGS, 'mail_host' => 'smtp.other.test'];
+        $this->post(route('admin.settings.base.mail.test-mail'), $other)->assertOk();
+
+        $this->assertFalse($this->app->make(TestedMailSettings::class)->allPassedWith($other));
+    }
+
+    /**
+     * Pass the send and the receive test through their routes. The connection
+     * test opens a socket, so its result is put in the session.
+     *
+     * @param  array<string, string>  $settings
+     */
+    private function passTheTestsWith(array $settings): void
+    {
+        $this->prepareAdminRequest();
+        // Each request rewrites session.driver; do it first, so that
+        // withSession() seeds the store the request reads.
+        ConfigHelper::applySessionConfig('member');
+        // The test mail is sent through the smtp mailer; keep it in memory.
+        config(['mail.mailers.smtp.transport' => 'array']);
+
+        $this->actingAs($this->admin, 'member')
+            ->withSession(['mail_test_results' => ['mail_connection_tested' => 1]])
+            ->post(route('admin.settings.base.mail.test-mail'), $settings)
+            ->assertOk();
+
+        $this->get(route('admin.settings.base.mail.verify-mail', [
+            'token' => SiteSetting::getValue('mail_verification_token'),
+        ]))->assertOk();
     }
 
     private function prepareAdminRequest(): void

@@ -40,6 +40,7 @@ use App\Http\Controllers\Install\InstallEnvironmentController;
 use App\Http\Controllers\Install\InstallMailController;
 use App\Http\Controllers\Install\InstallModeController;
 use App\Http\Controllers\Install\InstallSettingsController;
+use App\Http\Middleware\ThrottleInstallConnectionTests;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('install')->name('install.')->middleware('install.steps')->group(
@@ -70,9 +71,11 @@ Route::prefix('install')->name('install.')->middleware('install.steps')->group(
         Route::get('/mail', [InstallMailController::class, 'create'])->name('mail');
         Route::post('/mail', [InstallMailController::class, 'store'])->name('mail.store');
 
-        // Mail test related routes
-        Route::post('/test-mail-connection', [InstallMailController::class, 'testConnection'])->name('mail.test-connection');
-        Route::post('/test-mail-send', [InstallMailController::class, 'testSend'])->name('mail.test-send');
+        // Mail test related routes (the connection tests are rate limited per IP)
+        Route::post('/test-mail-connection', [InstallMailController::class, 'testConnection'])
+            ->middleware(ThrottleInstallConnectionTests::class)->name('mail.test-connection');
+        Route::post('/test-mail-send', [InstallMailController::class, 'testSend'])
+            ->middleware(ThrottleInstallConnectionTests::class)->name('mail.test-send');
         Route::get('/verify-mail/{token}', [InstallMailController::class, 'verify'])->name('mail.verify-mail');
         Route::post('/reset-mail-tests', [InstallMailController::class, 'resetTests'])->name('mail.reset-tests');
 
@@ -85,7 +88,8 @@ Route::prefix('install')->name('install.')->middleware('install.steps')->group(
         // Installation finalization
         Route::post('/finalize', [InstallCompleteController::class, 'finalize'])->name('finalize');
 
-        // Database connection test
-        Route::post('/test-db', [InstallDatabaseController::class, 'testConnection'])->name('install.test-db');
+        // Database connection test (rate limited per IP, shared with the mail tests)
+        Route::post('/test-db', [InstallDatabaseController::class, 'testConnection'])
+            ->middleware(ThrottleInstallConnectionTests::class)->name('install.test-db');
     }
 );

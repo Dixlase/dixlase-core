@@ -21,6 +21,7 @@
 
 namespace App\Console\Commands\Backup;
 
+use App\Console\Traits\PrintsJson;
 use App\Models\BackupRecord;
 use App\Services\Backup\BackupArchiveSigner;
 use Illuminate\Console\Command;
@@ -35,9 +36,12 @@ use Illuminate\Console\Command;
  */
 class BackupListCommand extends Command
 {
+    use PrintsJson;
+
     protected $signature = 'dls:backup:list
                             {--all : Include deleted records.}
-                            {--limit=20 : Maximum number of records to show.}';
+                            {--limit=20 : Maximum number of records to show.}
+                            {--json : Print the backups as JSON.}';
 
     protected $description = 'List backup records';
 
@@ -50,6 +54,20 @@ class BackupListCommand extends Command
         }
 
         $records = $query->limit((int) $this->option('limit'))->get();
+
+        if ($this->wantsJson()) {
+            $this->printJson($records->map(fn (BackupRecord $r): array => [
+                'id' => $r->id,
+                'created_at' => $r->created_at?->toIso8601String(),
+                'type' => $r->type,
+                'targets' => array_values($r->targets ?? []),
+                'file_size' => (int) $r->file_size,
+                'status' => $r->status,
+                'signature' => $signer->check($r),
+            ])->all());
+
+            return self::SUCCESS;
+        }
 
         if ($records->isEmpty()) {
             $this->info('No backups found.');

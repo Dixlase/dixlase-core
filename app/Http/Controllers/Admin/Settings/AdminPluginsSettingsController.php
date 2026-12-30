@@ -45,10 +45,8 @@ use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Http\Requests\Admin\Settings\AdminPluginDeleteRequest;
 use App\Http\Requests\Admin\Settings\AdminPluginInstallRequest;
 use App\Http\Requests\Admin\Settings\AdminPluginUploadRequest;
-use App\Models\AuditLog;
 use App\Models\Plugin;
 use App\Models\PluginAudit;
-use App\Models\PluginVersionHistory;
 use App\Presenters\Admin\ExtensionCardPresenter;
 use App\Services\Admin\VisiblePluginsResolver;
 use App\Services\Csp\CspDiagnosticService;
@@ -852,15 +850,6 @@ class AdminPluginsSettingsController extends AdminLoggedInController
 
                 // Retrieve and save supply chain protection metadata from plugin.json
                 $this->persistSupplyChainMetadata($plugin, $installationMethod, $sourceUrl, $linkage);
-
-                // Record version history (initial installation)
-                $this->recordVersionHistory(
-                    plugin: $plugin,
-                    oldVersion: null,
-                    oldSigningKeyId: null,
-                    oldAuthorId: null,
-                    installationMethod: PluginVersionHistory::METHOD_INSTALL,
-                );
 
                 $this->runPluginAudit($plugin->slug);
             }
@@ -1874,99 +1863,6 @@ class AdminPluginsSettingsController extends AdminLoggedInController
         } catch (\Throwable $e) {
             Log::warning('Failed to persist supply-chain metadata', [
                 'plugin' => $plugin->slug,
-                'error' => $e->getMessage(),
-            ]);
-        }
-    }
-
-    /**
-     * Record plugin version history and log audit if signing key or owner changes
-     */
-    protected function recordVersionHistory(
-        Plugin $plugin,
-        ?string $oldVersion,
-        ?string $oldSigningKeyId,
-        ?string $oldAuthorId,
-        string $installationMethod,
-    ): void {
-        $newSigningKeyId = $plugin->signing_key_id;
-        $newAuthorId = $plugin->author_id;
-        $signingKeyChanged = $oldSigningKeyId !== null && $oldSigningKeyId !== $newSigningKeyId;
-        $authorIdChanged = $oldAuthorId !== null && $oldAuthorId !== $newAuthorId;
-
-        $member = AdminHelper::getMember();
-
-        try {
-            PluginVersionHistory::create([
-                'plugin_slug' => $plugin->slug,
-                'old_version' => $oldVersion,
-                'new_version' => $plugin->version,
-                'old_signing_key_id' => $oldSigningKeyId,
-                'new_signing_key_id' => $newSigningKeyId,
-                'old_author_id' => $oldAuthorId,
-                'new_author_id' => $newAuthorId,
-                'files_changed_count' => 0, // Initial release: not calculated
-                'lines_added' => 0,
-                'lines_removed' => 0,
-                'signing_key_changed' => $signingKeyChanged,
-                'author_id_changed' => $authorIdChanged,
-                'installation_method' => $installationMethod,
-                'installed_from_url' => $plugin->installed_from_url,
-                'applied_by_id' => $member?->id,
-                'applied_at' => now(),
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('Failed to record plugin version history', [
-                'plugin' => $plugin->slug,
-                'error' => $e->getMessage(),
-            ]);
-        }
-
-        // Log signing key changes and owner changes to audit log (approval flow etc. to be implemented in Phase 2)
-        if ($signingKeyChanged) {
-            $this->logSupplyChainEvent($plugin, AuditLog::ACTION_PLUGIN_SIGNING_KEY_CHANGED, [
-                'old_signing_key_id' => $oldSigningKeyId,
-                'new_signing_key_id' => $newSigningKeyId,
-            ]);
-        }
-
-        if ($authorIdChanged) {
-            $this->logSupplyChainEvent($plugin, AuditLog::ACTION_PLUGIN_AUTHOR_ID_CHANGED, [
-                'old_author_id' => $oldAuthorId,
-                'new_author_id' => $newAuthorId,
-            ]);
-        }
-    }
-
-    /**
-     * Log supply chain defense events to audit log
-     *
-     * @param  array<string, mixed>  $context
-     */
-    protected function logSupplyChainEvent(Plugin $plugin, string $action, array $context = []): void
-    {
-        try {
-            $fullContext = array_merge([
-                'plugin_slug' => $plugin->slug,
-                'plugin_name' => $plugin->name,
-                'plugin_version' => $plugin->version,
-            ], $context);
-
-            Audit::logExtension($action, [
-                'actor' => AdminHelper::getMember(),
-                'outcome' => AuditLog::OUTCOME_SUCCESS,
-                'severity' => AuditLog::SEVERITY_WARNING,
-                'plugin_name' => $plugin->name,
-                'plugin_version' => $plugin->version,
-                'target_type' => 'plugin',
-                'target_id' => (string) $plugin->id,
-                'target_label' => $plugin->slug,
-                'context' => $fullContext,
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('Failed to log supply-chain event', [
-                'plugin' => $plugin->slug,
-                'action' => $action,
                 'error' => $e->getMessage(),
             ]);
         }

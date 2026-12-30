@@ -43,6 +43,60 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.3.12] — 2026-12-30
+
+Version 0.3.12 is named by the maintainer; it collects every change since 0.3.11 (#1403, #1405, #1406,
+#1408, #1410, #1411, #1413, #1414, #1415, #1417, #1421, #1423, #1425, #1427, #1429, #1431). The extension
+API (`dixlase_api`) stays at 0.1.
+
+Upgrading: every core command now starts with `dls:` and has one name (#1405). The old names keep working
+as aliases until GA and print a notice on stderr naming the new one; scripts and cron entries that call
+them should move to the new names. No migrations.
+
+### Security
+
+- `postcss-selector-parser` is moved to 6.1.6 through `overrides` (GHSA-67xj-gfww-g738). It is a build-time
+  dependency; the built assets are unchanged (#1411)
+- The admin panel warns on the plugin list, the theme list and the file integrity screen when a cached
+  signing key's certificate has expired, or when the revocation list has not been fetched for 30 days
+  (#1406)
+
+### Added
+
+- Commands for work that needed the admin panel until now:
+  - Media: `dls:media:list`, `show`, `update`, `delete` (#1403)
+  - Members: `dls:member:list`, `show`, `create`, `update`, `delete`, `sessions`, `logout` (#1413)
+  - Maintenance mode: `dls:maintenance:on`, `off`, `status` (#1417)
+  - Audit log: `dls:audit:list`, `dls:audit:export` (CSV or JSON) (#1423)
+  - Personal data: `dls:privacy:export`, `dls:privacy:erase` (#1425)
+  - Backups: `dls:backup:delete`, `dls:backup:note` (#1427)
+  - Themes: `dls:theme:download` from an extension source (#1429)
+  - Front page: `dls:front:show`, `create`, `update` (#1431)
+- The commands that change media, members, maintenance mode, personal data or the front page take `--as`
+  and check the same permission as the admin panel, and their changes reach the audit log as they do from
+  the panel
+- `--json` on `dls:backup:list`, `dls:plugin:list`, `dls:theme:list`, `dls:site:list`, `dls:source:list` and
+  `dls:role:list` (#1421)
+
+### Changed
+
+- Core commands are renamed to the `dls:` prefix, one name each: `dixlase:csp:*`, `security:*`, `lockdown`,
+  `audit:integrity`, `maintenance:check-auto-release` and `webhooks:*` take `dls:`; the CAPTCHA commands
+  move to `dls:security:`; `dls:cleanup` becomes `dls:database:cleanup`; `dls:theme:enable` becomes an
+  alias of `dls:theme:switch` (#1405)
+- `dls:plugin:list` shows ID, name, slug, version and status, sorted by name (#1421)
+- The audit log's CSV export applies the actor and plugin filters the screen applies, so it exports what
+  the screen shows (#1423)
+- Documentation pages that held only links or placeholders, and the incident report, are removed from
+  `docs/` (#1414, #1415)
+
+### Fixed
+
+- Saving new mail settings keeps the three tests they have just passed, instead of asking for them again
+  (#1408)
+- Installing or updating an extension from the admin finds Homebrew's Composer on Apple Silicon when PHP-FPM
+  runs without a PATH (#1410)
+
 ## [0.3.11] — 2026-12-30
 
 Version 0.3.11 is named by the maintainer; it collects every change since 0.3.10 (#1385, #1390, #1392,

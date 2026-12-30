@@ -43,6 +43,7 @@ use App\Models\Theme;
 use App\Services\Extension\ExtensionDownloadFreshness;
 use App\Services\Extension\ExtensionSourceManager;
 use App\Services\Extension\ExtensionSourceSidecar;
+use App\Services\Extension\ExtensionUpdateRecorder;
 use App\Services\ExtensionOperationService;
 use App\Services\ThemeMigrator;
 use App\Support\ComposerLocalManifest;
@@ -176,6 +177,7 @@ class ThemeInstall extends Command
                 'version' => $existing->version,
                 'health_status' => $this->extensionHealthStatus(ExtensionOperationService::TYPE_THEME, (string) $existing->slug, rescan: true),
             ]);
+            ExtensionUpdateRecorder::installed($existing, $this->appliedById());
 
             return Command::SUCCESS;
         }
@@ -404,9 +406,23 @@ class ThemeInstall extends Command
             'health_status' => $this->extensionHealthStatus(ExtensionOperationService::TYPE_THEME, (string) $theme->slug, rescan: true),
         ]);
 
+        // The first version-history row. Written here rather than in the
+        // admin controller so a CLI install records it too.
+        ExtensionUpdateRecorder::installed($theme, $this->appliedById());
+
         $this->info(__('admin/command/theme-install.registered', ['themeName' => $themeName]));
         $this->info(__('admin/command/theme-install.enable_help', ['themeName' => $themeName]));
 
         return Command::SUCCESS;
+    }
+
+    /**
+     * The member id the admin screen passes with --applied-by; none for a CLI run.
+     */
+    private function appliedById(): ?int
+    {
+        $id = $this->option('applied-by');
+
+        return is_numeric($id) ? (int) $id : null;
     }
 }

@@ -380,48 +380,6 @@ parameters:
 			path: app/Console/Commands/Site/SiteCurrentCommand.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Site\:\:\$is_active\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Console/Commands/Site/SiteListCommand.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Site\:\:\$is_primary\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Console/Commands/Site/SiteListCommand.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Site\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Console/Commands/Site/SiteListCommand.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Site\:\:\$primary_locale\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Console/Commands/Site/SiteListCommand.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Site\:\:\$slug\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Console/Commands/Site/SiteListCommand.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Site\:\:\$timezone\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Console/Commands/Site/SiteListCommand.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Site\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Console/Commands/Site/SiteListCommand.php
-
-		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$last_notified_version\.$#'
 			identifier: property.notFound
 			count: 1

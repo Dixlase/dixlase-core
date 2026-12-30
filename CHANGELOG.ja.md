@@ -42,6 +42,58 @@ Plugin API の安定性は [`PLUGIN-API.md`](./PLUGIN-API.md#stability-pledge) �
 
 ---
 
+## [0.3.12] — 2026-12-30
+
+0.3.12 はメンテナが指定した版で、0.3.11 以降の変更をすべてまとめました (#1403、#1405、#1406、#1408、
+#1410、#1411、#1413、#1414、#1415、#1417、#1421、#1423、#1425、#1427、#1429、#1431)。拡張機能 API
+（`dixlase_api`）は 0.1 のままです。
+
+アップグレードの注意: コアのコマンドは、すべて `dls:` で始まる 1 つの名前になりました (#1405)。古い名前は
+GA まで別名として動き、新しい名前を stderr に案内します。古い名前を使っているスクリプトや cron は、新しい
+名前に移してください。マイグレーションはありません。
+
+### セキュリティ
+
+- `postcss-selector-parser` を `overrides` で 6.1.6 に上げました（GHSA-67xj-gfww-g738）。ビルドのときだけ
+  使う依存で、ビルドしたファイルは変わりません (#1411)
+- キャッシュした署名の鍵の証明書が期限を過ぎたときと、失効の一覧を 30 日取得できていないときに、
+  プラグインの一覧、テーマの一覧、ファイルの整合性の画面で警告するようにしました (#1406)
+
+### 追加
+
+- これまで管理画面が必要だった作業のコマンドを足しました。
+  - メディア: `dls:media:list`、`show`、`update`、`delete` (#1403)
+  - メンバー: `dls:member:list`、`show`、`create`、`update`、`delete`、`sessions`、`logout` (#1413)
+  - メンテナンスモード: `dls:maintenance:on`、`off`、`status` (#1417)
+  - 監査ログ: `dls:audit:list`、`dls:audit:export`（CSV または JSON） (#1423)
+  - 個人データ: `dls:privacy:export`、`dls:privacy:erase` (#1425)
+  - バックアップ: `dls:backup:delete`、`dls:backup:note` (#1427)
+  - テーマ: 拡張機能の配布元からの `dls:theme:download` (#1429)
+  - フロントページ: `dls:front:show`、`create`、`update` (#1431)
+- メディア、メンバー、メンテナンスモード、個人データ、フロントページを変えるコマンドは `--as` を受け取り、
+  管理画面と同じ権限を確かめます。変更は管理画面からと同じく監査ログに残ります
+- `dls:backup:list`、`dls:plugin:list`、`dls:theme:list`、`dls:site:list`、`dls:source:list`、
+  `dls:role:list` に `--json` を足しました (#1421)
+
+### 変更
+
+- コアのコマンドの名前を `dls:` でそろえ、1 つにしました。`dixlase:csp:*`、`security:*`、`lockdown`、
+  `audit:integrity`、`maintenance:check-auto-release`、`webhooks:*` は `dls:` で始まります。CAPTCHA の
+  コマンドは `dls:security:` に移り、`dls:cleanup` は `dls:database:cleanup` に、`dls:theme:enable` は
+  `dls:theme:switch` の別名になりました (#1405)
+- `dls:plugin:list` は ID、名前、スラッグ、バージョン、状態を、名前の順に表示します (#1421)
+- 監査ログの CSV の書き出しは、画面と同じく操作した人とプラグインの絞り込みを使い、画面に出ているものを
+  書き出すようにしました (#1423)
+- リンクや仮の内容しかなかったドキュメントのページと、インシデントの報告書を `docs/` から削除しました
+  (#1414、#1415)
+
+### 修正
+
+- 新しいメール設定を保存しても、合格したばかりの 3 つのテストを残すようにしました。もう一度テストする
+  必要はありません (#1408)
+- Apple Silicon で PHP-FPM が PATH なしで動いているときも、管理画面からの拡張機能のインストールと更新で
+  Homebrew の Composer を見つけるようにしました (#1410)
+
 ## [0.3.11] — 2026-12-30
 
 0.3.11 はメンテナが指定した版で、0.3.10 以降の変更をすべてまとめました (#1385、#1390、#1392、#1395、

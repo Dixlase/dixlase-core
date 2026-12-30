@@ -42,10 +42,8 @@ use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Http\Requests\Admin\Settings\AdminThemeDeleteRequest;
 use App\Http\Requests\Admin\Settings\AdminThemeInstallRequest;
 use App\Http\Requests\Admin\Settings\AdminThemeUploadRequest;
-use App\Models\AuditLog;
 use App\Models\Theme;
 use App\Models\ThemeAudit;
-use App\Models\ThemeVersionHistory;
 use App\Presenters\Admin\ExtensionCardPresenter;
 use App\Services\Extension\ExtensionAssetBuildReport;
 use App\Services\Extension\ExtensionDisplayName;
@@ -674,15 +672,6 @@ class AdminThemesSettingsController extends AdminLoggedInController
 
                 // Capture supply-chain metadata from theme.json
                 $this->persistSupplyChainMetadata($theme, $installationMethod, $sourceUrl, $linkage);
-
-                // Record version history (install: no old values)
-                $this->recordVersionHistory(
-                    theme: $theme,
-                    oldVersion: null,
-                    oldSigningKeyId: null,
-                    oldAuthorId: null,
-                    installationMethod: ThemeVersionHistory::METHOD_INSTALL,
-                );
 
                 // Run audit after installation
                 $this->runThemeAudit($theme->slug);
@@ -1425,99 +1414,6 @@ class AdminThemesSettingsController extends AdminLoggedInController
         } catch (\Throwable $e) {
             Log::warning('Failed to persist theme supply-chain metadata', [
                 'theme' => $theme->slug,
-                'error' => $e->getMessage(),
-            ]);
-        }
-    }
-
-    /**
-     * Record theme version history and log audit if signing key or owner changes.
-     *
-     * Mirror of AdminPluginsSettingsController::recordVersionHistory(). The
-     * theme_slug column is intentionally a free string (no FK), so the row
-     * survives theme uninstall — see docs/development/supply-chain.md.
-     */
-    protected function recordVersionHistory(
-        Theme $theme,
-        ?string $oldVersion,
-        ?string $oldSigningKeyId,
-        ?string $oldAuthorId,
-        string $installationMethod,
-    ): void {
-        $newSigningKeyId = $theme->signing_key_id;
-        $newAuthorId = $theme->author_id;
-        $signingKeyChanged = $oldSigningKeyId !== null && $oldSigningKeyId !== $newSigningKeyId;
-        $authorIdChanged = $oldAuthorId !== null && $oldAuthorId !== $newAuthorId;
-
-        $member = AdminHelper::getMember();
-
-        try {
-            ThemeVersionHistory::create([
-                'theme_slug' => $theme->slug,
-                'old_version' => $oldVersion,
-                'new_version' => $theme->version,
-                'old_signing_key_id' => $oldSigningKeyId,
-                'new_signing_key_id' => $newSigningKeyId,
-                'old_author_id' => $oldAuthorId,
-                'new_author_id' => $newAuthorId,
-                'files_changed_count' => 0, // Initial release: not calculated
-                'lines_added' => 0,
-                'lines_removed' => 0,
-                'signing_key_changed' => $signingKeyChanged,
-                'author_id_changed' => $authorIdChanged,
-                'installation_method' => $installationMethod,
-                'installed_from_url' => $theme->installed_from_url,
-                'applied_by_id' => $member?->id,
-                'applied_at' => now(),
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('Failed to record theme version history', [
-                'theme' => $theme->slug,
-                'error' => $e->getMessage(),
-            ]);
-        }
-
-        if ($signingKeyChanged) {
-            $this->logSupplyChainEvent($theme, AuditLog::ACTION_THEME_SIGNING_KEY_CHANGED, [
-                'old_signing_key_id' => $oldSigningKeyId,
-                'new_signing_key_id' => $newSigningKeyId,
-            ]);
-        }
-
-        if ($authorIdChanged) {
-            $this->logSupplyChainEvent($theme, AuditLog::ACTION_THEME_AUTHOR_ID_CHANGED, [
-                'old_author_id' => $oldAuthorId,
-                'new_author_id' => $newAuthorId,
-            ]);
-        }
-    }
-
-    /**
-     * Log supply-chain defense events to audit log.
-     *
-     * @param  array<string, mixed>  $context
-     */
-    protected function logSupplyChainEvent(Theme $theme, string $action, array $context = []): void
-    {
-        try {
-            $fullContext = array_merge([
-                'theme_slug' => $theme->slug,
-                'theme_name' => $theme->name,
-                'theme_version' => $theme->version,
-            ], $context);
-
-            \App\Facades\Audit::log([
-                'category' => AuditLog::CATEGORY_SYSTEM,
-                'action' => $action,
-                'target' => $theme,
-                'target_label' => $theme->name,
-                'severity' => AuditLog::SEVERITY_WARNING,
-                'context' => $fullContext,
-            ]);
-        } catch (\Throwable $e) {
-            Log::warning('Failed to log theme supply-chain event', [
-                'theme' => $theme->slug,
-                'action' => $action,
                 'error' => $e->getMessage(),
             ]);
         }

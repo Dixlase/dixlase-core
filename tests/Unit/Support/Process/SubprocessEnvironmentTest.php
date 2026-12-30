@@ -125,6 +125,17 @@ class SubprocessEnvironmentTest extends TestCase
         $this->assertStringContainsString('/usr/bin', SubprocessEnvironment::path());
     }
 
+    public function test_the_default_ends_with_homebrew_on_apple_silicon(): void
+    {
+        putenv('PATH');
+        unset($_SERVER['PATH'], $_ENV['PATH']);
+
+        $this->assertSame(
+            ['/usr/local/sbin', '/usr/local/bin', '/usr/sbin', '/usr/bin', '/sbin', '/bin', '/opt/homebrew/bin'],
+            SubprocessEnvironment::pathDirectories(),
+        );
+    }
+
     public function test_path_directories_are_split_and_trimmed(): void
     {
         putenv('PATH=/opt/tools/'.PATH_SEPARATOR.PATH_SEPARATOR.' /usr/bin ');

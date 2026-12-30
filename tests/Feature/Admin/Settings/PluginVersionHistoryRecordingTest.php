@@ -23,22 +23,21 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin\Settings;
 
-use App\Http\Controllers\Admin\Settings\AdminPluginsSettingsController;
 use App\Models\AuditLog;
 use App\Models\Plugin;
 use App\Models\PluginVersionHistory;
+use App\Services\Extension\ExtensionUpdateRecorder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use ReflectionMethod;
 use Tests\TestCase;
 
 /**
- * Covers the supply-chain version-history recording path that runs on
- * plugin install / update inside AdminPluginsSettingsController.
+ * Covers the supply-chain fields of a plugin's version-history rows: an
+ * install row carries no old values and no change flags, and an update row
+ * flags a changed signing key or author id and audits it.
  *
- * The controller's recordVersionHistory() and persistSupplyChainMetadata()
- * helpers are protected, so we invoke them via reflection to keep the test
- * focused on the supply-chain logic without dragging in ZIP extraction
- * and the full HTTP flow.
+ * Both rows are written by ExtensionUpdateRecorder, which the install,
+ * update and rollback commands call on every path (the admin panel runs
+ * those commands too), so it is exercised directly here.
  */
 class PluginVersionHistoryRecordingTest extends TestCase
 {
@@ -52,7 +51,7 @@ class PluginVersionHistoryRecordingTest extends TestCase
             'authority_key_id' => 'dixlase-authority-2026',
         ]);
 
-        $this->invokeRecordVersionHistory(
+        $this->recordHistory(
             plugin: $plugin,
             oldVersion: null,
             oldSigningKeyId: null,
@@ -78,7 +77,7 @@ class PluginVersionHistoryRecordingTest extends TestCase
             'author_id' => 'exc-d-inc',
         ]);
 
-        $this->invokeRecordVersionHistory(
+        $this->recordHistory(
             plugin: $plugin,
             oldVersion: '1.0.0',
             oldSigningKeyId: 'dixlase-authority-2026',
@@ -102,7 +101,7 @@ class PluginVersionHistoryRecordingTest extends TestCase
             'author_id' => 'exc-d-inc',
         ]);
 
-        $this->invokeRecordVersionHistory(
+        $this->recordHistory(
             plugin: $plugin,
             oldVersion: '1.0.0',
             oldSigningKeyId: 'dixlase-authority-2026',
@@ -131,7 +130,7 @@ class PluginVersionHistoryRecordingTest extends TestCase
             'author_id' => 'new-owner', // hijacked-style swap
         ]);
 
-        $this->invokeRecordVersionHistory(
+        $this->recordHistory(
             plugin: $plugin,
             oldVersion: '1.0.0',
             oldSigningKeyId: 'dixlase-authority-2026',
@@ -163,7 +162,7 @@ class PluginVersionHistoryRecordingTest extends TestCase
         // Initial install: oldSigningKeyId/oldAuthorId are null. They differ
         // from the new values, but the change-flag logic must NOT treat this
         // as a hijack (a fresh install is not a key rotation).
-        $this->invokeRecordVersionHistory(
+        $this->recordHistory(
             plugin: $plugin,
             oldVersion: null,
             oldSigningKeyId: null,
@@ -196,16 +195,27 @@ class PluginVersionHistoryRecordingTest extends TestCase
         ], $overrides));
     }
 
-    private function invokeRecordVersionHistory(
+    /**
+     * Record through ExtensionUpdateRecorder, which every install and update
+     * path uses: an install row for METHOD_INSTALL, an update row otherwise.
+     */
+    private function recordHistory(
         Plugin $plugin,
         ?string $oldVersion,
         ?string $oldSigningKeyId,
         ?string $oldAuthorId,
         string $installationMethod,
     ): void {
-        $controller = $this->app->make(AdminPluginsSettingsController::class);
-        $method = new ReflectionMethod($controller, 'recordVersionHistory');
-        $method->setAccessible(true);
-        $method->invoke($controller, $plugin, $oldVersion, $oldSigningKeyId, $oldAuthorId, $installationMethod);
+        if ($installationMethod === PluginVersionHistory::METHOD_INSTALL) {
+            ExtensionUpdateRecorder::installed($plugin, null);
+
+            return;
+        }
+
+        ExtensionUpdateRecorder::succeeded('update', $plugin, [
+            'version' => $oldVersion,
+            'signing_key_id' => $oldSigningKeyId,
+            'author_id' => $oldAuthorId,
+        ], null);
     }
 }

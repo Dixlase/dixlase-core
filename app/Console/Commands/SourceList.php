@@ -34,18 +34,37 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\PrintsJson;
 use App\Models\ExtensionSource;
 use Illuminate\Console\Command;
 
 class SourceList extends Command
 {
-    protected $signature = 'dls:source:list';
+    use PrintsJson;
+
+    protected $signature = 'dls:source:list
+                            {--json : Print the sources as JSON}';
 
     protected $description = 'List all registered extension sources';
 
     public function handle(): int
     {
         $sources = ExtensionSource::query()->orderBy('priority')->get();
+
+        if ($this->wantsJson()) {
+            $this->printJson($sources->map(fn (ExtensionSource $source): array => [
+                'id' => $source->id,
+                'name' => $source->name,
+                'type' => $source->type,
+                'owner' => $source->owner,
+                'enabled' => (bool) $source->is_enabled,
+                'official' => (bool) $source->is_official,
+                'priority' => $source->priority,
+                'last_checked_at' => $source->last_checked_at?->toIso8601String(),
+            ])->all());
+
+            return self::SUCCESS;
+        }
 
         if ($sources->isEmpty()) {
             $this->info('No extension sources registered.');
