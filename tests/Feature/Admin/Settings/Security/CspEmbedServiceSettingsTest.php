@@ -85,7 +85,7 @@ class CspEmbedServiceSettingsTest extends TestCase
             ->get(route('admin.settings.security.csp'));
 
         $response->assertOk();
-        foreach (['csp_embed_youtube', 'csp_embed_x', 'csp_embed_google_maps_api', 'csp_embed_google_maps', 'csp_embed_google_fonts'] as $name) {
+        foreach (['csp_embed_youtube', 'csp_embed_x', 'csp_embed_google_maps_api', 'csp_embed_google_maps', 'csp_embed_google_fonts', 'csp_embed_google_docs', 'csp_embed_instagram', 'csp_embed_facebook_page'] as $name) {
             $response->assertSee('name="'.$name.'"', false);
         }
         $response->assertSee(__('admin/settings/security/csp.embed_service_x_help'));
@@ -104,11 +104,17 @@ class CspEmbedServiceSettingsTest extends TestCase
                 'csp_embed_google_maps_api' => '0',
                 'csp_embed_google_maps' => '0',
                 'csp_embed_google_fonts' => '1',
+                'csp_embed_google_docs' => '0',
+                'csp_embed_instagram' => '1',
+                'csp_embed_facebook_page' => '1',
             ])
             ->assertSessionHasNoErrors()
             ->assertRedirect();
 
         $this->assertFalse((bool) SecuritySetting::get('csp_embed_youtube'));
+        $this->assertFalse((bool) SecuritySetting::get('csp_embed_google_docs'));
+        $this->assertTrue((bool) SecuritySetting::get('csp_embed_instagram'));
+        $this->assertTrue((bool) SecuritySetting::get('csp_embed_facebook_page'));
         $this->assertTrue((bool) SecuritySetting::get('csp_embed_x'));
         $this->assertFalse((bool) SecuritySetting::get('csp_embed_google_maps_api'));
         $this->assertFalse((bool) SecuritySetting::get('csp_embed_google_maps'));

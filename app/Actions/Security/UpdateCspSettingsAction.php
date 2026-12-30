@@ -59,6 +59,7 @@ class UpdateCspSettingsAction extends AbstractAction
         'csp_custom_directives_mode', 'csp_blocklist_check_enabled',
         'csp_blocklist_action', 'csp_blocklist_enabled_categories',
         'csp_embed_youtube', 'csp_embed_x', 'csp_embed_google_maps_api', 'csp_embed_google_maps', 'csp_embed_google_fonts',
+            'csp_embed_google_docs', 'csp_embed_instagram', 'csp_embed_facebook_page',
     ];
 
     public function __construct(
@@ -93,6 +94,7 @@ class UpdateCspSettingsAction extends AbstractAction
             'csp_blocklist_check_enabled', 'csp_blocklist_action',
             'csp_blocklist_enabled_categories',
             'csp_embed_youtube', 'csp_embed_x', 'csp_embed_google_maps_api', 'csp_embed_google_maps', 'csp_embed_google_fonts',
+            'csp_embed_google_docs', 'csp_embed_instagram', 'csp_embed_facebook_page',
         ];
         foreach ($rollbackKeys as $key) {
             $previousSettings[$key] = $this->repository->get($key);

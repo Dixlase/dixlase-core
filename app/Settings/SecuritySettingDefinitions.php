@@ -246,6 +246,9 @@ class SecuritySettingDefinitions
             'csp_embed_google_maps_api' => ['default' => false, 'type' => 'bool'],
             'csp_embed_google_maps' => ['default' => true, 'type' => 'bool'],
             'csp_embed_google_fonts' => ['default' => true, 'type' => 'bool'],
+            'csp_embed_google_docs' => ['default' => true, 'type' => 'bool'],
+            'csp_embed_instagram' => ['default' => false, 'type' => 'bool'],
+            'csp_embed_facebook_page' => ['default' => false, 'type' => 'bool'],
         ];
     }
 }

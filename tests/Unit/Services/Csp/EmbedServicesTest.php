@@ -26,6 +26,7 @@ use App\Services\Csp\CspBuilder;
 use App\Services\Csp\CspEmbedServices;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -40,7 +41,7 @@ class EmbedServicesTest extends TestCase
     {
         $all = array_merge(...array_values($this->frontPolicy()));
 
-        foreach (['https://www.google.com', 'https://platform.twitter.com', 'https://maps.googleapis.com', 'https://www.youtube.com', 'https://www.youtube-nocookie.com'] as $host) {
+        foreach (['https://www.google.com', 'https://platform.twitter.com', 'https://maps.googleapis.com', 'https://www.youtube.com', 'https://www.youtube-nocookie.com', 'https://calendar.google.com', 'https://docs.google.com', 'https://www.instagram.com', 'https://connect.facebook.net', 'https://www.facebook.com'] as $host) {
             $this->assertNotContains($host, $all);
         }
     }
@@ -104,6 +105,71 @@ class EmbedServicesTest extends TestCase
         $this->assertContains('https://platform.twitter.com', $policy['script-src']);
         $this->assertContains('https://platform.x.com', $policy['script-src']);
         $this->assertContains('https://platform.twitter.com', $policy['frame-src']);
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function googleDocsEmbeds(): array
+    {
+        return [
+            'calendar' => ['<iframe src="https://calendar.google.com/calendar/embed?src=example%40gmail.com&ctz=Asia%2FTokyo"></iframe>'],
+            'forms' => ['<iframe src="https://docs.google.com/forms/d/e/1FAIpQLSexample/viewform?embedded=true"></iframe>'],
+            'docs' => ['<iframe src="https://docs.google.com/document/d/e/2PACX-example/pub?embedded=true"></iframe>'],
+            'slides' => ['<iframe src="https://docs.google.com/presentation/d/e/2PACX-example/embed?start=false"></iframe>'],
+        ];
+    }
+
+    #[DataProvider('googleDocsEmbeds')]
+    public function test_a_google_calendar_forms_docs_or_slides_iframe_is_allowed(string $html): void
+    {
+        $this->embeds()->detectIn($html);
+
+        $frameSrc = $this->frontPolicy()['frame-src'];
+        $this->assertContains('https://calendar.google.com', $frameSrc);
+        $this->assertContains('https://docs.google.com', $frameSrc);
+    }
+
+    public function test_google_docs_embeds_are_not_allowed_when_switched_off(): void
+    {
+        SecuritySetting::set('csp_embed_google_docs', false);
+        $this->embeds()->detectIn(self::googleDocsEmbeds()['forms'][0]);
+
+        $this->assertNotContains('https://docs.google.com', $this->frontPolicy()['frame-src'] ?? []);
+    }
+
+    public function test_instagram_embed_code_needs_the_switch(): void
+    {
+        $html = '<blockquote class="instagram-media" data-instgrm-permalink="https://www.instagram.com/p/abc/"></blockquote><script async src="//www.instagram.com/embed.js"></script>';
+
+        $this->embeds()->detectIn($html);
+        $this->assertNotContains('https://www.instagram.com', $this->frontPolicy()['script-src']);
+
+        SecuritySetting::set('csp_embed_instagram', true);
+        $policy = $this->frontPolicy();
+        $this->assertContains('https://www.instagram.com', $policy['script-src']);
+        $this->assertContains('https://www.instagram.com', $policy['frame-src']);
+    }
+
+    public function test_the_facebook_page_plugin_sdk_needs_the_switch(): void
+    {
+        $html = '<div id="fb-root"></div><script async defer crossorigin="anonymous" src="https://connect.facebook.net/ja_JP/sdk.js#xfbml=1&version=v19.0"></script><div class="fb-page" data-href="https://www.facebook.com/example"></div>';
+
+        $this->embeds()->detectIn($html);
+        $this->assertNotContains('https://connect.facebook.net', $this->frontPolicy()['script-src']);
+
+        SecuritySetting::set('csp_embed_facebook_page', true);
+        $policy = $this->frontPolicy();
+        $this->assertContains('https://connect.facebook.net', $policy['script-src']);
+        $this->assertContains('https://www.facebook.com', $policy['frame-src']);
+    }
+
+    public function test_the_facebook_page_plugin_iframe_is_detected(): void
+    {
+        SecuritySetting::set('csp_embed_facebook_page', true);
+        $this->embeds()->detectIn('<iframe src="https://www.facebook.com/plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2Fexample&tabs=timeline"></iframe>');
+
+        $this->assertContains('https://www.facebook.com', $this->frontPolicy()['frame-src']);
     }
 
     public function test_the_maps_javascript_api_is_allowed_on_a_page_that_loads_it(): void

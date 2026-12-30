@@ -106,6 +106,54 @@ return [
         ],
     ],
 
+    'google_docs' => [
+        'setting' => 'csp_embed_google_docs',
+        'default' => true,
+        'scope' => 'page',
+        // The <iframe> Google Calendar ("Integrate calendar"), Forms
+        // ("Send → <>"), Docs and Slides ("Publish to the web → Embed")
+        // give you (#1368)
+        'markers' => [
+            'calendar.google.com/calendar/embed',
+            'docs.google.com/forms/',
+            'docs.google.com/document/',
+            'docs.google.com/presentation/',
+        ],
+        'directives' => [
+            'frame-src' => ['https://calendar.google.com', 'https://docs.google.com'],
+        ],
+    ],
+
+    'instagram' => [
+        'setting' => 'csp_embed_instagram',
+        'default' => false,
+        'scope' => 'page',
+        // <blockquote class="instagram-media"> and
+        // <script src="//www.instagram.com/embed.js"> from a post's "Embed"
+        // (#1368). Like X, a pasted <script> carries no nonce, so it does
+        // not run on a strict-mode front page.
+        'markers' => ['www.instagram.com/embed.js'],
+        'directives' => [
+            'script-src' => ['https://www.instagram.com'],
+            'frame-src' => ['https://www.instagram.com'],
+        ],
+    ],
+
+    'facebook_page' => [
+        'setting' => 'csp_embed_facebook_page',
+        'default' => false,
+        'scope' => 'page',
+        // The Page Plugin, either as the SDK
+        // (<script src="https://connect.facebook.net/.../sdk.js">, which
+        // has the same nonce limit as X) or as its iframe
+        // (www.facebook.com/plugins/page.php) (#1368)
+        'markers' => ['connect.facebook.net/', 'www.facebook.com/plugins/page.php'],
+        'directives' => [
+            'script-src' => ['https://connect.facebook.net'],
+            'frame-src' => ['https://www.facebook.com'],
+        ],
+    ],
+
     'google_fonts' => [
         'setting' => 'csp_embed_google_fonts',
         'default' => true,
