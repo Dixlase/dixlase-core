@@ -437,7 +437,10 @@ priority order, and nothing when no extension answers.
 `x-content-editor.tabs`, `x-content-editor.preview-tabs`,
 `x-content-editor.preview-pane`, `x-content-editor.new-tab-preview`,
 `x-content-editor.scroll-buttons`, `x-content-editor.storage-info`,
-`x-content-editor.type-badge`, `x-content-editor.sidebar-section`
+`x-content-editor.type-badge`, `x-content-editor.type-icon`,
+`x-content-editor.sidebar-section`
+
+`x-content-editor.type-icon` shows on a list screen which editor a record is written in.
 
 ### 6.6 Security & Auth Components
 
