@@ -89,7 +89,7 @@ return [
         'invalid_seals_detected' => 'Seals that failed verification:',
         'verifying_chain_from' => 'Verifying hash chain from the last verified record (ID :id)...',
         'tampered_total' => '✗ :count record(s) are currently marked as tampered.',
-        'full_verify_hint' => 'Only rows after the last verified record were re-hashed. Run `audit:integrity verify --all` periodically to re-verify every row.',
+        'full_verify_hint' => 'Only rows after the last verified record were re-hashed. Run `dls:audit:integrity verify --all` periodically to re-verify every row.',
         'action_stats' => 'Show statistics',
     ],
 ];

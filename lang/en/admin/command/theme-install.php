@@ -39,5 +39,5 @@ return [
     'theme_not_found' => 'Theme \':themeName\' does not exist in the themes directory.',
     'already_registered' => 'Theme \':themeName\' is already registered in the database.',
     'registered' => 'Theme \':themeName\' has been registered in the database.',
-    'enable_help' => 'You can now enable it using: php artisan dls:theme:enable :themeName',
+    'enable_help' => 'You can now enable it using: php artisan dls:theme:switch :themeName',
 ];

@@ -35,7 +35,7 @@ class MailBypassCommandTest extends TestCase
      */
     public function test_enable_runs_without_audit_dispatch_error(): void
     {
-        $this->artisan('security:mail-bypass', [
+        $this->artisan('dls:security:mail-bypass', [
             'action' => 'enable',
             '--reason' => 'test',
         ])
@@ -46,7 +46,7 @@ class MailBypassCommandTest extends TestCase
     public function test_a_password_reset_without_an_email_is_refused(): void
     {
         foreach (['password_reset', 'all'] as $scope) {
-            $this->artisan('security:mail-bypass', [
+            $this->artisan('dls:security:mail-bypass', [
                 'action' => 'enable',
                 '--scope' => $scope,
                 '--reason' => 'test',

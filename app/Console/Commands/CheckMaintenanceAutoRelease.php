@@ -34,6 +34,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Contracts\Site\SiteContextInterface;
 use App\Models\Site;
 use App\Services\Site\SettingResolver;
@@ -42,12 +43,17 @@ use Illuminate\Support\Facades\Log;
 
 class CheckMaintenanceAutoRelease extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['maintenance:check-auto-release'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'maintenance:check-auto-release';
+    protected $signature = 'dls:maintenance:check-auto-release';
 
     /**
      * The console command description.

@@ -30,7 +30,7 @@ use Tests\TestCase;
 /**
  * The install wizard chains the audit log once at completion so
  * install-time events are protected before the first hourly
- * `audit:integrity build` run. Exercised through the extracted method
+ * `dls:audit:integrity build` run. Exercised through the extracted method
  * for the same reason as InstallBaselineVersionHistoryTest: finalize()
  * rewrites .env.
  */

@@ -36,6 +36,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Services\AuditLogIntegrityService;
 use App\Services\Security\ScheduledSecurityCheckMonitor;
 use Illuminate\Console\Command;
@@ -47,12 +48,17 @@ use Illuminate\Console\Command;
  */
 class AuditLogIntegrityCommand extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['audit:integrity'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'audit:integrity
+    protected $signature = 'dls:audit:integrity
                             {action : Action to perform (build, verify, seal, stats)}
                             {--date= : Target date (YYYY-MM-DD) for seal/verify}
                             {--days=7 : Number of days for pending seals}

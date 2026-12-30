@@ -37,7 +37,7 @@ return [
     'csp_mode_changed' => '✅ CSP mode changed to :mode',
     'csp_mode_changed_log' => '📝 Log: CSP mode has been changed - ',
     'csp_set_command_description' => 'Change CSP mode',
-    'csp_set_command_signature' => 'dixlase:csp:set {mode : CSP mode (development/standard/strict)}',
+    'csp_set_command_signature' => 'dls:csp:set {mode : CSP mode (development/standard/strict)}',
     'csp_valid_modes' => 'Valid modes: ',
     'invalid_mode' => '❌ Invalid mode: :mode',
 ];

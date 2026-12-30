@@ -115,7 +115,7 @@ class ScheduledSecurityChecksTest extends TestCase
 
         $expressions = [];
         foreach ($this->app->make(Schedule::class)->events() as $event) {
-            foreach (['audit:integrity verify', 'dls:core:verify', 'dls:extensions:rescan', 'audit:integrity seal', 'dls:integrity:scan'] as $needle) {
+            foreach (['dls:audit:integrity verify', 'dls:core:verify', 'dls:extensions:rescan', 'dls:audit:integrity seal', 'dls:integrity:scan'] as $needle) {
                 if (is_string($event->command) && str_contains($event->command, $needle)) {
                     $expressions[$needle] = $event->expression;
                     $this->assertTrue($event->withoutOverlapping, "{$needle} must not overlap itself");
@@ -123,7 +123,7 @@ class ScheduledSecurityChecksTest extends TestCase
             }
         }
 
-        $this->assertSame('45 3 * * *', $expressions['audit:integrity verify'] ?? null);
+        $this->assertSame('45 3 * * *', $expressions['dls:audit:integrity verify'] ?? null);
         $this->assertSame('15 4 * * *', $expressions['dls:core:verify'] ?? null);
         $this->assertSame('30 4 * * *', $expressions['dls:extensions:rescan'] ?? null);
 
@@ -193,9 +193,9 @@ class ScheduledSecurityChecksTest extends TestCase
 
         $this->notifications->shouldReceive('sendAdminNotification')->once()->andReturn(true);
 
-        $this->artisan('audit:integrity verify --all')->assertExitCode(1);
+        $this->artisan('dls:audit:integrity verify --all')->assertExitCode(1);
         // A second failing run keeps the alert but does not mail again.
-        $this->artisan('audit:integrity verify --all')->assertExitCode(1);
+        $this->artisan('dls:audit:integrity verify --all')->assertExitCode(1);
 
         $alerts = $this->monitor()->alerts();
         $this->assertArrayHasKey(ScheduledSecurityCheckMonitor::KEY_AUDIT_CHAIN, $alerts);
@@ -206,7 +206,7 @@ class ScheduledSecurityChecksTest extends TestCase
         AuditLog::query()->delete();
         $this->chainedLogs(2);
 
-        $this->artisan('audit:integrity verify --all')->assertExitCode(0);
+        $this->artisan('dls:audit:integrity verify --all')->assertExitCode(0);
 
         $this->assertArrayNotHasKey(ScheduledSecurityCheckMonitor::KEY_AUDIT_CHAIN, $this->monitor()->alerts());
     }
@@ -216,7 +216,7 @@ class ScheduledSecurityChecksTest extends TestCase
         $this->monitor()->recordAuditVerification(false, 1, 0);
         $logs = $this->chainedLogs(2);
 
-        $this->artisan("audit:integrity verify --from={$logs[0]->id} --to={$logs[1]->id}")->assertExitCode(0);
+        $this->artisan("dls:audit:integrity verify --from={$logs[0]->id} --to={$logs[1]->id}")->assertExitCode(0);
 
         $this->assertArrayHasKey(ScheduledSecurityCheckMonitor::KEY_AUDIT_CHAIN, $this->monitor()->alerts());
     }

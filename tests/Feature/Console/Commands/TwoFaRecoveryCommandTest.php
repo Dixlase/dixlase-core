@@ -41,7 +41,7 @@ class TwoFaRecoveryCommandTest extends TestCase
     {
         $member = Member::factory()->create();
 
-        $this->artisan('security:two-fa-recovery', [
+        $this->artisan('dls:security:two-fa-recovery', [
             'action' => 'disable',
             '--member' => $member->id,
             '--reason' => 'test',
@@ -56,7 +56,7 @@ class TwoFaRecoveryCommandTest extends TestCase
 
     private function runFor(Member $member, string $action): string
     {
-        $this->assertSame(0, Artisan::call('security:two-fa-recovery', [
+        $this->assertSame(0, Artisan::call('dls:security:two-fa-recovery', [
             'action' => $action,
             '--member' => $member->id,
             '--reason' => 'test',
@@ -85,7 +85,7 @@ class TwoFaRecoveryCommandTest extends TestCase
     {
         $member = Member::factory()->create(['two_fa_mode' => AuthenticationMode::Disabled->value]);
 
-        $this->artisan('security:two-fa-recovery', [
+        $this->artisan('dls:security:two-fa-recovery', [
             'action' => 'reset-codes',
             '--member' => $member->id,
             '--reason' => 'test',
@@ -132,7 +132,7 @@ class TwoFaRecoveryCommandTest extends TestCase
         $this->assertMatchesRegularExpression("/{$label}\s*\|\s*{$left}\s*\|/u", $this->runFor($member, 'status'));
         $this->assertMatchesRegularExpression("/\|\s*{$left}\s*\|\s*$/mu", $this->runFor($member, 'list'));
 
-        Artisan::call('security:two-fa-recovery', ['action' => 'status']);
+        Artisan::call('dls:security:two-fa-recovery', ['action' => 'status']);
         $without = preg_quote(__('admin/command/two-fa-recovery.members_without_codes'), '/');
         $this->assertMatchesRegularExpression("/{$without}\s*\|\s*0\s*\|/u", Artisan::output());
     }

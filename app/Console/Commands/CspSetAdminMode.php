@@ -34,18 +34,24 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Models\SecuritySetting;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
 class CspSetAdminMode extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['dixlase:csp:set-admin'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'dixlase:csp:set-admin {mode? : CSP mode (development/standard/strict/same)}';
+    protected $signature = 'dls:csp:set-admin {mode? : CSP mode (development/standard/strict/same)}';
 
     /**
      * The console command description.
@@ -92,7 +98,7 @@ class CspSetAdminMode extends Command
 
                 // Log the operation
                 \Log::channel('stack')->warning('Executing admin panel CSP mode change command', [
-                    'command' => 'dixlase:csp:set-admin',
+                    'command' => 'dls:csp:set-admin',
                     'mode' => 'same (null)',
                     'user' => 'CLI',
                     'timestamp' => now(),
@@ -133,7 +139,7 @@ class CspSetAdminMode extends Command
 
             // Log the operation
             \Log::channel('stack')->warning('Executing admin panel CSP mode change command', [
-                'command' => 'dixlase:csp:set-admin',
+                'command' => 'dls:csp:set-admin',
                 'mode' => $mode,
                 'front_mode' => $frontModeName,
                 'user' => 'CLI',

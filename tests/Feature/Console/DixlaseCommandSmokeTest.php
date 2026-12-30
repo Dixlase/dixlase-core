@@ -86,7 +86,7 @@ class DixlaseCommandSmokeTest extends TestCase
 
     public function test_cleanup_command_list(): void
     {
-        $this->artisan('dls:cleanup', ['--list' => true, '--no-interaction' => true])
+        $this->artisan('dls:database:cleanup', ['--list' => true, '--no-interaction' => true])
             ->assertSuccessful();
     }
 
@@ -97,7 +97,7 @@ class DixlaseCommandSmokeTest extends TestCase
     public function test_captcha_bypass_help(): void
     {
         // CAPTCHA バイパスコマンドのヘルプ表示（実際のバイパスは実行しない）
-        $this->artisan('dls:admin:captcha-bypass', ['--help' => true])
+        $this->artisan('dls:security:captcha-bypass', ['--help' => true])
             ->assertSuccessful();
     }
 

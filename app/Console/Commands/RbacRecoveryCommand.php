@@ -34,6 +34,7 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Enums\MemberRole;
 use App\Models\Member;
 use Illuminate\Console\Command;
@@ -51,12 +52,17 @@ use Illuminate\Console\Command;
  */
 class RbacRecoveryCommand extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['security:rbac-recovery'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'security:rbac-recovery
+    protected $signature = 'dls:security:rbac-recovery
                             {action=status : Action to perform (grant-super-admin, status, list)}
                             {--member= : Member ID or email to promote to SUPER_ADMIN}
                             {--reason= : Reason for recovery (required)}

@@ -282,7 +282,7 @@ class AuditLogIntegrityVerificationTest extends TestCase
         $this->chainedLogs(1);
         $this->assertSame(AuditLogIntegrityService::HEALTH_EMPTY, $this->service->getHealthCached()['state'], 'Snapshot is served from cache.');
 
-        $this->artisan('audit:integrity stats')->assertExitCode(0);
+        $this->artisan('dls:audit:integrity stats')->assertExitCode(0);
 
         $this->assertSame(AuditLogIntegrityService::HEALTH_OK, $this->service->getHealthCached()['state']);
     }

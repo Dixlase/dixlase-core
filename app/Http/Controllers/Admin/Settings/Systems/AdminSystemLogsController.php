@@ -634,7 +634,7 @@ class AdminSystemLogsController extends AdminLoggedInController
 
         $this->viewParams['auditLog'] = $auditLog;
         $this->viewParams['relatedLogs'] = $relatedLogs;
-        // Integrity state shown in the Meta Information card (maintained by `audit:integrity`)
+        // Integrity state shown in the Meta Information card (maintained by `dls:audit:integrity`)
         $this->viewParams['integrityStatus'] = $auditLog->record_hash === null
             ? 'unchained'
             : ($auditLog->verification_status ?? 'unverified');

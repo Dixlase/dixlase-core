@@ -50,7 +50,7 @@ use Illuminate\Support\Carbon;
  * The one path that deletes audit log rows (#1048).
  *
  * Every caller — the audit log screen, the database cleanup screen and
- * `dls:cleanup` — goes through prune(), which:
+ * `dls:database:cleanup` — goes through prune(), which:
  *
  * 1. records the run in the audit log before anything is deleted, so the
  *    deletion is part of the chain it shortens, and refuses to go on when

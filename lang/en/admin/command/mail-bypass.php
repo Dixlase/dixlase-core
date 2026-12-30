@@ -34,7 +34,7 @@
 
 return [
     'invalid_scope' => 'Invalid scope: :scope (use two_fa)',
-    'password_reset_not_supported' => 'Resetting a password without an e-mail is not available from the web. Use "php artisan security:reset-password" on the server instead.',
+    'password_reset_not_supported' => 'Resetting a password without an e-mail is not available from the web. Use "php artisan dls:security:reset-password" on the server instead.',
     'reason_prompt' => 'Enter the reason for enabling bypass',
     'reason_required' => 'Reason is required.',
     'warning' => '⚠️ Warning: While the bypass is active, members without a usable recovery code can sign in with the password alone.',

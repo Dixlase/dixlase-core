@@ -27,7 +27,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * `audit:integrity verify` without options = all daily seals + the chain
+ * `dls:audit:integrity verify` without options = all daily seals + the chain
  * since the last verified record; `--all` re-verifies every row.
  */
 class AuditLogIntegrityVerifyCommandTest extends TestCase
@@ -42,7 +42,7 @@ class AuditLogIntegrityVerifyCommandTest extends TestCase
         $service->createDailySeal($day);
         $this->chainedLogs(2);
 
-        $this->artisan('audit:integrity verify')
+        $this->artisan('dls:audit:integrity verify')
             ->expectsOutput(__('admin/command/audit.integrity.verifying_seals'))
             ->expectsOutput(__('admin/command/audit.integrity.chain_valid'))
             ->assertExitCode(0);
@@ -58,7 +58,7 @@ class AuditLogIntegrityVerifyCommandTest extends TestCase
         $service->createDailySeal($day);
         AuditLog::where('id', $logs[1]->id)->delete();
 
-        $this->artisan('audit:integrity verify')
+        $this->artisan('dls:audit:integrity verify')
             ->expectsOutput(__('admin/command/audit.integrity.invalid_seals_detected'))
             ->assertExitCode(1);
     }
@@ -71,11 +71,11 @@ class AuditLogIntegrityVerifyCommandTest extends TestCase
         // In-place edit of an already verified row.
         AuditLog::where('id', $logs[0]->id)->update(['action' => 'tampered']);
 
-        $this->artisan('audit:integrity verify')
+        $this->artisan('dls:audit:integrity verify')
             ->expectsOutput(__('admin/command/audit.integrity.verifying_chain_from', ['id' => $logs[2]->id]))
             ->assertExitCode(0);
 
-        $this->artisan('audit:integrity verify --all')
+        $this->artisan('dls:audit:integrity verify --all')
             ->expectsOutput(__('admin/command/audit.integrity.chain_invalid'))
             ->assertExitCode(1);
 
@@ -86,7 +86,7 @@ class AuditLogIntegrityVerifyCommandTest extends TestCase
     {
         $logs = $this->chainedLogs(4);
 
-        $this->artisan("audit:integrity verify --from={$logs[1]->id} --to={$logs[2]->id}")
+        $this->artisan("dls:audit:integrity verify --from={$logs[1]->id} --to={$logs[2]->id}")
             ->assertExitCode(0);
 
         $this->assertSame(2, AuditLog::verified()->count());

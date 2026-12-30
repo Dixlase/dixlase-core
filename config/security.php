@@ -36,7 +36,7 @@ return [
 
     // Admin / front IP allow and deny lists are not configured here. They are
     // security settings stored in the database, edited on the admin security
-    // settings screen; `php artisan security:reset-ip` clears them from the
+    // settings screen; `php artisan dls:security:reset-ip` clears them from the
     // command line.
 
     // Whether to force SSL

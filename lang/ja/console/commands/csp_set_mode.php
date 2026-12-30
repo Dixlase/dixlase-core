@@ -37,7 +37,7 @@ return [
     'csp_mode_changed' => '✅ CSPモードを :mode に変更しました',
     'csp_mode_changed_log' => '📝 ログ: CSPモードが変更されました - ',
     'csp_set_command_description' => 'CSPモードを変更します',
-    'csp_set_command_signature' => 'dixlase:csp:set {mode : CSPモード (development/standard/strict)}',
+    'csp_set_command_signature' => 'dls:csp:set {mode : CSPモード (development/standard/strict)}',
     'csp_valid_modes' => '有効なモード: ',
     'invalid_mode' => '❌ 無効なモード: :mode',
 ];

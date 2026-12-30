@@ -228,7 +228,7 @@ When delivery fails, retries are performed with exponential backoff:
 
 ```bash
 # Process pending retries
-php artisan webhooks:retry
+php artisan dls:webhooks:retry
 ```
 
 ### 6.3 Scheduler Registration
@@ -237,7 +237,7 @@ php artisan webhooks:retry
 // app/Console/Kernel.php
 protected function schedule(Schedule $schedule): void
 {
-    $schedule->command('webhooks:retry')->everyMinute();
+    $schedule->command('dls:webhooks:retry')->everyMinute();
 }
 ```
 
@@ -371,13 +371,13 @@ Webhooks that fail delivery after reaching the maximum retry count are recorded 
 
 ```bash
 # Display statistics
-php artisan webhooks:dead-letters --stats
+php artisan dls:webhooks:dead-letters --stats
 
 # Send notifications for unnotified dead letters
-php artisan webhooks:dead-letters --notify
+php artisan dls:webhooks:dead-letters --notify
 
 # Clean up old dead letters (older than 90 days)
-php artisan webhooks:dead-letters --cleanup --days=90
+php artisan dls:webhooks:dead-letters --cleanup --days=90
 ```
 
 ### 11.3 Dead Letter Table Structure

@@ -38,7 +38,7 @@ return [
     'admin_csp_mode_set_to_same_success' => '✅ Admin panel CSP mode set to same as frontend',
     'admin_panel_mode_display' => '  - Admin panel: :mode',
     'command_csp_set_admin_description' => 'Set CSP mode for admin panel (use same to apply frontend mode)',
-    'command_csp_set_admin_signature' => 'dixlase:csp:set-admin {mode? : CSP mode (development/standard/strict/same)}',
+    'command_csp_set_admin_signature' => 'dls:csp:set-admin {mode? : CSP mode (development/standard/strict/same)}',
     'current_settings' => '📊 Current settings:',
     'frontend_mode_display' => '  - Frontend: :frontModeName',
     'invalid_mode' => '❌ Invalid mode: :mode',

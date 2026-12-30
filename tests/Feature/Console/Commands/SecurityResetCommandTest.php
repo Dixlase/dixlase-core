@@ -35,7 +35,7 @@ class SecurityResetCommandTest extends TestCase
      */
     public function test_minimal_runs_without_audit_dispatch_error(): void
     {
-        $this->artisan('security:reset', [
+        $this->artisan('dls:security:reset', [
             'action' => 'minimal',
             '--reason' => 'test',
             '--force' => true,

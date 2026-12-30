@@ -63,7 +63,7 @@ return [
         'col_attempts' => 'Attempts',
         'col_error' => 'Error',
         'col_created' => 'Created',
-        'retry_hint' => 'To retry: php artisan webhooks:dead-letters --retry=ID',
+        'retry_hint' => 'To retry: php artisan dls:webhooks:dead-letters --retry=ID',
         'not_found' => 'Dead letter ID :id not found.',
         'cannot_retry' => 'Cannot retry (webhook is inactive).',
         'retry_success' => '✅ Retried dead letter ID :id (delivery ID: :delivery_id)',

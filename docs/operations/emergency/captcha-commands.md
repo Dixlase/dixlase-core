@@ -4,8 +4,8 @@
 
 Dixlase provides two primary commands for managing the CAPTCHA system:
 
-1. **`dls:admin:captcha-failover`** - CAPTCHA configuration and failover management (normal operations)
-2. **`dls:admin:captcha-bypass`** - Emergency CAPTCHA bypass (disaster recovery only)
+1. **`dls:security:captcha-failover`** - CAPTCHA configuration and failover management (normal operations)
+2. **`dls:security:captcha-bypass`** - Emergency CAPTCHA bypass (disaster recovery only)
 
 These commands are essential tools that allow administrators to access the system during CAPTCHA provider outages or emergencies.
 
@@ -13,7 +13,7 @@ These commands are essential tools that allow administrators to access the syste
 
 ## 1. CAPTCHA Failover Management Command
 
-### Command: `dls:admin:captcha-failover`
+### Command: `dls:security:captcha-failover`
 
 Manages CAPTCHA provider status checks, switching, and failover configuration.
 
@@ -31,7 +31,7 @@ Manages CAPTCHA provider status checks, switching, and failover configuration.
 Check the current status of CAPTCHA providers.
 
 ```bash
-php artisan dls:admin:captcha-failover status
+php artisan dls:security:captcha-failover status
 ```
 
 **Example output:**
@@ -77,7 +77,7 @@ php artisan dls:admin:captcha-failover status
 Displays the list of CAPTCHA providers supported by the system.
 
 ```bash
-php artisan dls:admin:captcha-failover providers
+php artisan dls:security:captcha-failover providers
 ```
 
 **Example output:**
@@ -98,7 +98,7 @@ Switch the CAPTCHA provider to a different one.
 #### Temporary switch (recommended)
 
 ```bash
-php artisan dls:admin:captcha-failover switch --provider=turnstile
+php artisan dls:security:captcha-failover switch --provider=turnstile
 ```
 
 A temporary switch remains in effect until the next default reset.
@@ -106,7 +106,7 @@ A temporary switch remains in effect until the next default reset.
 #### Permanent switch
 
 ```bash
-php artisan dls:admin:captcha-failover switch --provider=turnstile --permanent
+php artisan dls:security:captcha-failover switch --provider=turnstile --permanent
 ```
 
 A permanent switch displays a confirmation prompt:
@@ -124,7 +124,7 @@ Switched to Cloudflare Turnstile (permanent).
 
 **Error example:**
 ```bash
-php artisan dls:admin:captcha-failover switch --provider=google
+php artisan dls:security:captcha-failover switch --provider=google
 ```
 ```
 Switch failed. Please verify the provider is configured, enabled, and verified.
@@ -137,7 +137,7 @@ Switch failed. Please verify the provider is configured, enabled, and verified.
 Cancel a temporary switch and revert to the default provider.
 
 ```bash
-php artisan dls:admin:captcha-failover reset
+php artisan dls:security:captcha-failover reset
 ```
 
 **Output:**
@@ -154,7 +154,7 @@ Configure the automatic failover feature that switches to another provider when 
 #### Enable auto-failover
 
 ```bash
-php artisan dls:admin:captcha-failover --auto-failover=on
+php artisan dls:security:captcha-failover --auto-failover=on
 ```
 
 **Output:**
@@ -165,7 +165,7 @@ Auto failover set to Enabled.
 #### Disable auto-failover
 
 ```bash
-php artisan dls:admin:captcha-failover --auto-failover=off
+php artisan dls:security:captcha-failover --auto-failover=off
 ```
 
 **Output:**
@@ -188,7 +188,7 @@ Auto failover set to Disabled.
 
 ## 2. Emergency CAPTCHA Bypass Command (Break Glass)
 
-### Command: `dls:admin:captcha-bypass`
+### Command: `dls:security:captcha-bypass`
 
 **Warning: This command is for emergencies only**
 
@@ -215,7 +215,7 @@ Use this only when all CAPTCHA providers are down and administrators cannot log 
 Check the current bypass state and history.
 
 ```bash
-php artisan dls:admin:captcha-bypass status
+php artisan dls:security:captcha-bypass status
 ```
 
 **Example output (inactive):**
@@ -257,13 +257,13 @@ Temporarily bypass CAPTCHA verification.
 #### Basic usage (default: 10 minutes, admin_login only)
 
 ```bash
-php artisan dls:admin:captcha-bypass enable --reason="All providers down"
+php artisan dls:security:captcha-bypass enable --reason="All providers down"
 ```
 
 #### Usage with options
 
 ```bash
-php artisan dls:admin:captcha-bypass enable \
+php artisan dls:security:captcha-bypass enable \
   --minutes=30 \
   --scope=all \
   --reason="Both Google and Cloudflare are down, emergency maintenance required"
@@ -295,7 +295,7 @@ Bypass activation is automatically recorded in the audit log:
 Manually disable an active bypass.
 
 ```bash
-php artisan dls:admin:captcha-bypass disable
+php artisan dls:security:captcha-bypass disable
 ```
 
 **Output (when bypass is active):**
@@ -339,20 +339,20 @@ Bypass deactivation is also recorded in the audit log:
 
 ```bash
 # 1. Check current status
-php artisan dls:admin:captcha-failover status
+php artisan dls:security:captcha-failover status
 
 # 2. Temporarily switch to Cloudflare Turnstile
-php artisan dls:admin:captcha-failover switch --provider=turnstile
+php artisan dls:security:captcha-failover switch --provider=turnstile
 
 # 3. Reset to default once the issue is resolved
-php artisan dls:admin:captcha-failover reset
+php artisan dls:security:captcha-failover reset
 ```
 
 #### Scenario 2: Provider change during scheduled maintenance
 
 ```bash
 # Permanently switch to Cloudflare Turnstile
-php artisan dls:admin:captcha-failover switch --provider=turnstile --permanent
+php artisan dls:security:captcha-failover switch --provider=turnstile --permanent
 ```
 
 ---
@@ -363,10 +363,10 @@ php artisan dls:admin:captcha-failover switch --provider=turnstile --permanent
 
 ```bash
 # 1. Check status (just in case)
-php artisan dls:admin:captcha-failover status
+php artisan dls:security:captcha-failover status
 
 # 2. Enable emergency bypass (with minimum duration)
-php artisan dls:admin:captcha-bypass enable \
+php artisan dls:security:captcha-bypass enable \
   --minutes=15 \
   --scope=admin_login \
   --reason="Both Google and Cloudflare are down, emergency response required"
@@ -374,10 +374,10 @@ php artisan dls:admin:captcha-bypass enable \
 # 3. Log into the admin panel and address the issue
 
 # 4. Disable bypass once the issue is resolved
-php artisan dls:admin:captcha-bypass disable
+php artisan dls:security:captcha-bypass disable
 
 # 5. Review history
-php artisan dls:admin:captcha-bypass status
+php artisan dls:security:captcha-bypass status
 ```
 
 ---
@@ -389,12 +389,12 @@ php artisan dls:admin:captcha-bypass status
 1. **Regular status checks**
    ```bash
    # Run weekly
-   php artisan dls:admin:captcha-failover status
+   php artisan dls:security:captcha-failover status
    ```
 
 2. **Enable auto-failover**
    ```bash
-   php artisan dls:admin:captcha-failover --auto-failover=on
+   php artisan dls:security:captcha-failover --auto-failover=on
    ```
 
 3. **Configure multiple providers**
@@ -449,7 +449,7 @@ Reason for enabling bypass is required.
 **Solution:**
 ```bash
 # Always specify the --reason option
-php artisan dls:admin:captcha-bypass enable --reason="Emergency response"
+php artisan dls:security:captcha-bypass enable --reason="Emergency response"
 ```
 
 ### 4.3 Command Not Found
@@ -462,10 +462,10 @@ Command "dls:admin:captcha" not found.
 **Solution:**
 ```bash
 # Use the correct command name
-php artisan dls:admin:captcha-failover status
+php artisan dls:security:captcha-failover status
 
 # or
-php artisan dls:admin:captcha-bypass status
+php artisan dls:security:captcha-bypass status
 ```
 
 ---
@@ -520,7 +520,7 @@ php artisan tinker
 ### Q3: What if I cannot log in during a bypass?
 
 **A:**
-1. Verify that the bypass is actually active: `php artisan dls:admin:captcha-bypass status`
+1. Verify that the bypass is actually active: `php artisan dls:security:captcha-bypass status`
 2. Check that the scope is correct (`admin_login` vs `all`)
 3. Clear the cache: `php artisan cache:clear`
 
@@ -533,8 +533,8 @@ php artisan tinker
 **A:**
 ```bash
 # Run inside the Docker container
-docker exec dixlase-laravel.test-1 php artisan dls:admin:captcha-failover status
-docker exec dixlase-laravel.test-1 php artisan dls:admin:captcha-bypass status
+docker exec dixlase-laravel.test-1 php artisan dls:security:captcha-failover status
+docker exec dixlase-laravel.test-1 php artisan dls:security:captcha-bypass status
 ```
 
 ---
@@ -553,7 +553,7 @@ If you encounter issues, please contact support with the following information:
 
 1. The command you executed
 2. The error message
-3. Output of `php artisan dls:admin:captcha-failover status`
+3. Output of `php artisan dls:security:captcha-failover status`
 4. Relevant logs from `storage/logs/dixlase.log`
 5. The corresponding audit log entries
 

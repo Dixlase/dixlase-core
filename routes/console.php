@@ -84,7 +84,7 @@ Schedule::command('dls:integrity:scan --scheduled')
 // Rows are linked into the hash chain when they are written. This links the
 // ones that could not be: rows written before the chain lock table existed,
 // a backlog longer than one write catches up on, or a failed link.
-Schedule::command('audit:integrity build')
+Schedule::command('dls:audit:integrity build')
     ->hourly()
     ->withoutOverlapping()
     ->runInBackground()
@@ -96,7 +96,7 @@ Schedule::command('audit:integrity build')
 // so the two integrity jobs do not overlap. Days already sealed are skipped, and
 // any unchained entries for the target day are chained first, so a missed run is
 // recovered on the next one.
-Schedule::command('audit:integrity seal')
+Schedule::command('dls:audit:integrity seal')
     ->dailyAt('03:30')
     ->withoutOverlapping()
     ->runInBackground()
@@ -108,7 +108,7 @@ Schedule::command('audit:integrity seal')
 // onward, after the 3:30 seal has signed the previous day. A failure raises an
 // admin banner (and the admin notification mail, when configured); the next
 // passing run clears it. See App\Services\Security\ScheduledSecurityCheckMonitor.
-Schedule::command('audit:integrity verify')
+Schedule::command('dls:audit:integrity verify')
     ->dailyAt('03:45')
     ->withoutOverlapping()
     ->runInBackground()
@@ -182,7 +182,7 @@ Schedule::command('dls:backup:create --scheduled')
     ->appendOutputTo(storage_path('logs/backup.log'));
 
 // Maintenance mode auto-release check (runs every minute)
-Schedule::command('maintenance:check-auto-release')
+Schedule::command('dls:maintenance:check-auto-release')
     ->everyMinute()
     ->withoutOverlapping()
     ->runInBackground();

@@ -34,18 +34,24 @@
 
 namespace App\Console\Commands;
 
+use App\Console\Traits\AnnouncesRenamedName;
 use App\Models\SecuritySetting;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
 class CspEnable extends Command
 {
+    use AnnouncesRenamedName;
+
+    /** The name before #1404, kept until GA */
+    protected $aliases = ['dixlase:csp:enable'];
+
     /**
      * The name and signature of the console command.
      *
      * @var string
      */
-    protected $signature = 'dixlase:csp:enable {--mode=development : CSP mode (development/standard/strict)}';
+    protected $signature = 'dls:csp:enable {--mode=development : CSP mode (development/standard/strict)}';
 
     /**
      * The console command description.
@@ -90,7 +96,7 @@ class CspEnable extends Command
 
             // Log to record
             \Log::channel('stack')->warning('Executing CSP enable command', [
-                'command' => 'dixlase:csp:enable',
+                'command' => 'dls:csp:enable',
                 'mode' => $mode,
                 'user' => 'CLI',
                 'timestamp' => now(),

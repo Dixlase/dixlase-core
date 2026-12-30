@@ -63,7 +63,7 @@ return [
         'col_attempts' => '試行回数',
         'col_error' => 'エラー',
         'col_created' => '作成日時',
-        'retry_hint' => 'リトライするには: php artisan webhooks:dead-letters --retry=ID',
+        'retry_hint' => 'リトライするには: php artisan dls:webhooks:dead-letters --retry=ID',
         'not_found' => 'デッドレター ID :id が見つかりません。',
         'cannot_retry' => 'リトライできません（Webhookが無効化されています）。',
         'retry_success' => '✅ デッドレター ID :id をリトライしました（配信ID: :delivery_id）',

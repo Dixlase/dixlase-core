@@ -34,7 +34,7 @@
 
 return [
     'invalid_scope' => '無効なスコープ: :scope（two_fa を指定してください）',
-    'password_reset_not_supported' => 'メールなしでのパスワード再設定は、Web からはできません。代わりに、サーバーで「php artisan security:reset-password」を実行してください。',
+    'password_reset_not_supported' => 'メールなしでのパスワード再設定は、Web からはできません。代わりに、サーバーで「php artisan dls:security:reset-password」を実行してください。',
     'reason_prompt' => 'バイパスを有効にする理由を入力してください',
     'reason_required' => '理由の入力は必須です。',
     'warning' => '⚠️ 警告: バイパスが有効な間、使えるリカバリーコードがないメンバーは、パスワードだけでログインできます。',

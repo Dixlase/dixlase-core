@@ -124,7 +124,7 @@ class AuditLog extends Model
 
     /**
      * Unchained rows linked by one write before its own row. When more are
-     * waiting, the new row is left unchained too and `audit:integrity build`
+     * waiting, the new row is left unchained too and `dls:audit:integrity build`
      * links them all in order.
      */
     public const CHAIN_CATCH_UP_LIMIT = 100;
@@ -1338,7 +1338,7 @@ class AuditLog extends Model
      * The chain is verified in id order, so the insert itself happens under
      * the chain lock: a writer that is still waiting for the lock has not
      * taken an id yet. Older unchained rows are linked first. When linking
-     * fails the row is still written, unchained, and `audit:integrity build`
+     * fails the row is still written, unchained, and `dls:audit:integrity build`
      * links it later; an audit row is never dropped to keep the chain tidy.
      *
      * @param  array<string, mixed>  $attributes
@@ -1368,7 +1368,7 @@ class AuditLog extends Model
                 return $log;
             });
         } catch (\Throwable $e) {
-            Log::warning('Audit log row could not be linked into the hash chain on write; audit:integrity build will link it', [
+            Log::warning('Audit log row could not be linked into the hash chain on write; dls:audit:integrity build will link it', [
                 'action' => $attributes['action'] ?? null,
                 'error' => $e->getMessage(),
             ]);
