@@ -34,7 +34,9 @@
 
 namespace App\Http\Requests\Admin\Settings\Base;
 
+use App\Support\MailMailers;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class AdminBaseMailUpdateRequest extends FormRequest
 {
@@ -54,7 +56,7 @@ class AdminBaseMailUpdateRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'mail_mailer' => 'required|string|in:smtp,sendmail,log',
+            'mail_mailer' => ['required', 'string', Rule::in(MailMailers::KEYS)],
             'mail_host' => 'nullable|string|max:255',
             'mail_port' => 'nullable|integer|min:1|max:65535',
             'mail_username' => 'nullable|string|max:255',

@@ -37,6 +37,7 @@ namespace App\Http\Controllers\Install;
 use App\Http\Requests\Install\InstallMailRequest;
 use App\Http\Requests\MailServerRequest;
 use App\Services\Install\InstallEnvironment;
+use App\Support\MailMailers;
 use App\Traits\MailTestTrait;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Crypt;
@@ -94,7 +95,7 @@ class InstallMailController extends BaseInstallController
                     ? ['mail_host' => 'mailpit', 'mail_port' => '1025']
                     // No mail server comes with the install: leave the host for the user, start at the SMTP submission port.
                     : ['mail_host' => '', 'mail_port' => '587'],
-                'mailers' => __('mail-server/config.mailers'),
+                'mailers' => MailMailers::options(),
                 'encryptions' => __('mail-server/config.encryptions'),
             ]
         ));
