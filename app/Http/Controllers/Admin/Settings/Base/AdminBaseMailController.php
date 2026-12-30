@@ -42,6 +42,7 @@ use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Http\Requests\Admin\Settings\Base\AdminBaseMailUpdateRequest;
 use App\Http\Requests\MailServerRequest;
 use App\Services\Mail\MailTestStatusMonitor;
+use App\Services\Mail\TestedMailSettings;
 use App\Traits\MailTestTrait;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -184,7 +185,8 @@ class AdminBaseMailController extends AdminLoggedInController
                 ]);
                 EnvHelper::update($envData);
 
-                if ($mailSettingsChanged) {
+                // New settings that passed the tests before being saved keep the results.
+                if ($mailSettingsChanged && ! app(TestedMailSettings::class)->allPassedWith($envData)) {
                     $repo->set('mail_connection_tested', 0);
                     $repo->set('mail_connection_test_date', null);
                     $repo->set('mail_send_tested', 0);
