@@ -59,13 +59,32 @@ class PluginDownload extends Command
 
     protected $description = 'Download a plugin from an extension source';
 
+    /**
+     * The kind of extension this command downloads. dls:theme:download
+     * (#1428) extends this command with 'theme'; the manifest, the target
+     * directory and the messages all follow it.
+     *
+     * @var 'plugin'|'theme'
+     */
+    protected string $kind = 'plugin';
+
+    /**
+     * Whether --extract replaces a directory that is already there. A
+     * plugin is replaced, as it always was; a theme is not, because an
+     * installed theme changes through dls:theme:update.
+     */
+    protected function replacesExistingDirectory(): bool
+    {
+        return true;
+    }
+
     public function handle(ExtensionSourceManager $manager, ExtensionSourceSidecar $sidecar): int
     {
         $slug = $this->argument('slug');
         $version = $this->option('to');
         $sourceId = $this->option('source') ? (int) $this->option('source') : null;
 
-        $this->info("Downloading plugin '{$slug}'...");
+        $this->info("Downloading {$this->kind} '{$slug}'...");
 
         try {
             // Keep the source that served the ZIP: after --extract it is
@@ -73,7 +92,7 @@ class PluginDownload extends Command
             // the plugin to it (dls:plugin:update refuses to run for an
             // unlinked plugin). Same mechanism as the admin "add from
             // source" page.
-            $download = $manager->downloadWithSource($slug, 'plugin', $version, $sourceId);
+            $download = $manager->downloadWithSource($slug, $this->kind, $version, $sourceId);
             $zipPath = $download['path'];
             $this->info("Downloaded to: {$zipPath}");
 
@@ -89,9 +108,9 @@ class PluginDownload extends Command
 
                 $sidecar->write(
                     $pluginDir,
-                    $manager->resolveSourceLinkage($download['source'], $slug, 'plugin'),
+                    $manager->resolveSourceLinkage($download['source'], $slug, $this->kind),
                 );
-                $this->info("Recorded source '{$download['source']->name}' for dls:plugin:install.");
+                $this->info("Recorded source '{$download['source']->name}' for dls:{$this->kind}:install.");
 
                 return self::SUCCESS;
             }
@@ -123,7 +142,7 @@ class PluginDownload extends Command
         // plugins/<Name>/<Name>/ and leave the plugin unloadable. Locate
         // the payload root (the directory holding plugin.json) and install
         // that. Mirrors InstallThemeDownloader's extract handling.
-        $stagingDir = storage_path('app/private/plugin-download/'.uniqid('extract_', true));
+        $stagingDir = storage_path("app/private/{$this->kind}-download/".uniqid('extract_', true));
         File::ensureDirectoryExists($stagingDir);
         $zip->extractTo($stagingDir);
         $zip->close();
@@ -142,16 +161,22 @@ class PluginDownload extends Command
                 : null;
             $payloadRoot = $archiveRoot !== null ? $stagingDir.'/'.$archiveRoot : $stagingDir;
 
-            if (! is_file($payloadRoot.'/plugin.json')) {
-                $this->error('Downloaded archive does not contain a plugin.json.');
+            $manifestName = $this->kind.'.json';
+            if (! is_file($payloadRoot.'/'.$manifestName)) {
+                $this->error("Downloaded archive does not contain a {$manifestName}.");
 
                 return null;
             }
 
-            $directory = $this->resolveDirectoryName($payloadRoot.'/plugin.json', $archiveRoot, $slug);
+            $directory = $this->resolveDirectoryName($payloadRoot.'/'.$manifestName, $archiveRoot, $slug);
 
-            $pluginDir = base_path("plugins/{$directory}");
+            $pluginDir = base_path("{$this->kind}s/{$directory}");
             if (File::isDirectory($pluginDir)) {
+                if (! $this->replacesExistingDirectory()) {
+                    $this->error("{$this->kind}s/{$directory} already exists. Update an installed {$this->kind} with dls:{$this->kind}:update.");
+
+                    return null;
+                }
                 File::deleteDirectory($pluginDir);
             }
             File::ensureDirectoryExists(dirname($pluginDir));
@@ -161,7 +186,7 @@ class PluginDownload extends Command
             // plugins/ live on different filesystems (e.g. a bind-mounted
             // plugins/ in Docker). The staging dir is removed in finally.
             if (! File::copyDirectory($payloadRoot, $pluginDir)) {
-                $this->error("Failed to install the plugin into plugins/{$directory}.");
+                $this->error("Failed to install the {$this->kind} into {$this->kind}s/{$directory}.");
 
                 return null;
             }
@@ -205,17 +230,17 @@ class PluginDownload extends Command
     {
         $manifest = json_decode((string) file_get_contents($manifestPath), true);
         if (! is_array($manifest)) {
-            $this->warn('Could not read plugin.json; falling back to the archive or slug for the directory name.');
+            $this->warn("Could not read {$this->kind}.json; falling back to the archive or slug for the directory name.");
             $manifest = null;
         }
 
-        $fromManifest = ExtensionDirectoryName::fromManifest($manifest, ExtensionDirectoryName::KIND_PLUGIN);
+        $fromManifest = ExtensionDirectoryName::fromManifest($manifest, $this->kind);
         if ($fromManifest !== null) {
             return $fromManifest;
         }
 
         if ($archiveRoot !== null) {
-            $fromArchive = ExtensionDirectoryName::sanitise($archiveRoot, ExtensionDirectoryName::KIND_PLUGIN);
+            $fromArchive = ExtensionDirectoryName::sanitise($archiveRoot, $this->kind);
             if ($fromArchive !== null) {
                 return $fromArchive;
             }
