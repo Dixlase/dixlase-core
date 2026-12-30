@@ -157,7 +157,8 @@ class AdminTwoFaCaptchaTest extends TestCase
 
     public function test_a_valid_code_with_an_accepted_captcha_token_authenticates(): void
     {
-        Http::fake([self::SITEVERIFY => Http::response(['success' => true])]);
+        // Turnstile echoes the widget's data-action, which is the form key
+        Http::fake([self::SITEVERIFY => Http::response(['success' => true, 'action' => 'admin_two_fa'])]);
         $this->loginAndSetupTwoFa();
 
         $response = $this->post(route('admin.two-fa.email.verify'), [

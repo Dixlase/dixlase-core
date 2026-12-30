@@ -162,6 +162,11 @@ return [
         // CAPTCHA timeout (seconds)
         'captcha_timeout' => env('CAPTCHA_TIMEOUT', 10),
 
+        // Refuse a CAPTCHA token solved on a page whose host name is not this
+        // site's (the request host or the host of APP_URL). Off by default so
+        // setups that verify tokens solved on another domain keep working.
+        'captcha_verify_hostname' => (bool) env('CAPTCHA_VERIFY_HOSTNAME', false),
+
         // When GeoIP fails (for future use)
         'geoip_on_failure' => env('GEOIP_ON_FAILURE', 'fail_open'),
 

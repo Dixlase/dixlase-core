@@ -61,8 +61,15 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Log;
 
-class TurnstileCaptchaDriver implements CaptchaDriver
+class TurnstileCaptchaDriver implements CaptchaDriver, ExpectsAction
 {
+    use \App\Captcha\Concerns\ChecksCaptchaHostname;
+
+    /**
+     * Longest action name Turnstile accepts.
+     */
+    private const MAX_ACTION_LENGTH = 32;
+
     /**
      * Whitelist of `data-theme` values Cloudflare Turnstile accepts.
      * Anything outside this set falls back to the safe default `auto`.
@@ -74,6 +81,13 @@ class TurnstileCaptchaDriver implements CaptchaDriver
     private string $secretKey;
 
     private string $theme;
+
+    /**
+     * The action the token must have been issued for, set through
+     * withExpectedAction(). Null when the caller does not name one, and the
+     * action check is then skipped.
+     */
+    private ?string $expectedAction = null;
 
     public function __construct(array $config = [])
     {
@@ -197,6 +211,30 @@ class TurnstileCaptchaDriver implements CaptchaDriver
         return in_array($value, self::ALLOWED_THEMES, true) ? $value : 'auto';
     }
 
+    public function withExpectedAction(string $action): static
+    {
+        // Bound as a singleton: never mutate the shared instance.
+        $copy = clone $this;
+        $copy->expectedAction = self::sanitizeAction($action);
+
+        return $copy;
+    }
+
+    /**
+     * Return an action name Turnstile accepts: letters, digits, `_` and `-`,
+     * at most 32 characters. The widget and the verification derive it the
+     * same way, so a form key such as `dixlase-inquiry.inquiry_contact`
+     * matches on both sides.
+     */
+    public static function sanitizeAction(string $action): string
+    {
+        $sanitized = preg_replace('/[^A-Za-z0-9_-]/', '_', $action) ?? '';
+        $sanitized = preg_replace('/_+/', '_', $sanitized) ?? '';
+        $sanitized = substr(trim($sanitized, '_'), 0, self::MAX_ACTION_LENGTH);
+
+        return $sanitized !== '' ? $sanitized : 'submit';
+    }
+
     public function verify(Request $request): CaptchaResult
     {
         try {
@@ -240,6 +278,41 @@ class TurnstileCaptchaDriver implements CaptchaDriver
             if ($data['success']) {
                 // Record success
                 CaptchaFailoverService::recordSuccess('turnstile');
+
+                $action = $data['action'] ?? null;
+
+                // A token issued for another form, replayed here
+                if ($this->expectedAction !== null && $action !== $this->expectedAction) {
+                    Log::warning('Turnstile action mismatch', [
+                        'expected' => $this->expectedAction,
+                        'actual' => $action,
+                        'ip' => $remoteIp,
+                    ]);
+
+                    return new CaptchaResult(
+                        false,
+                        null,
+                        is_string($action) ? $action : null,
+                        [$this->getErrorMessage([])],
+                        ['invalid_reason' => 'action_mismatch', 'expected_action' => $this->expectedAction]
+                    );
+                }
+
+                // A token solved on another site
+                if ($this->hostnameMismatch($request, $data['hostname'] ?? null)) {
+                    Log::warning('Turnstile hostname mismatch', [
+                        'hostname' => $data['hostname'] ?? null,
+                        'ip' => $remoteIp,
+                    ]);
+
+                    return new CaptchaResult(
+                        false,
+                        null,
+                        null,
+                        [$this->getErrorMessage([])],
+                        ['invalid_reason' => 'hostname_mismatch']
+                    );
+                }
 
                 return new CaptchaResult(true);
             }
@@ -303,6 +376,13 @@ class TurnstileCaptchaDriver implements CaptchaDriver
             'data-theme' => $this->theme,
             'data-size' => 'normal',
         ];
+
+        // The action goes to Turnstile as `data-action`, so the token carries
+        // it and verify() can compare it (see withExpectedAction)
+        if (isset($attributes['action'])) {
+            $defaultAttributes['data-action'] = self::sanitizeAction((string) $attributes['action']);
+            unset($attributes['action']);
+        }
 
         $attributes = array_merge($defaultAttributes, $attributes);
 
