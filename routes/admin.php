@@ -194,46 +194,62 @@ Route::prefix($adminUrl)->name('admin.')
                     ->name('front.revisions.protect');
             });
 
-            // Media management (with permission check)
+            // Media management. The group lets in anyone who can use one of
+            // the media screens; each route then checks the screen it belongs
+            // to, so a per-screen role restriction holds for its actions too.
             Route::middleware('check.menu.access:media')->group(function () {
-                Route::get('/media', [AdminMediaController::class, 'index'])->name('media.index');
+                Route::get('/media', [AdminMediaController::class, 'index'])
+                    ->middleware('check.menu.access:media.index')
+                    ->name('media.index');
                 // Media API (for modal)
-                Route::get('/media/api', [AdminMediaController::class, 'api'])->name('media.api');
+                Route::get('/media/api', [AdminMediaController::class, 'api'])
+                    ->middleware('check.menu.access:media.index')
+                    ->name('media.api');
                 // Media upload
-                Route::get('/media/upload', [AdminMediaController::class, 'upload'])->name('media.upload');
+                Route::get('/media/upload', [AdminMediaController::class, 'upload'])
+                    ->middleware('check.menu.access:media.upload')
+                    ->name('media.upload');
                 Route::post('/media/upload/', [AdminMediaController::class, 'store'])
-                    ->middleware('check.menu.edit:media')
+                    ->middleware('check.menu.edit:media.upload')
                     ->name('media.store');
                 // Media deletion
                 Route::delete('/media/delete/{media}', [AdminMediaController::class, 'delete'])
-                    ->middleware('check.menu.edit:media')
+                    ->middleware('check.menu.edit:media.index')
                     ->name('media.delete');
                 // Bulk deletion (iPhone Photos-style multi-select)
                 Route::post('/media/bulk-delete', [AdminMediaController::class, 'bulkDelete'])
-                    ->middleware('check.menu.edit:media')
+                    ->middleware('check.menu.edit:media.index')
                     ->name('media.bulk-delete');
                 // Media tags (#766)
-                Route::get('/media/tags', [AdminMediaTagController::class, 'index'])->name('media.tags');
-                Route::get('/media/tags/list', [AdminMediaTagController::class, 'list'])->name('media.tags.list');
+                Route::get('/media/tags', [AdminMediaTagController::class, 'index'])
+                    ->middleware('check.menu.access:media.index')
+                    ->name('media.tags');
+                Route::get('/media/tags/list', [AdminMediaTagController::class, 'list'])
+                    ->middleware('check.menu.access:media.index')
+                    ->name('media.tags.list');
                 Route::post('/media/tags', [AdminMediaTagController::class, 'store'])
-                    ->middleware('check.menu.edit:media')
+                    ->middleware('check.menu.edit:media.index')
                     ->name('media.tags.store');
                 Route::post('/media/tags/bulk', [AdminMediaTagController::class, 'bulk'])
-                    ->middleware('check.menu.edit:media')
+                    ->middleware('check.menu.edit:media.index')
                     ->name('media.tags.bulk');
                 Route::put('/media/tags/{mediaTag}', [AdminMediaTagController::class, 'rename'])
-                    ->middleware('check.menu.edit:media')
+                    ->middleware('check.menu.edit:media.index')
                     ->name('media.tags.rename');
                 Route::delete('/media/tags/{mediaTag}', [AdminMediaTagController::class, 'destroy'])
-                    ->middleware('check.menu.edit:media')
+                    ->middleware('check.menu.edit:media.index')
                     ->name('media.tags.destroy');
                 // Media download
-                Route::get('/media/download/{media}', [AdminMediaController::class, 'download'])->name('media.download');
+                Route::get('/media/download/{media}', [AdminMediaController::class, 'download'])
+                    ->middleware('check.menu.access:media.index')
+                    ->name('media.download');
                 // Media preview
-                Route::get('/media/preview/{media}', [AdminMediaController::class, 'preview'])->name('media.preview');
+                Route::get('/media/preview/{media}', [AdminMediaController::class, 'preview'])
+                    ->middleware('check.menu.access:media.index')
+                    ->name('media.preview');
                 // Update media information
                 Route::put('/media/{media}', [AdminMediaController::class, 'updateMedia'])
-                    ->middleware('check.menu.edit:media')
+                    ->middleware('check.menu.edit:media.index')
                     ->name('media.update');
                 // Media settings (simple mode: Partial — security items are auto-configured)
                 Route::get('/media/settings', [AdminMediaController::class, 'settings'])
