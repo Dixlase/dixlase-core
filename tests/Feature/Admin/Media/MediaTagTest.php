@@ -93,7 +93,10 @@ class MediaTagTest extends TestCase
             ->get(route('admin.media.index'))
             ->assertOk();
 
-        foreach (['image', 'video', 'audio', 'document'] as $type) {
+        // No audio type can be allowed, so there is no audio filter (#1507)
+        $response->assertDontSee('<option value="audio"', false);
+
+        foreach (['image', 'video', 'document'] as $type) {
             $label = __('admin/media/index.types.'.$type);
             $this->assertNotSame('admin/media/index.types.'.$type, $label);
             $response->assertSee('<option value="'.$type.'"', false);

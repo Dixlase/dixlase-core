@@ -42,6 +42,7 @@ use App\Actions\Media\UploadMediaAction;
 use App\Actors\MemberActor;
 use App\Contracts\Repositories\MediaRepositoryInterface;
 use App\Contracts\Repositories\MediaSettingRepositoryInterface;
+use App\Enums\Permission;
 use App\Helpers\AdminHelper;
 use App\Helpers\AdminModeHelper;
 use App\Http\Controllers\Admin\AdminLoggedInController;
@@ -51,6 +52,8 @@ use App\Http\Requests\Admin\Media\AdminMediaUpdateRequest;
 use App\Models\Media;
 use App\Models\MediaTag;
 use App\Services\Media\MediaSecurityService;
+use App\Services\PermissionService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -170,6 +173,7 @@ class AdminMediaController extends AdminLoggedInController
         $this->viewParams['tags'] = MediaTag::withMediaCount()->get();
         $this->viewParams['currentTagId'] = $tagId > 0 ? $tagId : null;
         $this->viewParams['untagged'] = $untagged;
+        $this->viewParams['mediaDeletable'] = $this->memberCanDelete();
 
         return view('admin.media.index', $this->viewParams);
     }
@@ -236,12 +240,15 @@ class AdminMediaController extends AdminLoggedInController
             ]);
 
             if ($result->success) {
+                $warnings = $result->metadata['warnings'] ?? [];
                 $results[] = [
                     'success' => true,
                     'name' => $file->getClientOriginalName(),
                     'id' => $result->model->id,
+                    // Per file, so the upload screen can show each file's warnings next to it
+                    'warnings' => $warnings,
                 ];
-                $allWarnings = array_merge($allWarnings, $result->metadata['warnings'] ?? []);
+                $allWarnings = array_merge($allWarnings, $warnings);
             } else {
                 $results[] = [
                     'success' => false,
@@ -277,7 +284,13 @@ class AdminMediaController extends AdminLoggedInController
     public function delete(Media $media)
     {
         $actor = new MemberActor(AdminHelper::getMember());
-        (new DeleteMediaAction($media))->execute($actor, []);
+
+        try {
+            (new DeleteMediaAction($media))->execute($actor, []);
+        } catch (AuthorizationException) {
+            return redirect()->route('admin.media.index')
+                ->with('error', __('admin/media/index.error.delete_not_allowed'));
+        }
 
         return redirect()->route('admin.media.index')->with('success', __('admin/media/index.success.deleted'));
     }
@@ -292,6 +305,11 @@ class AdminMediaController extends AdminLoggedInController
             'ids' => ['required', 'array', 'min:1'],
             'ids.*' => ['integer'],
         ]);
+
+        if (! $this->memberCanDelete()) {
+            return redirect()->route('admin.media.index')
+                ->with('error', __('admin/media/index.error.delete_not_allowed'));
+        }
 
         $actor = new MemberActor(AdminHelper::getMember());
         $items = Media::whereIn('id', $validated['ids'])->get();
@@ -368,6 +386,7 @@ class AdminMediaController extends AdminLoggedInController
 
         $this->viewParams['media'] = $media;
         $this->viewParams['filePath'] = $filePath;
+        $this->viewParams['mediaDeletable'] = $this->memberCanDelete();
 
         // Auto-gen only reaches "Admin Panel > Media Master" because the
         // "preview" route segment has no translation to resolve into a label.
@@ -422,7 +441,6 @@ class AdminMediaController extends AdminLoggedInController
             'zip' => ['icon' => 'fas fa-file-archive text-orange-500', 'title' => __('admin/media/settings.zip_warning')],
             'pdf' => ['icon' => 'fas fa-file-pdf text-red-400', 'title' => __('admin/media/settings.pdf_warning')],
             'docx' => ['icon' => 'fas fa-file-word text-blue-400', 'title' => __('admin/media/settings.docx_warning')],
-            'tex' => ['icon' => 'fas fa-file-alt text-gray-400', 'title' => __('admin/media/settings.tex_warning')],
         ];
 
         return view('admin.media.settings', $this->viewParams);
@@ -495,5 +513,19 @@ class AdminMediaController extends AdminLoggedInController
         $action->execute($actor, $request->validated());
 
         return redirect()->back()->with('success', __('admin/media/settings.success.settings_updated'));
+    }
+
+    /**
+     * Whether the signed-in member may delete media.
+     *
+     * Deleting needs MEDIA_DELETE (editor and above), which is stricter than
+     * the menu's edit access, so the screens hide the delete controls from
+     * members who would only be refused.
+     */
+    private function memberCanDelete(): bool
+    {
+        $member = AdminHelper::getMember();
+
+        return $member !== null && PermissionService::memberCan($member, Permission::MEDIA_DELETE);
     }
 }

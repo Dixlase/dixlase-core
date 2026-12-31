@@ -52,5 +52,8 @@ return [
 
     'error' => [
         'file_not_found' => 'File not found.',
+        'upload_failed' => 'Upload failed.',
+        'upload_failed_status' => 'Upload failed (:status).',
+        'network' => 'The upload could not reach the server. Check the connection and try again.',
     ],
 ];

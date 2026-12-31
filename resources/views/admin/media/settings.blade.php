@@ -34,7 +34,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 @section('content')
     <form id="media-settings-form" action="{{ route('admin.media.settings.update') }}" method="POST" 
-          x-data="mediaSettings({{ ($securitySettings['zip_security_enabled'] ?? true) ? 'true' : 'false' }}, '{{ implode(',', array_intersect(['svg', 'zip', 'pdf', 'docx', 'tex'], $allowedFileTypes)) }}')">
+          x-data="mediaSettings({{ ($securitySettings['zip_security_enabled'] ?? true) ? 'true' : 'false' }}, '{{ implode(',', array_intersect(['svg', 'zip', 'pdf', 'docx'], $allowedFileTypes)) }}')">
         @csrf
 
         {{-- Allowed file types --}}
@@ -52,7 +52,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                        value="{{ $extension }}"
                                        class="sr-only peer"
                                        {{ in_array($extension, $allowedFileTypes) ? 'checked' : '' }}
-                                       @if(in_array($extension, ['svg', 'zip', 'pdf', 'docx', 'tex']))
+                                       @if(in_array($extension, ['svg', 'zip', 'pdf', 'docx']))
                                        x-on:change="updateRiskyType('{{ $extension }}', $event.target.checked)"
                                        @endif>
                                 <div class="w-11 h-6 bg-gray-200 dark:bg-gray-600 peer-checked:bg-indigo-600 rounded-full transition-colors peer-focus:outline-none"></div>
@@ -92,10 +92,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                             <li x-show="riskyTypes.docx" x-transition class="flex items-center">
                                 <i class="fas fa-file-word text-blue-400 mr-2 w-4"></i>
                                 <strong>DOCX:</strong>&nbsp;{{ __('admin/media/settings.risk.docx') }}
-                            </li>
-                            <li x-show="riskyTypes.tex" x-transition class="flex items-center">
-                                <i class="fas fa-file-alt text-gray-400 mr-2 w-4"></i>
-                                <strong>TEX:</strong>&nbsp;{{ __('admin/media/settings.risk.tex') }}
                             </li>
                         </ul>
                     </div>

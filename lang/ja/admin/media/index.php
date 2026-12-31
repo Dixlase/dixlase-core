@@ -33,7 +33,7 @@
  */
 
 return [
-    'heading' => 'メディア管理',
+    'heading' => 'メディアマスター',
     'description' => 'アップロードされた画像、動画、ドキュメントなどのメディアファイルを管理します。',
     'upload_new_file' => '新しいファイルをアップロード',
     'no_files' => 'ファイルがありません',
@@ -55,6 +55,7 @@ return [
         'save_failed' => 'ファイルの保存に失敗しました。',
         'file_not_exists' => 'ファイルが存在しません。',
         'bulk_delete_partial' => ':count件のファイルを削除できませんでした。',
+        'delete_not_allowed' => 'ファイルを削除する権限がありません。',
     ],
 
     'bulk' => [
@@ -71,12 +72,11 @@ return [
     'types' => [
         'image' => '画像',
         'video' => '動画',
-        'audio' => '音声',
         'document' => 'ドキュメント',
     ],
 
     'search' => [
-        'file_name_placeholder' => 'ファイル名・代替テキスト・タグで検索',
+        'file_name_placeholder' => 'ファイル名・代替テキスト・キャプション・説明・タグで検索',
         'date_from' => '開始日',
         'date_to' => '終了日',
     ],
