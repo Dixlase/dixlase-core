@@ -101,9 +101,9 @@ class AdminProfileBasicController extends AdminLoggedInController
                 $updateData['pending_email'] = null;
                 $updateData['email_verified_at'] = now();
             }
-        } else {
-            $updateData['pending_email'] = null;
         }
+        // An unchanged address keeps any change waiting for confirmation: the
+        // field shows the current address while one is pending (issue #1483)
 
         $member->update($updateData);
 

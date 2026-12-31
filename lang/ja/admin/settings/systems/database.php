@@ -51,7 +51,7 @@ return [
     'info_two_fa_attempts' => '多要素認証試行履歴の古いレコードを削除します。',
     'info_two_fa_tokens' => '多要素認証トークンの期限切れレコードを削除します。',
     'info_recovery_codes' => '使用済みの古い回復コードを削除します。',
-    'info_passkeys' => '削除済みの古いPASSKEYを完全に削除します。',
+    'info_passkeys' => '指定した日数のあいだ使われていないPASSKEYを削除します。',
     'info_cache' => 'キャッシュデータの期限切れレコードを削除します。',
     'info_sessions' => 'セッションの古いレコードを削除します。',
     'login_attempts' => [
@@ -95,13 +95,13 @@ return [
     ],
     'recovery_codes' => [
         'name' => '回復コード',
-        'description' => '使用済み・無効化された回復コードをクリーンアップします',
+        'description' => '使用済み・無効化された古い回復コードをクリーンアップします。まだ使えるコードは削除しません',
         'default_days' => '90日',
     ],
     'passkeys' => [
         'name' => '多要素認証用PASSKEY(生体認証)',
-        'description' => '削除済みの古い多要素認証用PASSKEY(生体認証)をクリーンアップします',
-        'default_days' => '90日',
+        'description' => '指定した日数のあいだ使われていない多要素認証用PASSKEY(生体認証)を削除します。一度も使われていないものは削除しません',
+        'default_days' => '365日',
     ],
     'backup_records' => [
         'name' => 'バックアップ記録',

@@ -37,86 +37,96 @@ namespace App\Console\Commands;
 use App\Models\Plugin;
 use App\Models\Theme;
 use App\Services\Theme\EnabledThemeLookup;
-use App\Support\RelativeSymlink;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\File;
 
 class MakeLinkAssets extends Command
 {
     protected $signature = 'make:link-assets';
 
-    protected $description = 'Create symbolic links for admin, plugin, and theme assets';
+    protected $description = 'Create the asset links of the enabled plugins and themes';
 
-    public function handle()
+    public function handle(): int
     {
-        // Admin panel assets
-        $this->createLink(base_path('resources/views/admin'), public_path('assets/admin'));
+        $failed = false;
+
+        // Earlier versions linked public/assets/admin to the admin view
+        // templates. Nothing reads that path, and templates have no reason
+        // to sit under the web root, so a link left by such a run is removed
+        // (issue #1493).
+        $this->removeLegacyAdminLink(public_path('assets/admin'));
 
         // Assets of enabled plugins
         $enabledPlugins = Plugin::whereNotNull('enabled_at')->get();
         foreach ($enabledPlugins as $plugin) {
-            try {
-                Artisan::call('dls:plugin:symlink', [
-                    'action' => 'create',
-                    'plugin' => $plugin->directory,
-                ]);
-                $this->info("Link created for plugin: {$plugin->name}");
-            } catch (\Exception $e) {
-                $this->error("Failed to create link for plugin {$plugin->name}: {$e->getMessage()}");
-            }
+            $failed = ! $this->linkExtension('dls:plugin:symlink', 'plugin', $plugin->directory, $plugin->name) || $failed;
         }
 
         // Assets of the themes enabled on any site
         $themes = Theme::whereIn('id', app(EnabledThemeLookup::class)->idsOnAnySite())->get();
-
         foreach ($themes as $theme) {
-            try {
-                Artisan::call('dls:theme:symlink', [
-                    'action' => 'create',
-                    'theme' => $theme->directory,
-                ]);
-                $this->info("Link created for theme: {$theme->name}");
-            } catch (\Exception $e) {
-                $this->error("Failed to create link for theme {$theme->name}: {$e->getMessage()}");
-            }
+            $failed = ! $this->linkExtension('dls:theme:symlink', 'theme', $theme->directory, $theme->name) || $failed;
         }
 
         if ($themes->isEmpty()) {
             $this->error('Enabled theme not found.');
+            $failed = true;
+        }
+
+        if ($failed) {
+            $this->error('Some asset links could not be created.');
+
+            return self::FAILURE;
         }
 
         $this->info('All asset symbolic links have been created.');
+
+        return self::SUCCESS;
     }
 
-    protected function createLink($target, $link)
+    /**
+     * Run one symlink command and report its result.
+     */
+    private function linkExtension(string $command, string $argument, string $directory, string $name): bool
     {
-        if (! File::exists($target)) {
-            $this->error("Target does not exist: {$target}");
+        try {
+            $exitCode = Artisan::call($command, [
+                'action' => 'create',
+                $argument => $directory,
+            ]);
+        } catch (\Throwable $e) {
+            $this->error("Failed to create link for {$argument} {$name}: {$e->getMessage()}");
 
+            return false;
+        }
+
+        if ($exitCode !== self::SUCCESS) {
+            $this->error("Failed to create link for {$argument} {$name}: ".trim(Artisan::output()));
+
+            return false;
+        }
+
+        $this->info("Link created for {$argument}: {$name}");
+
+        return true;
+    }
+
+    /**
+     * Remove the public/assets/admin link an earlier version created.
+     *
+     * Only a symbolic link is removed; a real directory at that path is
+     * left alone, since it is not something this command made.
+     */
+    private function removeLegacyAdminLink(string $link): void
+    {
+        if (! is_link($link)) {
             return;
         }
 
-        // Create link destination directory if it does not exist
-        $linkDir = dirname($link);
-        if (! File::exists($linkDir)) {
-            File::makeDirectory($linkDir, 0755, true);
-            $this->info("Link directory created: {$linkDir}");
-        }
-
-        if (File::exists($link)) {
-            $this->info("Link already exists, deleting: {$link}");
-            File::delete($link);
-        }
-
-        try {
-            // Relative symlink so the recorded target resolves from any
-            // container that shares the same physical path (nginx +
-            // php-fpm typically mount the app at different roots).
-            RelativeSymlink::create($target, $link);
-            $this->info("Link created: {$link} -> {$target}");
-        } catch (\Exception $e) {
-            $this->error("Failed to create link: {$e->getMessage()}");
+        if (@unlink($link) || (is_dir($link) && @rmdir($link))) {
+            $this->info("Removed the old admin link: {$link}");
+        } else {
+            $this->warn("Could not remove the old admin link: {$link}");
         }
     }
 }

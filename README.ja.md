@@ -73,25 +73,26 @@ Dixlase は PHP 8.3 以上で動作し、Laravel 13 の上に構築していま�
 
 ### 手動インストール(ZIP)
 
-[GitHub Releases](https://github.com/Dixlase/dixlase-core/releases) から最新リリースの ZIP をダウンロードして:
+[GitHub Releases](https://github.com/Dixlase/dixlase-core/releases) から最新リリースの `dixlase-core.zip` をダウンロードして:
 
 ```bash
-unzip dixlase-*.zip
-cd dixlase
-composer install
+unzip dixlase-core.zip
+cd dixlase-v*
 ```
 
-その後ブラウザでサイト URL にアクセスすると、インストールウィザードがデータベース設定・管理者アカウント作成・初期設定をガイドします。
+ZIP には PHP のライブラリとビルド済みのフロントエンドアセットが入っているので、`composer install` や `npm run build` の実行は要りません。
+
+サーバーでは、Web サーバーのドキュメントルートを `public/` にします。自分のパソコンでは、`php scripts/serve.php` でサイトを起動します。その後ブラウザでサイト URL にアクセスすると、インストールウィザードがデータベース設定・管理者アカウント作成・初期設定をガイドします。
 
 ### クイックインストールスクリプト
 
-PHP 8.3 以上と Composer が用意されたクリーンな VPS / ベアメタル環境では、1 コマンドでインストールできます:
+PHP 8.3 以上が用意されたクリーンな VPS / ベアメタル環境では、1 コマンドでインストールできます。ふつうは Composer と Node.js は要りません:
 
 ```bash
 curl -sS https://install.dixlase.net | php
 ```
 
-スクリプトは PHP バージョンと必要な拡張のチェック、最新リリースのダウンロード、`composer install` の実行、アプリケーションキーの生成、ディレクトリパーミッションの設定、Web インストールウィザードへの URL 表示を行います。
+スクリプトは PHP バージョンと必要な拡張のチェック、最新リリースのダウンロード、アプリケーションキーの生成、ディレクトリパーミッションの設定、Web インストールウィザードへの URL 表示を行います。`composer install` を実行するのは、ダウンロードしたものに PHP のライブラリが入っていないときだけです。
 
 ### Docker インストーラ
 

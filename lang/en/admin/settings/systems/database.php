@@ -51,7 +51,7 @@ return [
     'info_two_fa_attempts' => 'Delete old two-factor authentication attempt records.',
     'info_two_fa_tokens' => 'Delete expired two-factor authentication tokens.',
     'info_recovery_codes' => 'Delete old used recovery codes.',
-    'info_passkeys' => 'Permanently delete old deleted PASSKEYs.',
+    'info_passkeys' => 'Delete PASSKEYs that have not been used for the given number of days.',
     'info_cache' => 'Delete expired cache entries.',
     'info_sessions' => 'Delete old session records.',
     'login_attempts' => [
@@ -95,13 +95,13 @@ return [
     ],
     'recovery_codes' => [
         'name' => 'Recovery Codes',
-        'description' => 'Clean up used/invalidated recovery codes',
+        'description' => 'Clean up old used or invalidated recovery codes. Codes that still work are kept',
         'default_days' => '90 days',
     ],
     'passkeys' => [
         'name' => 'Two-Factor PASSKEY (Biometric)',
-        'description' => 'Clean up old deleted two-factor PASSKEYs (biometric)',
-        'default_days' => '90 days',
+        'description' => 'Delete two-factor PASSKEYs (biometric) not used for the given number of days. Ones never used are kept',
+        'default_days' => '365 days',
     ],
     'backup_records' => [
         'name' => 'Backup Records',
