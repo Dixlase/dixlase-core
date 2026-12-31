@@ -109,6 +109,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         @endif
     </form>
 
+    {{-- The default theme cannot be uninstalled (the server refuses it) --}}
+    @unless($card['isDefault'] ?? false)
     <form action="{{ route('admin.settings.themes.uninstall', $card['id']) }}" method="POST" class="inline-block" id="uninstallThemeForm-{{ $card['id'] }}">
         @csrf
         <x-form-button
@@ -134,6 +136,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             confirm_color="red"
         />
     </form>
+    @endunless
 @endif
 
 @if($hasBackup ?? false)

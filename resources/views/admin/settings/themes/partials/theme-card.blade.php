@@ -152,6 +152,23 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
              data-scan-data="{{ json_encode($card['scanData'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}"
              data-plugin-name="{{ $card['name'] }}">
 
+            @if($isSimpleMode ?? false)
+            {{-- === Simple mode: only 2 rows (health + operation), as on plugin cards === --}}
+            <div class="flex items-center gap-2">
+                <span class="text-xs text-gray-500 dark:text-gray-400 w-12 flex-shrink-0"><i class="{{ $card['simpleHealthIcon'] }} mr-1 {{ $card['simpleHealthIconColor'] }}"></i>{{ __('admin/settings/themes/index.badge_labels.health') }}</span>
+                <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium {{ $card['simpleHealthBadgeColor'] }}">
+                    {{ $card['simpleHealthLabel'] }}
+                </span>
+            </div>
+            <div class="flex items-center gap-2">
+                <span class="text-xs text-gray-500 dark:text-gray-400 w-12 flex-shrink-0"><i class="{{ $card['simpleOperationIcon'] }} mr-1 {{ $card['simpleOperationIconColor'] }}"></i>{{ __('admin/settings/themes/index.badge_labels.operation') }}</span>
+                <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium {{ $card['simpleOperationBadgeColor'] }}">
+                    {{ $card['simpleOperationLabel'] }}
+                </span>
+            </div>
+            @else
+            {{-- === Normal mode: every row === --}}
+
             {{-- Health --}}
             <div class="flex items-center gap-2">
                 <button type="button" class="badge-detail-btn text-xs text-gray-500 dark:text-gray-400 w-12 flex-shrink-0 text-left cursor-pointer hover:opacity-70 transition-opacity"><i class="{{ $card['badgeIcon'] }} mr-1 {{ $card['healthIconColor'] }}"></i>{{ __('admin/settings/themes/index.badge_labels.health') }}</button>
@@ -168,7 +185,14 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-gray-100 text-gray-500 dark:bg-gray-700 dark:text-gray-400">
                         {{ __('admin/settings/themes/index.verification.signature_not_scanned') }}
                     </span>
-                @elseif($card['signatureStatus'] === 'valid' || $card['signatureStatus'] === 'pending_verification')
+                @elseif($card['signatureStatus'] === 'pending_verification')
+                    {{-- Signed, but not yet checked against the key server: not "Signed" yet --}}
+                    <button type="button" class="badge-detail-btn text-xs text-gray-500 dark:text-gray-400 w-12 flex-shrink-0 text-left cursor-pointer hover:opacity-70 transition-opacity"><i class="fas fa-clock mr-1 text-orange-500"></i>{{ __('admin/settings/themes/index.badge_labels.signature') }}</button>
+                    <button type="button"
+                            class="badge-detail-btn inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-orange-100 text-orange-800 dark:bg-orange-900 dark:text-orange-200 cursor-pointer hover:opacity-80 transition-opacity">
+                        {{ __('admin/settings/themes/index.permissions.signature_pending_verification') }}
+                    </button>
+                @elseif($card['signatureStatus'] === 'valid')
                     <button type="button" class="badge-detail-btn text-xs text-gray-500 dark:text-gray-400 w-12 flex-shrink-0 text-left cursor-pointer hover:opacity-70 transition-opacity"><i class="fas fa-check-circle mr-1 text-green-500"></i>{{ __('admin/settings/themes/index.badge_labels.signature') }}</button>
                     <button type="button"
                             class="badge-detail-btn inline-flex items-center px-2 py-1 rounded text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900 dark:text-green-200 cursor-pointer hover:opacity-80 transition-opacity">
@@ -289,6 +313,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                             : __('admin/settings/themes/index.permissions.audit_not_scanned'))"
                 />
             </div>
+            @endif
         </div>
         @endif
 
