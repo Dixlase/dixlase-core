@@ -36,7 +36,6 @@ return [
     'heading' => 'Media Settings',
     'description' => 'Configure allowed file types and maximum file size for uploads.',
     'allowed_file_types' => 'Allowed File Types',
-    'allowed_file_types_none_note' => 'With every type turned off, no file can be uploaded.',
     'max_file_size' => 'Maximum File Size',
     'file_size_range' => '(1MB - 100MB)',
     'save_confirmation_title' => 'Media Settings Save Confirmation',
@@ -76,6 +75,7 @@ return [
     'zip_max_file_count' => 'Max File Count',
     'times' => 'times',
     'files' => 'files',
+    'allowed_file_types_none_note' => 'With every type turned off, no file can be uploaded.',
 
     'success' => [
         'settings_updated' => 'Media settings updated successfully.',
