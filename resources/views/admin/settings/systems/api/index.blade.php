@@ -78,15 +78,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             </fieldset>
 
             <fieldset class="transition-opacity" :class="{ 'opacity-50 pointer-events-none': apiEnabled !== '1' }">
-                <legend>{{ __('admin/settings/systems/api.signature_required') }}</legend>
-                <x-form-toggle
-                    name="api_signature_required"
-                    :checked="old('api_signature_required', $settings['api_signature_required']) == '1'"
-                />
-                <p>{{ __('admin/settings/systems/api.signature_required_help') }}</p>
-            </fieldset>
-
-            <fieldset class="transition-opacity" :class="{ 'opacity-50 pointer-events-none': apiEnabled !== '1' }">
                 <legend>{{ __('admin/settings/systems/api.default_rate_limit') }}</legend>
                 <div class="flex items-center gap-2">
                     <x-form-text

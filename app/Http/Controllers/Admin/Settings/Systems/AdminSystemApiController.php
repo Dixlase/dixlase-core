@@ -52,7 +52,7 @@ use Illuminate\Support\Facades\Log;
 class AdminSystemApiController extends AdminLoggedInController
 {
     /** @var string[] */
-    protected const SETTING_KEYS = ['api_enabled', 'api_rate_limit', 'api_signature_required'];
+    protected const SETTING_KEYS = ['api_enabled', 'api_rate_limit'];
 
     /**
      * API settings repository
@@ -82,7 +82,6 @@ class AdminSystemApiController extends AdminLoggedInController
         $settings = [
             'api_enabled' => filter_var($this->apiSettingRepository->get('api_enabled', false), FILTER_VALIDATE_BOOLEAN),
             'api_rate_limit' => (int) $this->apiSettingRepository->get('api_rate_limit', 60),
-            'api_signature_required' => filter_var($this->apiSettingRepository->get('api_signature_required', true), FILTER_VALIDATE_BOOLEAN),
         ];
 
         // Available scopes
@@ -124,7 +123,6 @@ class AdminSystemApiController extends AdminLoggedInController
             writeCallback: function ($repo, $data) {
                 $repo->set('api_enabled', $data['api_enabled'] ?? false);
                 $repo->set('api_rate_limit', $data['api_rate_limit'] ?? 60);
-                $repo->set('api_signature_required', $data['api_signature_required'] ?? true);
             },
             permission: \App\Enums\Permission::SETTINGS_API,
         )->execute($actor, $request->validated());

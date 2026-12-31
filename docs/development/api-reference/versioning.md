@@ -135,6 +135,7 @@ All API responses use a uniform JSON envelope built on top of Laravel API Resour
 | 422 | Unprocessable Entity | Validation failure |
 | 429 | Too Many Requests | Rate limit exceeded |
 | 500 | Internal Server Error | Unhandled server-side failure |
+| 503 | Service Unavailable | **Enable API** is off (`api_disabled`, routes in the `plugin.api` group only) |
 
 3xx redirects must not be returned to API clients. Any locale fallback the front layer registers must bypass `/api/*` (see Section 1.2).
 
@@ -166,6 +167,8 @@ Authorization: Bearer dxl_live_AbCdEf...
 ```
 
 Keys are sha256-hashed at rest and carry: scope list, optional IP allowlist, optional expiration, environment tag (`live` / `test`), per-key rate-limit override.
+
+Routes in the `plugin.api` group answer `503 api_disabled` to every request while **Enable API** (the `api_enabled` setting, off by default) is off, before the key is looked up. The public group `plugin.api.public` and `/api/v1/health` are not affected.
 
 ### 6.2 v0.2 and later: Sanctum
 

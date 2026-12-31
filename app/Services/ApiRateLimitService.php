@@ -50,9 +50,16 @@ use Illuminate\Support\Facades\RateLimiter;
 class ApiRateLimitService
 {
     /**
-     * Default rate limit (per minute)
+     * Requests a minute for a key that has no limit of its own, when the
+     * "Default Rate Limit" setting cannot be read.
      */
-    protected int $defaultRateLimit = 60;
+    public const FALLBACK_RATE_LIMIT = 60;
+
+    /**
+     * Default rate limit (per minute) set with setDefaultRateLimit(). Null
+     * means the "Default Rate Limit" setting (`api_rate_limit`) decides.
+     */
+    protected ?int $defaultRateLimit = null;
 
     /**
      * Default per-IP rate limit (per minute)
@@ -143,9 +150,35 @@ class ApiRateLimitService
         ];
     }
 
+    /**
+     * Requests a minute for a key without a limit of its own.
+     *
+     * The "Default Rate Limit" setting on the API management screen, unless
+     * setDefaultRateLimit() set one. A setting that cannot be read (no
+     * database yet, a broken row) falls back to FALLBACK_RATE_LIMIT rather
+     * than failing the request.
+     */
+    public function defaultRateLimit(): int
+    {
+        if ($this->defaultRateLimit !== null) {
+            return $this->defaultRateLimit;
+        }
+
+        try {
+            $value = app(\App\Contracts\Repositories\ApiSettingRepositoryInterface::class)
+                ->get('api_rate_limit', self::FALLBACK_RATE_LIMIT);
+        } catch (\Throwable) {
+            return self::FALLBACK_RATE_LIMIT;
+        }
+
+        $limit = filter_var($value, FILTER_VALIDATE_INT);
+
+        return is_int($limit) && $limit >= 1 ? $limit : self::FALLBACK_RATE_LIMIT;
+    }
+
     protected function apiKeyLimit(ApiKey $apiKey): int
     {
-        return $apiKey->rate_limit ?? $this->defaultRateLimit;
+        return $apiKey->rate_limit ?? $this->defaultRateLimit();
     }
 
     protected function apiKeyLimiterKey(ApiKey $apiKey): string
@@ -166,7 +199,7 @@ class ApiRateLimitService
         ?int $apiKeyId = null,
         ?int $limit = null
     ): array {
-        $limit = $limit ?? $this->defaultRateLimit;
+        $limit = $limit ?? $this->defaultRateLimit();
         $currentCount = ApiRequestLog::getRequestCountByEndpoint($endpoint, $apiKeyId, $this->windowSeconds);
         $remaining = max(0, $limit - $currentCount);
         $isLimited = $currentCount >= $limit;
