@@ -139,6 +139,19 @@ class MemberDeactivationEndsAccessTest extends TestCase
         $this->assertNull($this->staff->fresh()->remember_token);
     }
 
+    public function test_force_logout_all_flashes_a_translated_message(): void
+    {
+        // The message keys used to be missing, so the raw key was shown (issue #1476)
+        foreach (['en', 'ja'] as $locale) {
+            $this->assertTrue(trans()->hasForLocale('admin/members/index.messages.force_logout_all_success', $locale));
+            $this->assertTrue(trans()->hasForLocale('admin/members/index.messages.force_logout_all_unavailable', $locale));
+        }
+
+        $this->actingAs($this->owner, 'member')
+            ->post(route('admin.members.force-logout-all'))
+            ->assertSessionHas('success', fn (string $message) => ! str_contains($message, 'admin/members/'));
+    }
+
     public function test_deactivating_a_member_in_the_form_ends_their_sessions_and_token(): void
     {
         DB::table('members_sessions')->insert([

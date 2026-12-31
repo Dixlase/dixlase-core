@@ -51,6 +51,8 @@ return [
         'insufficient_permissions' => 'You do not have permission to perform this operation.',
         'deleted' => 'Member has been deleted.',
         'cannot_delete_self' => 'You cannot delete your own account.',
+        'force_logout_all_success' => 'All members have been logged out (:count sessions ended).',
+        'force_logout_all_unavailable' => 'Members cannot be logged out because this site does not store sessions in the database.',
     ],
     'validation' => [
         'mail_server_not_tested' => 'To enable lockout notification function, password reset function, login notification function, and two-factor authentication function, you must pass the mail server connection test in the basic settings.',

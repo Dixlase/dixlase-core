@@ -106,11 +106,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         <x-form-select
                             id="role"
                             name="role"
-                            :options="array_merge(
-                                ['' => 'common.all'],
-                                collect($roles)->mapWithKeys(fn($role) => [$role->value => $role->label()])->toArray()
-                            )"
-                            :value="$role ?? ''"
+                            :options="['' => 'common.all']
+                                + collect($roles)->mapWithKeys(fn($role) => [$role->value => $role->label()])->toArray()"
+                            :value="$roleFilter ?? ''"
                         />
                     </div>
 
@@ -127,7 +125,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                 '1' => 'components/ui-status-badge.active',
                                 '0' => 'components/ui-status-badge.inactive',
                             ]"
-                            :value="$status ?? ''"
+                            :value="$statusFilter ?? ''"
                         />
                     </div>
 
