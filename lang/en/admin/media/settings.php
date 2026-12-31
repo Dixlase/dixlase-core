@@ -69,7 +69,7 @@ return [
     'svg_sanitization' => 'SVG Sanitization',
     'svg_sanitization_description' => 'Automatically removes dangerous scripts and external references from SVG files. If disabled, dangerous SVGs will be rejected.',
     'zip_security' => 'ZIP Security Check',
-    'zip_security_description' => 'Checks compression ratio and file count to prevent ZIP bombs.',
+    'zip_security_description' => 'Checks compression ratio and file count to prevent ZIP bombs, and refuses archives that contain executables or scripts (such as .exe, .js or .php). Hidden files are reported but accepted.',
     'zip_max_compression_ratio' => 'Max Compression Ratio',
     'zip_compression_ratio_help' => 'Uncompressed size / Compressed size limit (ZIP bomb protection)',
     'zip_max_file_count' => 'Max File Count',

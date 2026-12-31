@@ -69,7 +69,7 @@ return [
     'svg_sanitization' => 'SVGサニタイズ',
     'svg_sanitization_description' => 'SVGファイルから危険なスクリプトや外部参照を自動的に除去します。無効にすると、危険なSVGはアップロードが拒否されます。',
     'zip_security' => 'ZIPセキュリティチェック',
-    'zip_security_description' => 'ZIP爆弾対策として圧縮率とファイル数をチェックします。',
+    'zip_security_description' => 'ZIP爆弾対策として圧縮率とファイル数をチェックし、実行ファイルやスクリプト（.exe、.js、.php など）が入ったZIPファイルは受け付けません。隠しファイルは知らせたうえで受け付けます。',
     'zip_max_compression_ratio' => '最大圧縮率',
     'zip_compression_ratio_help' => '展開後サイズ / 圧縮サイズの上限（ZIP爆弾対策）',
     'zip_max_file_count' => '最大ファイル数',
