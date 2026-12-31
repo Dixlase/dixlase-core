@@ -360,6 +360,8 @@ Dixlaseのプラグイン・テーマ権限基盤は、拡張機能の**健全�
 | `system` | `register_commands` | bool | Artisan コマンドの登録 |
 | `system` | `register_blade_directives` | bool | Blade ディレクティブの登録 |
 | `system` | `modify_routes` | bool | ルートの変更 |
+| `ai` | `invoke` | bool | コアのゲートウェイを通して AI のモデルを呼ぶ（予約のみ。まだ強制しない） |
+| `ai` | `provide` | bool | AI のプロバイダー（`AiProviderInterface`）を提供する。宣言の無いプロバイダーはゲートウェイが使わない |
 | - | `_optional` | array | スキャナーヒント: 未検出でもペナルティなし |
 | - | `_notes` | object | 権限使用理由の説明（`ja`/`en` バイリンガル） |
 
@@ -598,6 +600,7 @@ permissions のカテゴリ別構造に対応するスキャン対象:
 | `content.write_other_plugins` | 他プラグインモデルの更新 | 他プラグインデータの書き込み |
 | `system.register_*` | ServiceProvider での登録 | システム拡張ポイント |
 | `system.modify_routes` | ルート定義の変更 | ルート変更 |
+| `ai.invoke` / `ai.provide` | まだスキャンしない | AI 連携（予約） |
 
 ---
 

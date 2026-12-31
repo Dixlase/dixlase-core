@@ -130,6 +130,50 @@ class DashboardLinksFollowPermissionsTest extends TestCase
         $this->assertTrue($gettingStarted['allCompleted']);
     }
 
+    public function test_getting_started_dismisses_itself_once_the_offered_steps_are_visited(): void
+    {
+        $admin = $this->member(MemberRole::ADMIN);
+        $this->actingAs($admin, 'member');
+
+        $offered = array_keys(array_filter(
+            $this->get(route('admin.dashboard'))->viewData('gettingStarted')['steps']
+        ));
+        $this->assertNotSame(['two_fa', 'plugins', 'theme', 'front'], $offered);
+
+        $responses = [];
+        foreach ($offered as $step) {
+            $responses[] = $this->postJson(route('admin.dashboard.visit-getting-started'), ['step' => $step])->assertOk();
+        }
+
+        end($responses)->assertJson(['allCompleted' => true]);
+        $this->assertTrue((bool) $admin->fresh()->getting_started_dismissed);
+    }
+
+    public function test_getting_started_stays_until_every_offered_step_is_visited(): void
+    {
+        $superAdmin = $this->member(MemberRole::SUPER_ADMIN);
+        $this->actingAs($superAdmin, 'member');
+
+        foreach (['two_fa', 'plugins', 'theme'] as $step) {
+            $this->postJson(route('admin.dashboard.visit-getting-started'), ['step' => $step])->assertOk();
+        }
+        $this->assertFalse((bool) $superAdmin->fresh()->getting_started_dismissed);
+
+        $this->postJson(route('admin.dashboard.visit-getting-started'), ['step' => 'front'])
+            ->assertOk()
+            ->assertJson(['allCompleted' => true]);
+        $this->assertTrue((bool) $superAdmin->fresh()->getting_started_dismissed);
+    }
+
+    public function test_the_dashboard_has_a_single_h1(): void
+    {
+        $this->actingAs($this->member(MemberRole::SUPER_ADMIN), 'member');
+
+        $html = (string) $this->get(route('admin.dashboard'))->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match_all('#<h1[\s>]#i', $html));
+    }
+
     /**
      * Every link into the admin that the dashboard page offers.
      *
