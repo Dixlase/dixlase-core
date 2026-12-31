@@ -53,7 +53,6 @@ return [
         'zip' => 'May contain ZIP bombs or malware. Could consume server resources when extracted.',
         'pdf' => 'May contain JavaScript or macros that could affect users who download the file.',
         'docx' => 'May contain VBA macros that could affect users who download the file.',
-        'tex' => 'Commands like \\input or \\write18 may read external files or execute shell commands.',
     ],
     'file_size_limits' => 'File Size Limits by Type',
     'file_size_limits_description' => 'Set maximum upload size for each file type.',
