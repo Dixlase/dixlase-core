@@ -69,7 +69,7 @@ return [
     'storage_section' => 'Storage',
     'storage_type_label' => 'Storage Type',
     'storage_file_path' => 'File path:',
-    'storage_file_warning' => 'With file storage you can edit the file directly in a local editor or manage it with Git, but changes made outside the admin panel will NOT be recorded in the revision history. Save through the admin panel to keep a revision trail.',
+    'storage_file_warning' => 'With file storage you can edit the file directly in a local editor or manage it with Git. A change made outside the admin panel waits on the edit screen until it is applied or discarded, and applying it records a revision. Until then the site keeps showing the previous content, except under “Show on file save”, which takes effect only in a local environment.',
     'storage_type_locked_help' => 'Storage type is locked after creation. To change it, reset and recreate the content.',
 
     'preview_tab_edit' => 'Edit',

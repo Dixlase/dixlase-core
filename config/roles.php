@@ -65,16 +65,19 @@ return [
         // Dashboard (dashboard) is excluded from permission settings
         // View-only page, viewable even by guests (fixed in AdminHelper)
 
-        // Front page management
+        // Front page management. Every front page action requires
+        // Permission::SETTINGS_BASE (administrator), so the screens default
+        // to administrator as well: an editor used to be let in to a form
+        // whose every button was refused (#1537).
         'front' => [
             'children' => [
                 'index' => [
-                    'access_roles' => MemberRole::EDITOR->value,
-                    'view_roles' => MemberRole::EDITOR->value,
+                    'access_roles' => MemberRole::ADMIN->value,
+                    'view_roles' => MemberRole::ADMIN->value,
                 ],
                 'edit' => [
-                    'access_roles' => MemberRole::EDITOR->value,
-                    'view_roles' => MemberRole::EDITOR->value,
+                    'access_roles' => MemberRole::ADMIN->value,
+                    'view_roles' => MemberRole::ADMIN->value,
                 ],
                 'settings' => [
                     'access_roles' => MemberRole::ADMIN->value,

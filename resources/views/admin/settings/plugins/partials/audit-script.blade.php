@@ -167,6 +167,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             'mail' => __('admin/settings/plugins/index.permissions.category_mail'),
             'content' => __('admin/settings/plugins/index.permissions.category_content'),
             'system' => __('admin/settings/plugins/index.permissions.category_system'),
+            'ai' => __('admin/settings/plugins/index.permissions.category_ai'),
         ],
         'permissionLabels' => [
             'own_tables' => __('admin/settings/plugins/index.permissions.perm_own_tables'),
@@ -190,6 +191,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             'register_commands' => __('admin/settings/plugins/index.permissions.perm_register_commands'),
             'register_blade_directives' => __('admin/settings/plugins/index.permissions.perm_register_blade_directives'),
             'modify_routes' => __('admin/settings/plugins/index.permissions.perm_modify_routes'),
+            'invoke' => __('admin/settings/plugins/index.permissions.perm_invoke'),
+            'provide' => __('admin/settings/plugins/index.permissions.perm_provide'),
         ],
     ], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>
 </script>

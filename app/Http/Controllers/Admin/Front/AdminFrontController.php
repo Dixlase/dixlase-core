@@ -50,6 +50,7 @@ use App\Enums\Permission;
 use App\Helpers\AdminHelper;
 use App\Helpers\CaptchaHelper;
 use App\Http\Controllers\Admin\AdminLoggedInController;
+use App\Http\Controllers\Admin\Front\Concerns\SharesFrontPageEditability;
 use App\Http\Requests\Admin\Front\AdminFrontCreateRequest;
 use App\Http\Requests\Admin\Front\AdminFrontEditUpdateRequest;
 use App\Http\Requests\Admin\Front\AdminFrontSettingsUpdateRequest;
@@ -72,6 +73,8 @@ use Illuminate\View\View;
 
 class AdminFrontController extends AdminLoggedInController
 {
+    use SharesFrontPageEditability;
+
     /**
      * Constructor
      */
@@ -90,6 +93,7 @@ class AdminFrontController extends AdminLoggedInController
     public function index(): View
     {
         $this->setDescription(__('admin/front.index.description'));
+        $this->shareFrontPageEditability();
 
         $frontPage = FrontPage::findByType('main_content');
         $languages = config('language.languages', []);
@@ -137,6 +141,7 @@ class AdminFrontController extends AdminLoggedInController
         }
 
         $this->setDescription(__('admin/front.create.description'));
+        $this->shareFrontPageEditability();
 
         $languages = collect(config('language.languages', []))->mapWithKeys(
             fn ($label, $code) => [$code => __("common.{$code}")]
@@ -184,7 +189,17 @@ class AdminFrontController extends AdminLoggedInController
     public function store(AdminFrontCreateRequest $request): RedirectResponse
     {
         $actor = new MemberActor(AdminHelper::getMember());
-        app(CreateFrontPageAction::class)->execute($actor, $request->validated());
+        $result = app(CreateFrontPageAction::class)->execute($actor, $request->validated());
+
+        // The action can refuse (an HTML body from a member who may not
+        // author scripts); say so instead of reporting a page that was
+        // never created.
+        if (! $result->success) {
+            return redirect()
+                ->route('admin.front.create')
+                ->withInput()
+                ->with('error', $result->message);
+        }
 
         return redirect()
             ->route('admin.front.edit')
@@ -197,6 +212,7 @@ class AdminFrontController extends AdminLoggedInController
     public function edit(): View|RedirectResponse
     {
         $this->setDescription(__('admin/front.edit.description'));
+        $mayChange = $this->shareFrontPageEditability();
 
         $frontPage = FrontPage::findByType('main_content');
 
@@ -251,7 +267,7 @@ class AdminFrontController extends AdminLoggedInController
         // The form is not offered until the change is applied or discarded
         // (#1386); update() refuses a save that arrives anyway.
         $this->viewParams['editLocked'] = $fileChanges !== [];
-        $this->viewParams['canPublishFile'] = AdminHelper::canEditMenu('front.edit');
+        $this->viewParams['canPublishFile'] = $mayChange && AdminHelper::canEditMenu('front.edit');
 
         $this->viewParams['frontPage'] = $frontPage;
         $this->viewParams['body'] = old('content', $body);
@@ -462,7 +478,14 @@ class AdminFrontController extends AdminLoggedInController
         }
 
         $actor = new MemberActor(AdminHelper::getMember());
-        (new UpdateFrontPageAction($frontPage, $this->contentService, app(FrontPageRevisionService::class)))->execute($actor, $request->validated());
+        $result = (new UpdateFrontPageAction($frontPage, $this->contentService, app(FrontPageRevisionService::class)))->execute($actor, $request->validated());
+
+        if (! $result->success) {
+            return redirect()
+                ->route('admin.front.edit')
+                ->withInput()
+                ->with('error', $result->message);
+        }
 
         return redirect()
             ->route('admin.front.edit')
@@ -535,10 +558,19 @@ class AdminFrontController extends AdminLoggedInController
      */
     public function settings(): View
     {
+        $this->shareFrontPageEditability();
+
         $this->viewParams['publishMode'] = ContentPublishMode::fromSetting(
             $this->frontSettingRepository->get(FrontPage::PUBLISH_MODE_SETTING)
         )->value;
-        $this->viewParams['publishModeOptions'] = ContentPublishMode::options();
+        // "Show on file save" is not offered where it would have no effect
+        $fileSaveSelectable = AdminFrontSettingsUpdateRequest::fileSaveModeSelectable();
+        $this->viewParams['publishModeOptions'] = array_map(
+            static fn (array $option): array => $option['value'] === ContentPublishMode::FILE_SAVE->value && ! $fileSaveSelectable
+                ? $option + ['disabled' => true]
+                : $option,
+            ContentPublishMode::options(),
+        );
         $this->viewParams['schedulerRunning'] = app(FileContentPublisher::class)->schedulerRunning();
         $this->viewParams['fileSaveModeAvailable'] = FileContentPublisher::fileSaveModeAvailable();
 

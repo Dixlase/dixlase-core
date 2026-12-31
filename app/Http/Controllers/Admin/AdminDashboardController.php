@@ -90,22 +90,11 @@ class AdminDashboardController extends AdminLoggedInController
         // Prepare data for getting started card
         if (! $user->getting_started_dismissed) {
             $visited = $user->getting_started_visited ?? [];
-            // A step is offered only when this member can open its screen,
-            // checked against the menu key the route is gated on (#1233).
-            // The card is complete once every offered step is visited.
-            $themeSettingsKey = Route::has('admin.settings.themes.settings')
-                ? 'settings.themes.settings'
-                : 'settings.themes.index';
-            $steps = [
-                'two_fa' => true,
-                'plugins' => AdminHelper::canAccessMenu('settings.plugins'),
-                'theme' => AdminHelper::canAccessMenu($themeSettingsKey),
-                'front' => AdminHelper::canAccessMenu('front'),
-            ];
+            $steps = $this->gettingStartedSteps();
             $this->viewParams['gettingStarted'] = [
                 'visited' => $visited,
                 'steps' => $steps,
-                'allCompleted' => array_diff(array_keys(array_filter($steps)), $visited) === [],
+                'allCompleted' => $this->gettingStartedCompleted($steps, $visited),
             ];
         }
 
@@ -176,8 +165,8 @@ class AdminDashboardController extends AdminLoggedInController
             $visited[] = $step;
             $user->getting_started_visited = $visited;
 
-            // Auto-dismiss if all steps are visited
-            if (count(array_intersect($validSteps, $visited)) >= count($validSteps)) {
+            // Auto-dismiss once every step this member is offered is visited
+            if ($this->gettingStartedCompleted($this->gettingStartedSteps(), $visited)) {
                 $user->getting_started_dismissed = true;
             }
 
@@ -189,5 +178,38 @@ class AdminDashboardController extends AdminLoggedInController
             'visited' => $visited,
             'allCompleted' => $user->getting_started_dismissed,
         ]);
+    }
+
+    /**
+     * The getting started steps, each flagged with whether it is offered.
+     *
+     * A step is offered only when this member can open its screen, checked
+     * against the menu key the route is gated on (#1233).
+     *
+     * @return array<string, bool>
+     */
+    private function gettingStartedSteps(): array
+    {
+        $themeSettingsKey = Route::has('admin.settings.themes.settings')
+            ? 'settings.themes.settings'
+            : 'settings.themes.index';
+
+        return [
+            'two_fa' => true,
+            'plugins' => AdminHelper::canAccessMenu('settings.plugins'),
+            'theme' => AdminHelper::canAccessMenu($themeSettingsKey),
+            'front' => AdminHelper::canAccessMenu('front'),
+        ];
+    }
+
+    /**
+     * Whether every offered step has been visited.
+     *
+     * @param  array<string, bool>  $steps
+     * @param  array<int, string>  $visited
+     */
+    private function gettingStartedCompleted(array $steps, array $visited): bool
+    {
+        return array_diff(array_keys(array_filter($steps)), $visited) === [];
     }
 }
