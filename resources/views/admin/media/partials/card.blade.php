@@ -125,6 +125,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 <i class="fas fa-eye" aria-hidden="true"></i>
             </a>
 
+            @if($mediaDeletable ?? false)
             <button type="button"
                     @if($viewOnly) disabled @endif
                     class="action-btn action-btn--delete disabled:opacity-50 disabled:cursor-not-allowed"
@@ -135,6 +136,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     @click="openDeleteModalFrom($el)">
                 <i class="fas fa-trash-alt" aria-hidden="true"></i>
             </button>
+            @endif
         </div>
     </div>
 </div>

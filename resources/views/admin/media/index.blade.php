@@ -37,6 +37,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     // Editable menu access unlocks the destructive bulk-delete UI.
     // Read-only viewers still see cards but never the Select / Delete controls.
     $bulkEditable = ($menuEditable ?? true);
+    // Deleting needs the media delete permission (editor and above), which is
+    // stricter than edit access: members without it get no delete controls.
+    $mediaDeletable = ($mediaDeletable ?? false);
 @endphp
 <div class="mx-auto" x-data="mediaIndex">
     <span id="mediaBulkStrings"
@@ -96,13 +99,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                             {{ __('admin/media/tags.bulk.clear') }}
                         </button>
                     @endif
-                    <button type="button"
-                            @click="openBulkDeleteModal()"
-                            :disabled="selectedIds.length === 0"
-                            class="media-bulk-toolbar__delete">
-                        <i class="fas fa-trash-alt" aria-hidden="true"></i>
-                        {{ __('admin/media/index.bulk.delete_selected') }}
-                    </button>
+                    @if($mediaDeletable)
+                        <button type="button"
+                                @click="openBulkDeleteModal()"
+                                :disabled="selectedIds.length === 0"
+                                class="media-bulk-toolbar__delete">
+                            <i class="fas fa-trash-alt" aria-hidden="true"></i>
+                            {{ __('admin/media/index.bulk.delete_selected') }}
+                        </button>
+                    @endif
                     <button type="button" @click="exitSelectMode()" class="media-bulk-toolbar__done">
                         {{ __('admin/media/index.bulk.exit_select') }}
                     </button>
@@ -134,7 +139,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                             '' => 'common.all',
                             'image' => 'admin/media/index.types.image',
                             'video' => 'admin/media/index.types.video',
-                            'audio' => 'admin/media/index.types.audio',
                             'document' => 'admin/media/index.types.document',
                         ]"
                         :value="$fileType ?? ''"
@@ -273,6 +277,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         </div>
     @endif
 
+@if($mediaDeletable)
 <!-- Delete confirmation modal -->
 <x-ui-modal
     id="deleteModal"
@@ -291,8 +296,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     @csrf
     @method('DELETE')
 </form>
+@endif
 
-@if($bulkEditable)
+@if($bulkEditable && $mediaDeletable)
     <!-- Bulk delete confirmation modal -->
     <x-ui-modal
         id="bulkDeleteModal"
@@ -313,7 +319,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
           style="display: none;">
         @csrf
     </form>
+@endif
 
+@if($bulkEditable)
     @include('admin.media.partials.tag-modals', ['tags' => $tags])
 @endif
 

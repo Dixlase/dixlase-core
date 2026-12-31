@@ -38,6 +38,7 @@ return [
     'select_file' => 'Select Media Files',
     'drag_drop_text' => 'Drag files here or click to upload',
     'supported_formats' => 'Supported formats:',
+    'no_file_types_allowed' => 'No file type is allowed, so nothing can be uploaded. Turn on at least one type in Media Settings.',
     'multiple_files_hint' => 'Multiple files can be selected at once',
     'upload_progress' => 'Upload Progress',
     'back_to_list' => 'Back to Media List',
@@ -51,5 +52,8 @@ return [
 
     'error' => [
         'file_not_found' => 'File not found.',
+        'upload_failed' => 'Upload failed.',
+        'upload_failed_status' => 'Upload failed (:status).',
+        'network' => 'The upload could not reach the server. Check the connection and try again.',
     ],
 ];
