@@ -51,6 +51,8 @@ return [
         'permissions_saved' => '権限設定を保存しました。',
         'insufficient_permissions' => 'この操作を行う権限がありません。',
         'deleted' => 'メンバーを削除しました。',
+        'force_logout_all_success' => '全メンバーを強制ログアウトしました（:count 件のセッションを終了）。',
+        'force_logout_all_unavailable' => 'このサイトではセッションがデータベースに保存されていないため、強制ログアウトできません。',
     ],
     'validation' => [
         'mail_server_not_tested' => 'ロックアウト通知機能、パスワードリセット機能、ログイン通知機能、多要素認証機能を使用するには、基本設定でメールサーバーの接続テストに合格する必要があります。',
