@@ -37,6 +37,7 @@ namespace App\Console\Commands;
 use App\Services\Extension\ExtensionSourceManager;
 use App\Services\Extension\ExtensionSourceSidecar;
 use App\Support\ComposerLocalManifest;
+use App\Support\ExtensionArchive;
 use App\Support\ExtensionDirectoryName;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\File;
@@ -172,6 +173,14 @@ class PluginDownload extends Command
         // plugins/<Name>/<Name>/ and leave the plugin unloadable. Locate
         // the payload root (the directory holding plugin.json) and install
         // that. Mirrors InstallThemeDownloader's extract handling.
+        $violation = ExtensionArchive::limitViolation($zip, $zipPath);
+        if ($violation !== null) {
+            $zip->close();
+            $this->error(__("admin/settings/{$this->kind}s/add.messages.".$violation['code'], $violation['params']));
+
+            return null;
+        }
+
         $stagingDir = storage_path("app/private/{$this->kind}-download/".uniqid('extract_', true));
         File::ensureDirectoryExists($stagingDir);
         $zip->extractTo($stagingDir);
