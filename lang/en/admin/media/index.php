@@ -72,7 +72,6 @@ return [
     'types' => [
         'image' => 'Image',
         'video' => 'Video',
-        'audio' => 'Audio',
         'document' => 'Document',
     ],
 

@@ -139,7 +139,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                             '' => 'common.all',
                             'image' => 'admin/media/index.types.image',
                             'video' => 'admin/media/index.types.video',
-                            'audio' => 'admin/media/index.types.audio',
                             'document' => 'admin/media/index.types.document',
                         ]"
                         :value="$fileType ?? ''"

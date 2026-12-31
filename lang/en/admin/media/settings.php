@@ -44,8 +44,6 @@ return [
     'zip_warning' => 'ZIP files have security risks',
     'pdf_warning' => 'PDF files may contain macros',
     'docx_warning' => 'Word files may contain macros',
-    'tex_warning' => 'TeX files may execute external commands',
-    'zip_security_note' => 'ZIP files are subject to security checks',
     'risky_types_warning_title' => 'File types with security risks are enabled',
     'risky_types_warning_description' => 'The following file types have security risks. Ensure only trusted users can upload files.',
     'risk' => [
@@ -53,7 +51,6 @@ return [
         'zip' => 'May contain ZIP bombs or malware. Could consume server resources when extracted.',
         'pdf' => 'May contain JavaScript or macros that could affect users who download the file.',
         'docx' => 'May contain VBA macros that could affect users who download the file.',
-        'tex' => 'Commands like \\input or \\write18 may read external files or execute shell commands.',
     ],
     'file_size_limits' => 'File Size Limits by Type',
     'file_size_limits_description' => 'Set maximum upload size for each file type.',
