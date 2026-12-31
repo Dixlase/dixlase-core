@@ -34,12 +34,8 @@
 
 return [
     'heading' => 'Media Settings',
-    'description' => 'Configure allowed file types and maximum file size for uploads.',
+    'description' => 'Configure allowed file types and the maximum upload size for each type.',
     'allowed_file_types' => 'Allowed File Types',
-    'max_file_size' => 'Maximum File Size',
-    'file_size_range' => '(1MB - 100MB)',
-    'save_confirmation_title' => 'Media Settings Save Confirmation',
-    'save_confirmation_message' => 'Do you want to save the media settings?',
     'svg_warning' => 'SVG files have security risks',
     'zip_warning' => 'ZIP files have security risks',
     'pdf_warning' => 'PDF files may contain macros',

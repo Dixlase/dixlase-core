@@ -34,12 +34,8 @@
 
 return [
     'heading' => 'メディア設定',
-    'description' => 'アップロード可能なファイルタイプと最大ファイルサイズを設定します。',
+    'description' => 'アップロード可能なファイルタイプと、タイプごとの最大ファイルサイズを設定します。',
     'allowed_file_types' => '許可するファイルタイプ',
-    'max_file_size' => '最大ファイルサイズ',
-    'file_size_range' => '(1MB - 100MB)',
-    'save_confirmation_title' => 'メディア設定保存の確認',
-    'save_confirmation_message' => 'メディア設定を保存しますか？',
     'svg_warning' => 'SVGファイルはセキュリティリスクがあります',
     'zip_warning' => 'ZIPファイルはセキュリティリスクがあります',
     'pdf_warning' => 'PDFファイルはマクロを含む可能性があります',

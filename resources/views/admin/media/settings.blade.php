@@ -188,9 +188,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     </div>
                 </div>
             </div>
-
-            {{-- For legacy compatibility (hidden) --}}
-            <input type="hidden" name="max_file_size" value="{{ round($maxFileSize / 1024, 1) }}">
         </div>
 
         {{-- Security settings --}}

@@ -49,7 +49,7 @@ use App\Facades\Audit;
 class UpdateMediaSettingsAction extends AbstractAction
 {
     protected const SETTING_KEYS = [
-        'allowed_file_types', 'max_file_size',
+        'allowed_file_types',
         'max_file_size_image', 'max_file_size_video',
         'max_file_size_document', 'max_file_size_archive',
         'svg_sanitization_enabled', 'zip_security_enabled',
@@ -80,7 +80,6 @@ class UpdateMediaSettingsAction extends AbstractAction
         $before = $this->mediaSettingRepository->getMultiple(static::SETTING_KEYS);
 
         $this->mediaSettingRepository->set('allowed_file_types', $data['allowed_file_types'] ?? []);
-        $this->mediaSettingRepository->set('max_file_size', round(($data['max_file_size'] ?? 2) * 1024));
 
         $this->mediaSettingRepository->set('max_file_size_image', round(($data['max_file_size_image'] ?? 10) * 1024));
         $this->mediaSettingRepository->set('max_file_size_video', round(($data['max_file_size_video'] ?? 300) * 1024));

@@ -423,7 +423,6 @@ class AdminMediaController extends AdminLoggedInController
         }
 
         $allowedFileTypes = $this->mediaSettingRepository->get('allowed_file_types', []);
-        $maxFileSize = $this->mediaSettingRepository->get('max_file_size', '2048');
 
         $fileExtensions = config('admin.files.fileExtensions');
         $fileExtensionNames = config('admin.files.fileExtensionNames');
@@ -432,7 +431,6 @@ class AdminMediaController extends AdminLoggedInController
         $securitySettings = $this->mediaSecurityService->getSecuritySettings();
 
         $this->viewParams['allowedFileTypes'] = $allowedFileTypes;
-        $this->viewParams['maxFileSize'] = $maxFileSize;
         $this->viewParams['fileExtensions'] = $fileExtensions;
         $this->viewParams['fileExtensionNames'] = $fileExtensionNames;
         $this->viewParams['securitySettings'] = $securitySettings;
