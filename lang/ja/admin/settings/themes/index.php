@@ -151,6 +151,16 @@ return [
         'not_verified_description' => '検証情報が不足しています（未スキャン、権限定義なし、署名なし等）。',
     ],
 
+    // かんたんモードのバッジ（健全性と動作のみ）
+    'simple' => [
+        'health_safe' => '安全',
+        'health_caution' => '注意',
+        'health_problem' => '問題あり',
+        'operation_usable' => '可能',
+        'operation_unusable' => '不可',
+        'unknown' => '不明',
+    ],
+
     // 検証状態
     'verification' => [
         // 署名

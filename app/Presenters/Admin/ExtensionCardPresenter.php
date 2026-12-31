@@ -172,6 +172,9 @@ class ExtensionCardPresenter
             'authorName' => $author['name'],
             'isInstalled' => $isInstalled,
             'isEnabled' => $isEnabled,
+            // The default theme can never be uninstalled; the controller
+            // refuses it, so the card does not offer it.
+            'isDefault' => $slug !== '' && $slug === config('themes.default_theme_slug', 'dixlase-onepage'),
             'thumbnailUrl' => $thumbnailUrl,
             'permissionSummary' => $permissionSummary,
             'hasPermissions' => $badge['hasPermissions'],
@@ -228,6 +231,8 @@ class ExtensionCardPresenter
             'ownedTablesData' => self::buildOwnedTablesData('theme', $directory, $auditResult),
             // Scan freshness (badge state + thresholds)
             'scanFreshness' => self::buildScanFreshness($auditResult, (bool) ($isModel ? ($theme->files_changed ?? false) : ($theme['files_changed'] ?? false))),
+            // Simple mode display (health + operation only), as on plugin cards
+            ...self::computeSimpleDisplayData($healthStatus, $operationStatus, $auditedAt, 'admin/settings/themes/index'),
         ];
     }
 
@@ -1045,9 +1050,9 @@ class ExtensionCardPresenter
      * @param  array<string, string>  $operationStatus
      * @return array<string, string>
      */
-    private static function computeSimpleDisplayData(?string $healthStatus, array $operationStatus, ?string $auditedAt): array
+    private static function computeSimpleDisplayData(?string $healthStatus, array $operationStatus, ?string $auditedAt, string $translationPrefix = 'admin/settings/plugins/index'): array
     {
-        $prefix = 'admin/settings/plugins/index.simple.';
+        $prefix = $translationPrefix.'.simple.';
 
         // Not scanned: show "unknown" for both
         if ($auditedAt === null) {

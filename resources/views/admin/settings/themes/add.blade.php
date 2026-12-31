@@ -223,6 +223,38 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 @endsection
 
 @push('modals')
+    {{-- Download confirmation modal (opened by onlineThemes.download()) --}}
+    <x-ui-modal
+        id="confirmDownloadThemeModal"
+        :title="__('admin/settings/themes/add.online.download_confirm_title')"
+        message=""
+        iconType="info"
+        confirmColor="blue"
+    >
+        <div class="modal-message text-center">
+            <p id="confirmDownloadThemeMessage"
+               class="text-sm text-gray-700 dark:text-gray-300"
+               data-template="{{ __('admin/settings/themes/add.online.download_confirm_message', ['name' => '__NAME__']) }}"></p>
+        </div>
+        <x-slot:footer>
+            <x-form-button
+                type="button"
+                :label="__('common.cancel')"
+                variant="secondary"
+                class="mx-2"
+                @click="close()"
+            />
+            <x-form-button
+                type="button"
+                id="confirmDownloadThemeBtn"
+                :label="__('admin/settings/themes/add.online.download')"
+                variant="primary"
+                icon="fas fa-download"
+                class="mx-2"
+            />
+        </x-slot:footer>
+    </x-ui-modal>
+
     {{-- Downloading modal (called by openModal from onlineThemes.download()) --}}
     <x-ui-modal
         id="downloadingThemeModal"
