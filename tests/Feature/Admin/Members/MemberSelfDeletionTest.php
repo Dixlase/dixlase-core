@@ -35,11 +35,17 @@
 namespace Tests\Feature\Admin\Members;
 
 use App\Enums\MemberRole;
+use App\Enums\Permission;
+use App\Enums\PermissionGrantType;
 use App\Http\Middleware\CheckInstallationReady;
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\EnsureEmailIsVerified;
+use App\Models\CustomRole;
+use App\Models\CustomRolePermissionOverride;
 use App\Models\Member;
+use App\Models\RolePermissionOverride;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\View;
 use Tests\Concerns\BypassesRecentAuthentication;
@@ -115,6 +121,43 @@ class MemberSelfDeletionTest extends TestCase
             ->assertSessionHas('error', __('admin/members/index.messages.initial_member_cannot_delete'));
 
         $this->assertNotSoftDeleted($this->initialAdmin);
+    }
+
+    public function test_a_member_cannot_delete_a_member_ranked_above_them(): void
+    {
+        // Deleting members is super-admin only by default. A site can hand it
+        // to a lower role: the menu through the role permission settings,
+        // the permission through a custom role.
+        foreach (['members', 'members.index'] as $menuKey) {
+            RolePermissionOverride::create([
+                'source_type' => 'core',
+                'source_id' => null,
+                'menu_key' => $menuKey,
+                'access_roles' => MemberRole::ADMIN->value,
+                'view_roles' => MemberRole::ADMIN->value,
+                'updated_by' => $this->initialAdmin->id,
+            ]);
+        }
+        $role = CustomRole::create([
+            'slug' => 'member-manager',
+            'name' => ['en' => 'Member manager'],
+            'base_role' => MemberRole::ADMIN,
+        ]);
+        CustomRolePermissionOverride::create([
+            'site_id' => 1,
+            'custom_role_id' => $role->id,
+            'permission' => Permission::MEMBERS_DELETE->value,
+            'grant_type' => PermissionGrantType::Grant,
+        ]);
+        $role->assignTo($this->staff);
+        Cache::flush();
+
+        $this->actingAs($this->staff, 'member')
+            ->delete(route('admin.members.destroy', ['member' => $this->secondOwner->id]))
+            ->assertRedirect(route('admin.members.index'))
+            ->assertSessionHas('error', __('admin/members/index.messages.insufficient_permissions'));
+
+        $this->assertNotSoftDeleted($this->secondOwner);
     }
 
     public function test_no_delete_button_for_your_own_account(): void
