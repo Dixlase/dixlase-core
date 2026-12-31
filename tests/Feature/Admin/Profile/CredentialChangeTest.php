@@ -194,6 +194,26 @@ class CredentialChangeTest extends TestCase
         $this->assertNoticeSentTo('staff@example.com', pending: true);
     }
 
+    public function test_saving_other_fields_keeps_an_email_change_waiting_for_confirmation(): void
+    {
+        $this->mailServerTested();
+        $this->saveProfileWithEmail('new@example.com');
+
+        // The form shows the current address while the change is pending
+        $this->actingAs($this->staff, 'member')
+            ->post(route('admin.profile.basic.update'), [
+                'account_name' => $this->staff->account_name,
+                'display_name' => 'Renamed',
+                'email' => 'staff@example.com',
+                'locale' => 'ja',
+            ])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Renamed', $this->staff->fresh()->display_name);
+        $this->assertSame('staff@example.com', $this->staff->fresh()->email);
+        $this->assertSame('new@example.com', $this->staff->fresh()->pending_email);
+    }
+
     public function test_an_email_change_that_applies_at_once_is_reported_to_the_previous_address(): void
     {
         $this->saveProfileWithEmail('new@example.com');
