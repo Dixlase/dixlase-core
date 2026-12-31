@@ -36,6 +36,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Services\Extension\ExtensionSourceSidecar;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use ZipArchive;
@@ -118,6 +119,13 @@ final class ExtensionArchive
             if (! $zip->extractTo($staging) || ! is_dir($staging.'/'.$root)) {
                 return false;
             }
+
+            // The source sidecar is written by core after a download it
+            // performed itself, and the install step trusts it to say where
+            // the extension came from. One shipped inside an archive is not
+            // core's, so it never reaches the extension directory; a
+            // download writes its own once this returns.
+            File::delete($staging.'/'.$root.'/'.ExtensionSourceSidecar::FILENAME);
 
             File::ensureDirectoryExists(rtrim($parentDir, '/'));
 
