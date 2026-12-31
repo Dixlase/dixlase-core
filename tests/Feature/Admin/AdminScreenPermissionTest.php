@@ -160,7 +160,9 @@ class AdminScreenPermissionTest extends TestCase
 
         $this->actingAs($editor, 'member')->get(route('admin.front.settings'))->assertForbidden();
         $this->actingAs($editor, 'member')->post(route('admin.front.settings.store'), [])->assertForbidden();
-        $this->assertNotForbidden($this->actingAs($editor, 'member')->get(route('admin.front.index')));
+        // Front page screens default to administrators and above, so the
+        // overview is closed to an editor as well.
+        $this->actingAs($editor, 'member')->get(route('admin.front.index'))->assertForbidden();
     }
 
     // ---- Members ----
