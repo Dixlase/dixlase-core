@@ -37,6 +37,7 @@ namespace Tests\Unit\Middleware;
 use App\Enums\MemberRole;
 use App\Http\Middleware\CheckInstallationReady;
 use App\Models\Member;
+use App\Support\Install\InstalledMarker;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -197,5 +198,64 @@ class CheckInstallationReadyEnvironmentFileTest extends TestCase
         }
 
         $this->assertFileDoesNotExist($this->envFile());
+    }
+
+    public function test_a_marked_site_whose_database_is_out_of_reach_is_refused(): void
+    {
+        // .env went with the flag, and the recreated defaults do not reach
+        // the database (the empty test database stands in for that): only
+        // the marker remembers the install.
+        InstalledMarker::mark();
+        $this->setInstalled(false);
+        config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
+
+        try {
+            $this->handleRequest('/install');
+            $this->fail('A site recorded as installed must not open the wizard.');
+        } catch (HttpException $e) {
+            $this->assertSame(503, $e->getStatusCode());
+            $this->assertSame(__('http/middleware/check_installation_ready.installed_site_without_env'), $e->getMessage());
+        }
+
+        $this->assertFileDoesNotExist($this->envFile());
+    }
+
+    public function test_a_marked_site_without_a_key_is_refused_and_nothing_is_written(): void
+    {
+        InstalledMarker::mark();
+        $this->setInstalled(false);
+        config(['app.key' => '']);
+
+        try {
+            $this->handleRequest();
+            $this->fail('A site recorded as installed must not generate a key.');
+        } catch (HttpException $e) {
+            $this->assertSame(503, $e->getStatusCode());
+        }
+
+        $this->assertFileDoesNotExist($this->envFile());
+    }
+
+    public function test_without_the_marker_a_site_that_was_never_installed_is_set_up(): void
+    {
+        $this->setInstalled(false);
+        config(['app.key' => '']);
+
+        $this->handleRequest('/install');
+
+        $this->assertFileExists($this->envFile());
+        $this->assertMatchesRegularExpression('/^APP_KEY=base64:.+$/m', (string) file_get_contents($this->envFile()));
+    }
+
+    public function test_an_installed_site_records_the_marker(): void
+    {
+        $this->setInstalled(true);
+        config(['app.key' => 'base64:'.base64_encode(random_bytes(32))]);
+        file_put_contents($this->envFile(), 'APP_KEY=base64:'.base64_encode(random_bytes(32))."\nINSTALLED=true\n");
+        $this->assertFalse(InstalledMarker::exists());
+
+        $this->handleRequest();
+
+        $this->assertTrue(InstalledMarker::exists());
     }
 }

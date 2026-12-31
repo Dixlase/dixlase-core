@@ -45,6 +45,7 @@ use App\Services\Core\CoreUpdater;
 use App\Services\FileIntegrityService;
 use App\Services\Security\IntegrityKeyring;
 use App\Support\Install\EnvFile;
+use App\Support\Install\InstalledMarker;
 use App\Support\Install\InstallLogFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
@@ -87,6 +88,9 @@ class InstallFinalizer
         }
 
         EnvFile::update($envUpdates);
+
+        // The record of the install that survives a lost .env.
+        InstalledMarker::mark();
 
         // Apply immediately, so anything later in this process sees it.
         putenv('INSTALLED=true');

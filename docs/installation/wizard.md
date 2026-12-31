@@ -178,6 +178,17 @@ Click **Finalize** to set `INSTALLED=true` in your `.env` file. After finalizati
 - Review `storage/logs/install.log` for errors
 - Ensure sufficient disk space for migrations and seeding
 
+### The Site Answers 503 After Losing `.env`
+
+An installed site records the installation in `storage/framework/installed` as well
+as in `.env`. When that file exists and `.env` is missing or has no `APP_KEY`, the
+site answers 503 instead of opening the wizard or generating a new key, because a
+new key would make the existing sessions and encrypted settings unreadable.
+
+- Restore the original `.env` (or at least its `APP_KEY`) from your backup.
+- To install the site again from scratch on purpose, delete
+  `storage/framework/installed` together with `.env`.
+
 ---
 
 ## Installing from the command line

@@ -36,6 +36,7 @@ namespace App\Http\Middleware;
 
 use App\Support\Install\FinalizePendingMarker;
 use App\Support\Install\FinalizeRedirectTarget;
+use App\Support\Install\InstalledMarker;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -97,14 +98,30 @@ class CheckInstallationReady
         // installed site's configuration, so it stops here instead.
         if ($this->environmentFileNeedsSetup($envPath)) {
             $probe = [];
-            if ($isInstalled || $this->checkMigrationCompleted($probe)) {
+            $marked = InstalledMarker::exists();
+            $migrated = ! $isInstalled && $this->checkMigrationCompleted($probe);
+            if ($isInstalled || $migrated || $marked) {
                 if (empty(config('app.key'))) {
                     Log::critical('The site is installed but has no APP_KEY. Refusing to create .env or generate a key from a web request; restore the original .env (or APP_KEY).', [
                         'env_file_exists' => file_exists($envPath),
                         'installed_flag' => $isInstalled,
+                        'installed_marker' => $marked,
                     ]);
 
                     abort(503, __('http/middleware/check_installation_ready.installed_site_without_app_key'));
+                }
+
+                // Known to be installed only from the marker: the flag and
+                // the database are both out of reach (the usual case once
+                // .env is lost on MySQL / MariaDB). Opening the wizard here
+                // would install over the site, so stop instead.
+                if (! $isInstalled && ! $migrated) {
+                    Log::critical('The site is recorded as installed, but its .env is missing or incomplete and the database cannot be reached. Refusing to open the install wizard; restore the original .env.', [
+                        'env_file_exists' => file_exists($envPath),
+                        'installed_marker' => InstalledMarker::path(),
+                    ]);
+
+                    abort(503, __('http/middleware/check_installation_ready.installed_site_without_env'));
                 }
 
                 // The key reaches the application from the process
@@ -128,6 +145,11 @@ class CheckInstallationReady
         if ($this->shouldSelfHealInstalledFlag($request, $isInstalled, $isMigrated)) {
             $this->selfHealInstalledFlag($envPath);
             $isInstalled = true;
+        }
+
+        // Sites installed before the marker existed get one here.
+        if ($isInstalled && ! InstalledMarker::exists()) {
+            InstalledMarker::mark();
         }
 
         // Do not output logs after installation is complete
