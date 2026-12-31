@@ -102,6 +102,21 @@ class CspComplianceScanner
     }
 
     /**
+     * Scan core's own views
+     *
+     * The same checks scanPlugin() and scanTheme() apply to an extension,
+     * run over core's resources/views, so core is held to the rule it sets
+     * for extensions. There is no manifest to read, so has_csp_config is
+     * always false and the status is decided by the views alone.
+     *
+     * @param  string|null  $dir  Views directory; defaults to resource_path('views')
+     */
+    public function scanCore(?string $dir = null): array
+    {
+        return $this->scan($dir ?? resource_path('views'), 'core', 'core');
+    }
+
+    /**
      * Resolve actual directory path from slug
      *
      * Slug is kebab-case (e.g. my-plugin), but
@@ -188,9 +203,13 @@ class CspComplianceScanner
         }
 
         // Check for CSP settings in plugin.json / theme.json
-        $metaFile = $type === 'plugin' ? "{$dir}/plugin.json" : "{$dir}/theme.json";
+        $metaFile = match ($type) {
+            'plugin' => "{$dir}/plugin.json",
+            'theme' => "{$dir}/theme.json",
+            default => null,
+        };
         $hasCspConfig = false;
-        if (File::exists($metaFile)) {
+        if ($metaFile !== null && File::exists($metaFile)) {
             $json = json_decode(File::get($metaFile), true);
             $hasCspConfig = isset($json['csp']);
         }
@@ -442,12 +461,15 @@ class CspComplianceScanner
         array $summary,
     ): array {
         // Also check plugin.json declarations
-        $metaFile = $type === 'plugin'
-            ? ExtensionDirectories::pluginsRoot($slug).DIRECTORY_SEPARATOR.'plugin.json'
-            : ExtensionDirectories::themesRoot($slug).DIRECTORY_SEPARATOR.'theme.json';
+        // Core has no manifest to declare a csp section in
+        $metaFile = match ($type) {
+            'plugin' => ExtensionDirectories::pluginsRoot($slug).DIRECTORY_SEPARATOR.'plugin.json',
+            'theme' => ExtensionDirectories::themesRoot($slug).DIRECTORY_SEPARATOR.'theme.json',
+            default => null,
+        };
 
         $hasCspConfig = false;
-        if (File::exists($metaFile)) {
+        if ($metaFile !== null && File::exists($metaFile)) {
             $json = json_decode(File::get($metaFile), true);
             $hasCspConfig = isset($json['csp']);
         }

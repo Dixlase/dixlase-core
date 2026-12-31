@@ -599,4 +599,52 @@ class CspComplianceScannerTest extends TestCase
 
         $this->assertEmpty($result['violations']);
     }
+
+    // =====================================================
+    // Core's own views (#952)
+    // =====================================================
+
+    /**
+     * scanCore() runs the extension checks over a views tree, and reports
+     * an inline handler in core the same way it does in a plugin
+     */
+    public function test_scan_core_reports_an_inline_handler_in_a_views_tree(): void
+    {
+        $views = $this->pluginsRoot.DIRECTORY_SEPARATOR.'core-views';
+        File::ensureDirectoryExists("{$views}/admin");
+        File::put("{$views}/admin/list.blade.php", '<select onchange="go(this.value)"></select>');
+
+        $result = $this->scanner->scanCore($views);
+
+        $this->assertSame('inline_required', $result['status']);
+        $this->assertSame(1, $result['summary']['event_handlers']);
+        $this->assertSame('admin/list.blade.php', $result['violations'][0]['file']);
+        $this->assertFalse($result['has_csp_config']);
+    }
+
+    /**
+     * A clean views tree is compatible; core has no manifest, so it is never
+     * reported as csp_ready from a declaration
+     */
+    public function test_scan_core_reports_a_clean_views_tree_as_compatible(): void
+    {
+        $views = $this->pluginsRoot.DIRECTORY_SEPARATOR.'core-views';
+        File::ensureDirectoryExists($views);
+        File::put("{$views}/page.blade.php", '<button type="button" @click="open()">Open</button>');
+
+        $result = $this->scanner->scanCore($views);
+
+        $this->assertSame('compatible', $result['status']);
+        $this->assertSame([], $result['violations']);
+    }
+
+    /**
+     * Without an argument it scans core's resources/views
+     */
+    public function test_scan_core_defaults_to_core_resources_views(): void
+    {
+        $result = $this->scanner->scanCore();
+
+        $this->assertNotSame('unknown', $result['status']);
+    }
 }
