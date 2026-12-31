@@ -72,11 +72,11 @@ class AdminSystemDatabaseController extends AdminLoggedInController
     {
         $validated = $request->validated();
         $type = $validated['type'];
-        $days = (int) $validated['days'];
+        $days = (int) ($validated['days'] ?? 0);
 
         try {
             if ($type === 'all') {
-                $allDays = (int) $request->input('all_days', 30);
+                $allDays = (int) $validated['all_days'];
                 $result = $this->cleanupService->cleanupAll($allDays, true, AdminHelper::getMember(), 'admin_database');
             } else {
                 $result = $this->cleanupService->cleanup($type, $days, true, AdminHelper::getMember(), 'admin_database');

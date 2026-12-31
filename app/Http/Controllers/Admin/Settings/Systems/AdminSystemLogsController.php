@@ -568,6 +568,9 @@ class AdminSystemLogsController extends AdminLoggedInController
         $this->viewParams['severities'] = ['debug', 'info', 'notice', 'warning', 'error', 'critical', 'alert', 'emergency'];
         $this->viewParams['outcomes'] = ['success', 'failure', 'denied', 'pending', 'unknown'];
         $this->viewParams['tableExists'] = true;
+        $member = AdminHelper::getMember();
+        $this->viewParams['canExportAuditLog'] = $member !== null
+            && PermissionService::memberCan($member, Permission::AUDIT_LOGS_EXPORT);
         $this->addLogColorMaps();
 
         return view('admin::settings.systems.logs.index', $this->viewParams);
@@ -612,6 +615,13 @@ class AdminSystemLogsController extends AdminLoggedInController
      */
     public function auditExport(Request $request)
     {
+        // Exporting is reserved for AUDIT_LOGS_EXPORT (SUPER_ADMIN). The menu
+        // gate on the route only says the member may open the log (#1469).
+        $member = AdminHelper::getMember();
+        if ($member === null || ! PermissionService::memberCan($member, Permission::AUDIT_LOGS_EXPORT)) {
+            abort(403);
+        }
+
         if (! Schema::hasTable('audit_logs')) {
             return redirect()->route('admin.settings.systems.logs', ['type' => 'audit', 'view' => 'db'])
                 ->with('error', __('admin/settings/systems/logs/index.table_not_exists'));

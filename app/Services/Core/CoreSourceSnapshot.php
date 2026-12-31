@@ -259,8 +259,7 @@ class CoreSourceSnapshot
      *   1. Runtime-created symlinks under public/ — public/storage
      *      (from `php artisan storage:link`), public/assets/themes/
      *      <slug> and public/assets/plugins/<slug> (from
-     *      `dls:theme:symlink` / `dls:plugin:symlink`), public/assets/
-     *      admin (from `make:link-assets`). They live in the live tree
+     *      `dls:theme:symlink` / `dls:plugin:symlink`). They live in the live tree
      *      but never in the staged tree, so they would be lost when
      *      the staged tree becomes the new live tree. Before the
      *      rename we scan the live tree for these and recreate them

@@ -45,7 +45,8 @@ use App\Models\Member;
 /**
  * Delete a member account
  *
- * Prevents deletion of the initial admin (ID=1).
+ * Prevents deletion of the initial admin (ID=1) and of the acting member's
+ * own account (issue #1477); the failure's metadata carries the reason.
  */
 class DeleteMemberAction extends AbstractAction
 {
@@ -76,7 +77,11 @@ class DeleteMemberAction extends AbstractAction
     protected function handle(Actor $actor, array $data): ActionResult
     {
         if ($this->member->id === 1) {
-            return ActionResult::failure('Cannot delete the initial admin account.');
+            return ActionResult::failure('Cannot delete the initial admin account.', ['reason' => 'initial_admin']);
+        }
+
+        if ($actor->getActorType() === 'member' && $actor->getActorId() === $this->member->id) {
+            return ActionResult::failure('Cannot delete your own account.', ['reason' => 'self']);
         }
 
         $label = $this->member->display_name ?? $this->member->account_name;

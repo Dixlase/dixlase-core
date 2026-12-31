@@ -68,7 +68,9 @@ class AdminSystemDatabaseCleanupRequest extends FormRequest
 
         return [
             'type' => 'required|in:'.implode(',', $allTypes),
-            'days' => 'required|integer|min:0|max:365',
+            // The Clean Up All form sends all_days, not days (#1468).
+            'days' => 'required_unless:type,all|integer|min:0|max:365',
+            'all_days' => 'required_if:type,all|integer|min:0|max:365',
         ];
     }
 }

@@ -82,7 +82,7 @@ class PluginUpdate extends Command
         }
 
         if (! $plugin->source_id) {
-            $this->error("Plugin '{$slug}' has no linked source. Use dls:plugin:download instead.");
+            $this->error("Plugin '{$slug}' has no linked source. Link it with `dls:plugin:install {$plugin->directory} --source=<id>` (see dls:source:list).");
 
             return self::FAILURE;
         }
