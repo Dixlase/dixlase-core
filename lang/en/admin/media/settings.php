@@ -44,8 +44,6 @@ return [
     'zip_warning' => 'ZIP files have security risks',
     'pdf_warning' => 'PDF files may contain macros',
     'docx_warning' => 'Word files may contain macros',
-    'tex_warning' => 'TeX files may execute external commands',
-    'zip_security_note' => 'ZIP files are subject to security checks',
     'risky_types_warning_title' => 'File types with security risks are enabled',
     'risky_types_warning_description' => 'The following file types have security risks. Ensure only trusted users can upload files.',
     'risk' => [

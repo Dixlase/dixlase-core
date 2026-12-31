@@ -44,8 +44,6 @@ return [
     'zip_warning' => 'ZIPファイルはセキュリティリスクがあります',
     'pdf_warning' => 'PDFファイルはマクロを含む可能性があります',
     'docx_warning' => 'Wordファイルはマクロを含む可能性があります',
-    'tex_warning' => 'TeXファイルは外部コマンドを実行する可能性があります',
-    'zip_security_note' => 'ZIPファイルはセキュリティチェックが適用されます',
     'risky_types_warning_title' => 'セキュリティリスクのあるファイルタイプが有効です',
     'risky_types_warning_description' => '以下のファイルタイプにはセキュリティリスクがあります。信頼できるユーザーのみがアップロードできるようにしてください。',
     'risk' => [

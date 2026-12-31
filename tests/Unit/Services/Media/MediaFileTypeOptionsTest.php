@@ -84,5 +84,8 @@ class MediaFileTypeOptionsTest extends TestCase
         $this->assertStringNotContainsString("'tex'", $view);
         $this->assertStringNotContainsString('riskyTypes.tex', $view);
         $this->assertStringNotContainsString("'tex'", $script);
+
+        $controller = (string) file_get_contents(app_path('Http/Controllers/Admin/Media/AdminMediaController.php'));
+        $this->assertStringNotContainsString('tex_warning', $controller);
     }
 }
