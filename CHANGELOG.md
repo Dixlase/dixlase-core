@@ -43,6 +43,58 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.3.14] — 2026-12-31
+
+Version 0.3.14 is named by the maintainer; it collects every change since 0.3.13 (#1465, #1470, #1471,
+#1472, #1473, #1478, #1479, #1480, #1487, #1488, #1489, #1490, #1491, #1492, #1496, #1497, #1498, #1499).
+The extension API (`dixlase_api`) stays at 0.1.
+
+Upgrading: no migrations. Each API key starts a fresh rate-limit window after the update, because the count
+now lives in the cache (#1470). A link that an earlier `make:link-assets` left at `public/assets/admin` stays
+until the command runs once (#1496). An installed site writes `storage/framework/installed` on its next
+request (#1472).
+
+### Security
+
+- Deleting a member from the admin follows the member hierarchy: a member cannot delete a member who holds
+  a higher role, as editing a member already enforces (#1499, GHSA-wx36-fjc2-cgj2)
+- The audit log's CSV export requires the audit log export permission (Super admin by default), and the
+  Export CSV button is shown only to members who have it (#1473)
+- `dls:theme:install` runs the extension scan gate before the theme's migrations and seeders, as the admin
+  install and `dls:plugin:install` do; only a Blocked result stops it (#1498)
+- An installed site that has lost its `.env` answers 503 instead of opening the installation wizard, using a
+  record of the install kept at `storage/framework/installed` (#1472)
+
+### Added
+
+- The CSP settings have embed switches for Google Calendar, Forms, Docs and Slides (on by default), Instagram
+  and the Facebook Page Plugin (off by default), each allowed only on pages that embed it (#1465)
+
+### Changed
+
+- The per-key API rate limit, and the per-IP limit of the public group, are counted in the cache instead of
+  by counting `api_request_logs` rows on every request. A 429 carries `Retry-After` (#1470)
+- `dls:plugin:download --extract` refuses a plugin directory that already exists, as `dls:theme:download`
+  does, and `dls:plugin:update` points an unlinked plugin to `dls:plugin:install <Directory> --source=<id>`
+  (#1497)
+- `make:link-assets` no longer links the admin views into `public/assets/admin`, reports a plugin or theme
+  link that fails, and exits with 1 then (#1496)
+- The README describes the release ZIP as it ships, and the quick install needs only PHP (#1488)
+
+### Fixed
+
+- Database cleanup removes only the rows each cleanup describes: used or invalidated recovery codes, and
+  expired or deleted backup records. Clean Up All runs (#1471)
+- The member list keeps its role and status filters selected, and role options carry the role values (#1478)
+- The force-logout-all messages are translated (#1479)
+- A member cannot delete their own account from the admin screens, and the screens no longer offer it (#1480)
+- Profile: the passkeys and codes screen shows its own heading (#1487); the overview card shows the
+  two-factor mode in effect (#1489); saving the basic information keeps a pending e-mail change (#1490); an
+  emptied passkey name falls back to the suggested name (#1491); the password requirement list follows the
+  security settings (#1492)
+
+composer.lock locks dixlase/dixlase-onepage v0.6.7, the theme's latest release.
+
 ## [0.3.13] — 2026-12-31
 
 Version 0.3.13 is named by the maintainer; it collects every change since 0.3.12 (#1419, #1440, #1441,
