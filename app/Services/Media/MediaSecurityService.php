@@ -57,11 +57,14 @@ class MediaSecurityService
 
     /**
      * Categories by file type
+     *
+     * Only the types the media settings can allow (config/admin/files.php),
+     * plus jpeg, which an allowed jpg also accepts (#1507)
      */
     protected array $fileTypeCategories = [
         'image' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'],
-        'video' => ['mp4', 'webm', 'mov', 'avi'],
-        'document' => ['pdf', 'docx', 'doc', 'txt'],
+        'video' => ['mp4'],
+        'document' => ['pdf', 'docx', 'txt'],
         'archive' => ['zip'],
     ];
 

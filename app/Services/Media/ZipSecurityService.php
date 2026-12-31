@@ -131,16 +131,20 @@ class ZipSecurityService
                 ]));
             }
 
-            // Forbidden extension check
+            // Forbidden extension check: an archive carrying an executable or
+            // a script is refused as a whole, so it is never stored
             $extension = strtolower(pathinfo($fileName, PATHINFO_EXTENSION));
             if (in_array($extension, $this->forbiddenExtensions)) {
-                $result->addWarning('forbidden_extension', __('admin/media/security.zip.forbidden_extension', [
+                $result->addError('forbidden_extension', __('admin/media/security.zip.forbidden_extension', [
                     'file' => $fileName,
                     'extension' => $extension,
                 ]));
             }
 
-            // Hidden file check
+            // Hidden file check: only a notice. Archives made by macOS and
+            // other tools routinely carry dot files (.DS_Store, __MACOSX/._*),
+            // and the dangerous ones (.htaccess, .htpasswd) are already
+            // refused by the extension check above
             $baseName = basename($fileName);
             if (str_starts_with($baseName, '.') && $baseName !== '.') {
                 $result->addWarning('hidden_file', __('admin/media/security.zip.hidden_file', [

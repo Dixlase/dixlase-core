@@ -91,7 +91,10 @@ class AdminMediaStoreRequest extends FormRequest
         $maxFileSize = $file instanceof UploadedFile ? $this->maxFileSizeKbFor($file) : $this->getMaxFileSize();
 
         $validFile = __('http/requests/admin/media/admin_media_store_request.please_upload_valid_file');
-        $allowedTypes = __('http/requests/admin/media/admin_media_store_request.allowed_file_types_are').implode(', ', $this->allowedTypes()).__('http/requests/admin/media/admin_media_store_request.period');
+        // With every type switched off, no list of types can be named (#1506)
+        $allowedTypes = $this->getAllowedFileTypes() === []
+            ? __('http/requests/admin/media/admin_media_store_request.no_file_types_allowed')
+            : __('http/requests/admin/media/admin_media_store_request.allowed_file_types_are').implode(', ', $this->allowedTypes()).__('http/requests/admin/media/admin_media_store_request.period');
 
         $messages = [
             'file.required' => __('http/requests/admin/media/admin_media_store_request.file_is_required'),

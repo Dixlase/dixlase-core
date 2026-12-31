@@ -36,6 +36,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     // See components/admin/save-button.blade.php for the CheckMenuAccess contract.
     $viewOnly = ! ($menuEditable ?? true);
     $tooltipText = $viewOnly ? __('common.view_only_action_disabled') : '';
+    // Deleting needs the media delete permission (editor and above), which is
+    // stricter than edit access: members without it get no delete button.
+    $mediaDeletable = ($mediaDeletable ?? false);
 @endphp
 
 @section('content')
@@ -152,18 +155,21 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         <i class="fas fa-download"></i> {{ __('common.download') }}
                     </a>
 
-                    <button type="button"
-                            @if($viewOnly) disabled @endif
-                            @if($viewOnly) title="{{ $tooltipText }}" @endif
-                            @click="$openModal('deleteModal')"
-                            class="bg-red-500 text-white py-2 px-4 rounded flex items-center gap-2 hover:bg-red-600 transition dark:bg-red-600 dark:hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed">
-                        <i class="fas fa-trash-alt"></i> {{ __('common.delete') }}
-                    </button>
+                    @if($mediaDeletable)
+                        <button type="button"
+                                @if($viewOnly) disabled @endif
+                                @if($viewOnly) title="{{ $tooltipText }}" @endif
+                                @click="$openModal('deleteModal')"
+                                class="bg-red-500 text-white py-2 px-4 rounded flex items-center gap-2 hover:bg-red-600 transition dark:bg-red-600 dark:hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed">
+                            <i class="fas fa-trash-alt"></i> {{ __('common.delete') }}
+                        </button>
+                    @endif
                 </div>
             </div>
         </div>
     </div>
 
+    @if($mediaDeletable)
     <!-- Delete form -->
     <form id="deleteMediaForm" action="{{ route('admin.media.delete', $media->id) }}" method="POST" style="display: none;">
         @csrf
@@ -181,6 +187,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         confirm_color="red"
         form="deleteMediaForm"
     />
+    @endif
 @endsection
 
 {{-- The shared save button asks before saving and guards unsaved edits

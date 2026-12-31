@@ -38,6 +38,7 @@ return [
     'select_file' => 'メディアファイルを選択',
     'drag_drop_text' => 'ここにファイルをドラッグするか、クリックしてアップロード',
     'supported_formats' => '対応形式:',
+    'no_file_types_allowed' => '許可されたファイルタイプがないため、アップロードできません。メディア設定で1つ以上オンにしてください。',
     'multiple_files_hint' => '複数ファイルを一度に選択できます',
     'upload_progress' => 'アップロード進捗',
     'back_to_list' => 'メディア一覧に戻る',
@@ -51,5 +52,8 @@ return [
 
     'error' => [
         'file_not_found' => 'ファイルが見つかりません。',
+        'upload_failed' => 'アップロードに失敗しました。',
+        'upload_failed_status' => 'アップロードに失敗しました（:status）。',
+        'network' => 'サーバーにつながらず、アップロードできませんでした。接続を確かめて、もう一度試してください。',
     ],
 ];

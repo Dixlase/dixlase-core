@@ -21,6 +21,7 @@
 
 namespace Tests\Unit\View;
 
+use App\Services\Csp\CspComplianceScanner;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ViewErrorBag;
@@ -97,57 +98,30 @@ class InlineEventHandlerTest extends TestCase
     }
 
     /**
-     * Core's own views are never scanned for this.
+     * Core's own views go through the same scanner as an extension.
      *
-     * CspComplianceScanner lists every one of these attributes in
-     * EVENT_HANDLER_ATTRIBUTES and matches them in detectEventHandlers(), but
-     * its only entry points are scanPlugin() and scanTheme(). So the project
-     * held extensions to a rule its own views broke, with nothing to notice.
-     *
-     * This test is what notices. A view that carries one fails it.
+     * CspComplianceScanner used to have only scanPlugin() and scanTheme(), so
+     * the project held extensions to a rule its own views broke, with nothing
+     * to notice (#952). scanCore() runs the same checks over resources/views,
+     * and this test is the CI gate: a view that carries an inline event
+     * handler or a javascript: URL fails it.
      */
-    public function test_core_views_carry_no_inline_handler(): void
+    public function test_core_views_carry_no_inline_handler_or_javascript_url(): void
     {
-        $attributes = implode('|', [
-            'onclick', 'ondblclick', 'onmousedown', 'onmouseup', 'onmouseover',
-            'onmousemove', 'onmouseout', 'onmouseenter', 'onmouseleave',
-            'onkeydown', 'onkeypress', 'onkeyup',
-            'onfocus', 'onblur', 'onchange', 'oninput', 'onsubmit', 'onreset',
-            'onselect', 'oncontextmenu',
-            'onload', 'onunload', 'onbeforeunload', 'onerror', 'onresize', 'onscroll',
-            'ondrag', 'ondragend', 'ondragenter', 'ondragleave', 'ondragover',
-            'ondragstart', 'ondrop',
-            'oncopy', 'oncut', 'onpaste',
-            'ontouchstart', 'ontouchmove', 'ontouchend', 'ontouchcancel',
-            'onanimationend', 'onanimationiteration', 'onanimationstart',
-            'ontransitionend',
-        ]);
+        $result = app(CspComplianceScanner::class)->scanCore();
 
-        $root = resource_path('views');
-        $found = [];
-
-        $files = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($root, \RecursiveDirectoryIterator::SKIP_DOTS)
+        $found = array_map(
+            fn (array $v): string => "{$v['file']}:{$v['line']}: {$v['match']}",
+            array_values(array_filter(
+                $result['violations'],
+                fn (array $v): bool => in_array($v['type'], ['event_handler', 'javascript_url'], true)
+            ))
         );
-
-        foreach ($files as $file) {
-            if (! $file->isFile() || ! str_ends_with($file->getFilename(), '.blade.php')) {
-                continue;
-            }
-
-            $relative = str_replace($root.'/', '', $file->getPathname());
-
-            $content = (string) file_get_contents($file->getPathname());
-
-            if (preg_match('/\b(?:'.$attributes.')\s*=\s*["\'][^"\']*["\']/i', $content, $m)) {
-                $found[] = $relative.': '.$m[0];
-            }
-        }
 
         $this->assertSame(
             [],
             $found,
-            'A view carries an inline event handler. '.
+            'A view carries an inline event handler or a javascript: URL. '.
             "script-src-attr is 'none' in every CSP preset but development, so the browser ".
             "refuses it. Use an Alpine binding, or render the behaviour server-side:\n".
             implode("\n", $found)

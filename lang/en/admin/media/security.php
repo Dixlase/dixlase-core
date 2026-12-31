@@ -52,7 +52,7 @@ return [
         'too_many_files' => 'Too many files in ZIP (:count / max :max)',
         'path_traversal' => 'ZIP file contains dangerous path: :file',
         'forbidden_extension' => 'ZIP file contains forbidden extension: :file (:extension)',
-        'hidden_file' => 'ZIP file contains hidden file: :file',
+        'hidden_file' => 'ZIP file contains a hidden file (the archive was still accepted): :file',
         'size_exceeded' => 'Uncompressed ZIP size exceeds limit (:size / max :max)',
         'compression_bomb' => 'Possible ZIP bomb detected. Compression ratio too high (:ratio times / max :max times)',
     ],
