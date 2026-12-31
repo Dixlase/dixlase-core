@@ -107,7 +107,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 <i class="fas fa-chevron-right text-gray-400"></i>
             </div>
             <div class="text-sm">
-                @if($twoFaMode?->value > 0)
+                @if($twoFaEnabled ?? false)
                     <span class="inline-flex items-center text-green-600 dark:text-green-400">
                         <i class="fas fa-check-circle mr-1"></i>{{ __('common.enabled') }}
                     </span>
