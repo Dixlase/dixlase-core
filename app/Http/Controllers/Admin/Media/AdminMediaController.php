@@ -404,7 +404,6 @@ class AdminMediaController extends AdminLoggedInController
         }
 
         $allowedFileTypes = $this->mediaSettingRepository->get('allowed_file_types', []);
-        $maxFileSize = $this->mediaSettingRepository->get('max_file_size', '2048');
 
         $fileExtensions = config('admin.files.fileExtensions');
         $fileExtensionNames = config('admin.files.fileExtensionNames');
@@ -413,7 +412,6 @@ class AdminMediaController extends AdminLoggedInController
         $securitySettings = $this->mediaSecurityService->getSecuritySettings();
 
         $this->viewParams['allowedFileTypes'] = $allowedFileTypes;
-        $this->viewParams['maxFileSize'] = $maxFileSize;
         $this->viewParams['fileExtensions'] = $fileExtensions;
         $this->viewParams['fileExtensionNames'] = $fileExtensionNames;
         $this->viewParams['securitySettings'] = $securitySettings;
@@ -422,7 +420,6 @@ class AdminMediaController extends AdminLoggedInController
             'zip' => ['icon' => 'fas fa-file-archive text-orange-500', 'title' => __('admin/media/settings.zip_warning')],
             'pdf' => ['icon' => 'fas fa-file-pdf text-red-400', 'title' => __('admin/media/settings.pdf_warning')],
             'docx' => ['icon' => 'fas fa-file-word text-blue-400', 'title' => __('admin/media/settings.docx_warning')],
-            'tex' => ['icon' => 'fas fa-file-alt text-gray-400', 'title' => __('admin/media/settings.tex_warning')],
         ];
 
         return view('admin.media.settings', $this->viewParams);
