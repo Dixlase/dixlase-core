@@ -36,6 +36,7 @@ return [
     'heading' => 'メディア設定',
     'description' => 'アップロード可能なファイルタイプと最大ファイルサイズを設定します。',
     'allowed_file_types' => '許可するファイルタイプ',
+    'allowed_file_types_none_note' => 'すべてのタイプをオフにすると、ファイルはアップロードできません。',
     'max_file_size' => '最大ファイルサイズ',
     'file_size_range' => '(1MB - 100MB)',
     'save_confirmation_title' => 'メディア設定保存の確認',

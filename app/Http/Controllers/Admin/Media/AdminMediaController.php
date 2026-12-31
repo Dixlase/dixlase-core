@@ -51,6 +51,7 @@ use App\Http\Requests\Admin\Media\AdminMediaUpdateRequest;
 use App\Models\Media;
 use App\Models\MediaTag;
 use App\Services\Media\MediaSecurityService;
+use App\Services\Media\MediaUploadLimits;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -176,8 +177,8 @@ class AdminMediaController extends AdminLoggedInController
 
     public function upload()
     {
-        // Load allowed file types
-        $allowedFileTypes = $this->mediaSettingRepository->get('allowed_file_types', []);
+        // The same list the upload validation checks (#1506)
+        $allowedFileTypes = app(MediaUploadLimits::class)->allowedFileTypes();
         $this->viewParams['allowedFileTypes'] = $allowedFileTypes;
 
         // Display current media settings summary

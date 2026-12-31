@@ -36,6 +36,7 @@ return [
     'allowed_file_types_are' => 'Allowed file types are ',
     'file_is_required' => 'File is required.',
     'file_size_exceeds_limit' => 'File size exceeds the limit. Maximum: :maxFileSizeMBMB.',
+    'no_file_types_allowed' => 'Uploads are turned off: no file type is allowed in the media settings.',
     'period' => '.',
     'please_upload_valid_file' => 'Please upload a valid file.',
 ];

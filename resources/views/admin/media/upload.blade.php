@@ -72,9 +72,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 <div class="flex flex-col items-center justify-center text-center pointer-events-none">
                     <i class="fas fa-cloud-upload-alt text-4xl text-blue-500 mb-3"></i>
                     <p class="text-sm text-gray-600 dark:text-gray-300">{{ __('admin/media/upload.drag_drop_text') }}</p>
-                    <p class="text-xs text-gray-400 mt-1">{{ __('admin/media/upload.supported_formats') }}
-                        <strong>{{ collect($allowedFileTypes)->map(fn($ext) => '.' . $ext)->implode(', ') }}</strong>
-                    </p>
+                    @if(empty($allowedFileTypes))
+                        <p class="text-xs text-red-600 dark:text-red-400 mt-1">{{ __('admin/media/upload.no_file_types_allowed') }}</p>
+                    @else
+                        <p class="text-xs text-gray-400 mt-1">{{ __('admin/media/upload.supported_formats') }}
+                            <strong>{{ collect($allowedFileTypes)->map(fn($ext) => '.' . $ext)->implode(', ') }}</strong>
+                        </p>
+                    @endif
                     <p class="text-xs text-gray-400 mt-1">{{ __('admin/media/upload.multiple_files_hint') }}</p>
                 </div>
             </div>
@@ -132,14 +136,16 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         <section class="mb-4">
             <h4 class="text-xs font-medium text-blue-700 dark:text-blue-400 mb-2">{{ __('admin/media/upload.allowed_file_types') }}</h4>
             <div class="flex flex-wrap gap-2">
-                @foreach($allowedFileTypes as $extension)
+                @forelse($allowedFileTypes as $extension)
                     <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 border border-gray-200 dark:border-gray-600">
                         .{{ $extension }}
                         @if(isset($fileExtensionNames[$extension]))
                             <span class="text-gray-400 dark:text-gray-500 ml-1">({{ $fileExtensionNames[$extension] }})</span>
                         @endif
                     </span>
-                @endforeach
+                @empty
+                    <span class="text-xs text-red-600 dark:text-red-400">{{ __('admin/media/upload.no_file_types_allowed') }}</span>
+                @endforelse
             </div>
         </section>
 

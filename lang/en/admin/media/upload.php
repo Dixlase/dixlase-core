@@ -38,6 +38,7 @@ return [
     'select_file' => 'Select Media Files',
     'drag_drop_text' => 'Drag files here or click to upload',
     'supported_formats' => 'Supported formats:',
+    'no_file_types_allowed' => 'No file type is allowed, so nothing can be uploaded. Turn on at least one type in Media Settings.',
     'multiple_files_hint' => 'Multiple files can be selected at once',
     'upload_progress' => 'Upload Progress',
     'back_to_list' => 'Back to Media List',

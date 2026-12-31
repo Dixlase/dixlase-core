@@ -36,6 +36,7 @@ return [
     'upload_drop_here' => 'Drop files here, or',
     'upload_choose_files' => 'choose files',
     'upload_allowed_types' => 'Allowed: :types',
+    'upload_no_types_allowed' => 'No file type is allowed for upload. Turn on at least one type in Media Settings.',
     'upload_failed' => 'Upload failed',
     'upload_network_error' => 'The upload was interrupted. Check the connection and try again.',
     'upload_clear_list' => 'Clear finished',
