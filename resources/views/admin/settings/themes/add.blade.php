@@ -85,7 +85,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         <div class="relative border-2 border-dashed border-gray-300 rounded-lg p-6 hover:border-indigo-500 transition duration-300 max-w-full">
                             <input
                                 type="file"
-                                name="plugin_file"
+                                name="theme_file"
                                 id="theme_file"
                                 accept=".zip"
                                 class="absolute top-0 left-0 w-full h-full opacity-0 cursor-pointer"

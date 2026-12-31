@@ -108,6 +108,12 @@ class PluginPermissionService implements PluginPermissionServiceInterface
             'register_blade_directives' => false,
             'modify_routes' => false,
         ],
+        // Reserved for AI integration. Nothing enforces 'invoke' yet; 'provide'
+        // gates whether the gateway uses the plugin's AiProviderInterface.
+        'ai' => [
+            'invoke' => false,
+            'provide' => false,
+        ],
     ];
 
     /**

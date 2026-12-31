@@ -568,7 +568,7 @@ class AdminThemesSettingsController extends AdminLoggedInController
      */
     public function upload(AdminThemeUploadRequest $request)
     {
-        $uploadedFile = $request->file('theme');
+        $uploadedFile = $request->file('theme_file');
         $fileName = $uploadedFile->getClientOriginalName();
         $tempDir = storage_path('app/temp/themes');
         File::ensureDirectoryExists($tempDir);
