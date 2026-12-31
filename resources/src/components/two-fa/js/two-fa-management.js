@@ -117,18 +117,22 @@ window.twoFaManagement = function (routes, csrfToken, translations) {
                 const defaultDeviceName = getDeviceNameFromUserAgent();
 
                 if (window.PasskeyDeviceNameModal) {
+                    // The modal takes its heading from its Blade partial; the
+                    // title argument is not used
                     const deviceName = await window.PasskeyDeviceNameModal.prompt(
                         'passkeyDeviceNameModal',
-                        this.translations.passkey_device_name_title || 'デバイス名を入力',
+                        null,
                         defaultDeviceName
                     );
 
-                    if (!deviceName) {
+                    // Cancelled: the member chose not to register
+                    if (deviceName === null) {
                         return;
                     }
 
-                    // Passkey登録
-                    await this.completePasskeyRegistration(credential, deviceName);
+                    // An emptied name keeps the suggested one, so the passkey the
+                    // browser has just created is still registered (issue #1484)
+                    await this.completePasskeyRegistration(credential, deviceName || defaultDeviceName);
                 }
 
             } catch (error) {
