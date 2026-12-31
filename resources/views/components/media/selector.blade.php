@@ -50,7 +50,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     $canUpload = \App\Helpers\AdminHelper::canEditMenu('media')
         && (! \App\Helpers\AdminModeHelper::isSimpleMode() || \App\Helpers\AdminModeHelper::isMenuEditable('media'));
     $uploadExtensions = $canUpload
-        ? (array) app(\App\Contracts\Repositories\MediaSettingRepositoryInterface::class)->get('allowed_file_types', [])
+        ? app(\App\Services\Media\MediaUploadLimits::class)->allowedFileTypes()
         : [];
 @endphp
 
@@ -120,6 +120,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         @if(! empty($uploadExtensions))
                             <p class="text-xs text-gray-500 dark:text-gray-400">
                                 {{ __('components/media-selector.upload_allowed_types', ['types' => collect($uploadExtensions)->implode(', ')]) }}
+                            </p>
+                        @else
+                            <p class="text-xs text-red-600 dark:text-red-400">
+                                {{ __('components/media-selector.upload_no_types_allowed') }}
                             </p>
                         @endif
                         <input type="file" x-ref="uploadInput" multiple class="hidden"

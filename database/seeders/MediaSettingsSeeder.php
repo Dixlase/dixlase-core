@@ -47,9 +47,6 @@ class MediaSettingsSeeder extends Seeder
         $defaultSettings = [
             // Basic settings
             ['name' => 'allowed_file_types', 'value' => '["jpg","png","gif","webp","mp4"]'], // Note: PDF/DOCX/SVG/ZIP are not included in default values due to security risks
-            ['name' => 'max_file_size', 'value' => '2048'], // Unit: KB (for legacy compatibility)
-            ['name' => 'storage_disk', 'value' => 'public'],
-            ['name' => 'generate_thumbnails', 'value' => '1'], // 1: enabled, 0: disabled
 
             // Size limit per file type (KB)
             ['name' => 'max_file_size_image', 'value' => '10240'],      // 10MB

@@ -58,7 +58,6 @@ class AdminMediaSettingsUpdateRequest extends FormRequest
         return [
             'allowed_file_types' => 'array',
             'allowed_file_types.*' => 'in:'.implode(',', $fileExtensions),
-            'max_file_size' => 'required|integer|min:1|max:100',
             'max_file_size_image' => 'required|integer|min:1|max:100',
             'max_file_size_video' => 'required|integer|min:1|max:1000',
             'max_file_size_document' => 'required|integer|min:1|max:100',

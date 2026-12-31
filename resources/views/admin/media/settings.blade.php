@@ -40,6 +40,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         {{-- Allowed file types --}}
         <div class="mb-6">
             <h2>{{ __('admin/media/settings.allowed_file_types') }}</h2>
+            <p class="text-sm text-gray-600 dark:text-gray-400 mb-2">{{ __('admin/media/settings.allowed_file_types_none_note') }}</p>
             <div class="grid grid-cols-2 md:grid-cols-3 gap-2">
                 @foreach($fileExtensions as $extension)
                     <div class="flex items-center justify-start bg-gray-100 dark:bg-gray-700 p-3 rounded-lg shadow-sm">
@@ -188,9 +189,6 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     </div>
                 </div>
             </div>
-
-            {{-- For legacy compatibility (hidden) --}}
-            <input type="hidden" name="max_file_size" value="{{ round($maxFileSize / 1024, 1) }}">
         </div>
 
         {{-- Security settings --}}
