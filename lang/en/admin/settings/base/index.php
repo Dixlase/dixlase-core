@@ -44,6 +44,9 @@ return [
     'maintenance_inactive' => 'Normal Operation',
     'auto_configured' => 'This setting is automatically configured in Simple Mode.',
 
+    'revision_retention' => 'Revisions kept: :count',
+    'revision_disabled' => 'Revisions off',
+
     'no_gui_editor' => 'No GUI editor',
 
     'nav' => [
@@ -53,5 +56,6 @@ return [
         'maintenance' => 'Maintenance Settings',
         'mode' => 'Mode Settings',
         'editor' => 'GUI Editor Settings',
+        'content' => 'Content Settings',
     ],
 ];

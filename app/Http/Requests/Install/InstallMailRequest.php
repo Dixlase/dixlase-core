@@ -34,7 +34,9 @@
 
 namespace App\Http\Requests\Install;
 
+use App\Support\MailMailers;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class InstallMailRequest extends FormRequest
 {
@@ -54,7 +56,7 @@ class InstallMailRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'mail_mailer' => 'nullable|string',
+            'mail_mailer' => ['nullable', 'string', Rule::in(MailMailers::KEYS)],
             'mail_host' => 'nullable|string',
             'mail_port' => 'nullable|integer',
             'mail_username' => 'nullable|string',

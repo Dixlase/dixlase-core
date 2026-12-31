@@ -56,6 +56,9 @@ class AdminProfilePasswordController extends AdminLoggedInController
         // Get password requirements (from security settings)
         $this->viewParams['passwordMinLength'] = (int) SecuritySetting::getValue('password_min_length', 8);
         $this->viewParams['passwordRequireUppercase'] = (bool) SecuritySetting::getValue('password_require_uppercase', true);
+        // Same keys and defaults as PasswordService's rules (issue #1485)
+        $this->viewParams['passwordRequireLowercase'] = (bool) SecuritySetting::getValue('password_require_lowercase', true);
+        $this->viewParams['passwordRequireNumber'] = (bool) SecuritySetting::getValue('password_require_number', true);
         $this->viewParams['passwordRequireSymbol'] = (bool) SecuritySetting::getValue('password_require_symbol', false);
 
         return view('admin.profile.password', $this->viewParams);

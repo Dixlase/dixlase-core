@@ -38,6 +38,7 @@ use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Services\MailServerValidatorService;
 use App\Services\TwoFa\TwoFaPasskeyService;
 use App\Services\TwoFa\TwoFaRecoveryCodeService;
+use App\Services\TwoFa\TwoFaStatusService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
@@ -69,6 +70,9 @@ class AdminProfileController extends AdminLoggedInController
         // Add two-factor authentication settings
         $twoFaMode = $member->two_fa_mode;
         $this->viewParams['twoFaMode'] = $twoFaMode;
+        // The card shows the mode in effect, which the security settings may
+        // force over the member's own choice (issue #1482)
+        $this->viewParams['twoFaEnabled'] = app(TwoFaStatusService::class)->isTwoFaEnabled($member);
 
         // Get passkey device list
         $twoFaPasskeyService = new TwoFaPasskeyService();

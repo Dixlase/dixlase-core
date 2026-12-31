@@ -106,11 +106,9 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         <x-form-select
                             id="role"
                             name="role"
-                            :options="array_merge(
-                                ['' => 'common.all'],
-                                collect($roles)->mapWithKeys(fn($role) => [$role->value => $role->label()])->toArray()
-                            )"
-                            :value="$role ?? ''"
+                            :options="['' => 'common.all']
+                                + collect($roles)->mapWithKeys(fn($role) => [$role->value => $role->label()])->toArray()"
+                            :value="$roleFilter ?? ''"
                         />
                     </div>
 
@@ -127,7 +125,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                 '1' => 'components/ui-status-badge.active',
                                 '0' => 'components/ui-status-badge.inactive',
                             ]"
-                            :value="$status ?? ''"
+                            :value="$statusFilter ?? ''"
                         />
                     </div>
 
@@ -219,6 +217,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                         title="{{ __('common.edit') }}"
                                     />
 
+                                    {{-- Your own account and the initial admin cannot be deleted (issue #1477) --}}
+                                    @if ($member->id !== 1 && $member->id !== auth('member')->id())
                                     <form action="{{ route('admin.members.destroy', ['member' => $member->id]) }}" method="POST" id="deleteForm-{{ $member->id }}">
                                         @csrf
                                         @method('DELETE')
@@ -243,6 +243,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                         confirm_color="red"
                                         :form="'deleteForm-' . $member->id"
                                     />
+                                    @endif
                                 </div>
                             </td>
                         </tr>

@@ -36,11 +36,13 @@ namespace App\Console\Commands;
 
 use App\Console\Traits\BuildsExtensionAssets;
 use App\Console\Traits\EnforcesExtensionRequirements;
+use App\Console\Traits\GuardsExtensionActivation;
 use App\Console\Traits\RecordsExtensionOperation;
 use App\Helpers\ComposerLocalHelper;
 use App\Models\ExtensionSource;
 use App\Models\Theme;
 use App\Services\Extension\ExtensionDownloadFreshness;
+use App\Services\Extension\ExtensionScanPolicy;
 use App\Services\Extension\ExtensionSourceManager;
 use App\Services\Extension\ExtensionSourceSidecar;
 use App\Services\Extension\ExtensionUpdateRecorder;
@@ -56,6 +58,7 @@ class ThemeInstall extends Command
 {
     use BuildsExtensionAssets;
     use EnforcesExtensionRequirements;
+    use GuardsExtensionActivation;
     use RecordsExtensionOperation;
 
     /**
@@ -97,6 +100,17 @@ class ThemeInstall extends Command
         if ($exists && ! $this->option('force')) {
             $this->error(__('admin/command/theme-install.already_registered', ['themeName' => $themeName]));
 
+            return Command::FAILURE;
+        }
+
+        // Server-side gate, the one the admin install and dls:plugin:install
+        // run: under a preset that requires a scan, a theme whose health check
+        // resolves to Blocked is not installed. It runs before anything of the
+        // theme executes, since an install runs its migrations and seeders
+        // (issue #1495). A plain install does not enable the theme, so only a
+        // block stops it; dls:theme:switch asks for the rest.
+        if (ExtensionScanPolicy::isScanRequired()
+            && ! $this->passesActivationGate('theme', $slug, $themeDirName, 'installed', (bool) $this->option('force'), requireConfirmation: false)) {
             return Command::FAILURE;
         }
 

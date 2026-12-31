@@ -43,6 +43,7 @@ use App\Http\Requests\Admin\Settings\Base\AdminBaseMailUpdateRequest;
 use App\Http\Requests\MailServerRequest;
 use App\Services\Mail\MailTestStatusMonitor;
 use App\Services\Mail\TestedMailSettings;
+use App\Support\MailMailers;
 use App\Traits\MailTestTrait;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -110,7 +111,7 @@ class AdminBaseMailController extends AdminLoggedInController
         $this->viewParams['mailConnectionTestDate'] = $mailConnectionTestDate;
         $this->viewParams['mailSendTestDate'] = $mailSendTestDate;
         $this->viewParams['mailReceiveTestDate'] = $mailReceiveTestDate;
-        $this->viewParams['mailers'] = __('mail-server/config.mailers');
+        $this->viewParams['mailers'] = MailMailers::options();
         $this->viewParams['encryptions'] = __('mail-server/config.encryptions');
         $this->viewParams['mailSettingsConfig'] = [
             'routes' => [

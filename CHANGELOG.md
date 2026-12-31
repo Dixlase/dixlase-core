@@ -43,6 +43,54 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.3.13] — 2026-12-31
+
+Version 0.3.13 is named by the maintainer; it collects every change since 0.3.12 (#1419, #1440, #1441,
+#1442, #1443, #1444, #1452, #1456, #1457, #1458, #1460, #1461, #1462, #1463, #1464). The extension API
+(`dixlase_api`) stays at 0.1.
+
+Upgrading: no migrations. A page with a Turnstile widget that was rendered before the update refuses its
+token once; reloading the page fixes it (#1462). An installed site whose `.env` has lost its `APP_KEY` now
+stops with 503 instead of generating a new key (#1443).
+
+### Security
+
+- The admin passkey login is rate limited per IP: 20 challenge and verify requests a minute (#1440)
+- The installation wizard's database and mail connection tests are rate limited per IP: 10 a minute (#1441)
+- An installed site never rewrites its `.env` or generates a new `APP_KEY`; a site without a key answers
+  503 (#1443)
+- Failed API key authentications are counted per IP; past 10 a minute the IP gets 429 before the key is
+  looked up (#1444)
+- Resending the two-factor e-mail code is limited on the server by `two_fa_resend_interval_seconds`,
+  not only by the countdown on the screen (#1460)
+- The login identifier check has its own per-IP rate limit (#1461)
+- reCAPTCHA v3 and Turnstile tokens are checked against the form's action, and Turnstile now renders the
+  action as `data-action`. A host name check against the site's host can be turned on with
+  `CAPTCHA_VERIFY_HOSTNAME`; it is off by default (#1462)
+- YouTube's hosts move from the default `frame-src` to an embed switch (`csp_embed_youtube`, on by default),
+  allowed only on pages that embed a video (#1464)
+
+### Added
+
+- `dls:settings:get [key] [--site=] [--json]` reads the settings as the application resolves them, with
+  stored secrets masked (#1442)
+- The base settings overview has a Content settings card showing how many revisions are kept (#1458)
+- The README has a Laravel Herd (macOS) setup section (#1419)
+
+### Changed
+
+- The Mailer select offers only the mailers the settings can save (`smtp`, `sendmail`, `log`), and every
+  request that takes a mailer validates against that list (#1456)
+- `dls:maintenance:on --until` reads its value in the site's display timezone, as the settings screen does,
+  and the text output of the maintenance commands shows times on the site's clock; `--json` is unchanged
+  (#1457)
+- `PLUGIN-API.md` lists `x-content-editor.type-icon` and the classes kept on the API boundary (#1463)
+
+### Fixed
+
+- Installing a plugin or a theme from the command line, and the theme the installation wizard registers,
+  now write the first version-history row, as installing from the admin panel does (#1452)
+
 ## [0.3.12] — 2026-12-30
 
 Version 0.3.12 is named by the maintainer; it collects every change since 0.3.11 (#1403, #1405, #1406,

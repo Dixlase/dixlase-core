@@ -54,9 +54,4 @@ class ThemeDownload extends PluginDownload
     protected $description = 'Download a theme from an extension source';
 
     protected string $kind = 'theme';
-
-    protected function replacesExistingDirectory(): bool
-    {
-        return false;
-    }
 }

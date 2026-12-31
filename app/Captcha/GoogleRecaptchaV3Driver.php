@@ -39,11 +39,19 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
-class GoogleRecaptchaV3Driver implements CaptchaDriver
+class GoogleRecaptchaV3Driver implements CaptchaDriver, ExpectsAction
 {
+    use \App\Captcha\Concerns\ChecksCaptchaHostname;
     use \App\Captcha\Concerns\SanitizesRecaptchaAction;
 
     protected array $config;
+
+    /**
+     * The action the token must have been issued for, set through
+     * withExpectedAction(). Null when the caller does not name one, and the
+     * action check is then skipped.
+     */
+    protected ?string $expectedAction = null;
 
     public function __construct(array $config = [])
     {
@@ -53,6 +61,15 @@ class GoogleRecaptchaV3Driver implements CaptchaDriver
             'min_score' => CaptchaHelper::getGoogleMinScore(),
             'verify_url' => 'https://www.google.com/recaptcha/api/siteverify',
         ], $config);
+    }
+
+    public function withExpectedAction(string $action): static
+    {
+        // Bound as a singleton: never mutate the shared instance.
+        $copy = clone $this;
+        $copy->expectedAction = $this->sanitizeAction($action);
+
+        return $copy;
     }
 
     public function renderScript(): string
@@ -170,6 +187,39 @@ class GoogleRecaptchaV3Driver implements CaptchaDriver
 
             $score = $result['score'];
             $action = $result['action'] ?? null;
+
+            // A token issued for another form, replayed here
+            if ($this->expectedAction !== null && $action !== $this->expectedAction) {
+                Log::warning('GoogleRecaptchaV3Driver action mismatch', [
+                    'expected' => $this->expectedAction,
+                    'actual' => $action,
+                    'ip' => $request->ip(),
+                ]);
+
+                return new CaptchaResult(
+                    false,
+                    $score,
+                    $action,
+                    ['captcha' => 'reCAPTCHA verification failed'],
+                    ['invalid_reason' => 'action_mismatch', 'expected_action' => $this->expectedAction]
+                );
+            }
+
+            // A token solved on another site
+            if ($this->hostnameMismatch($request, $result['hostname'] ?? null)) {
+                Log::warning('GoogleRecaptchaV3Driver hostname mismatch', [
+                    'hostname' => $result['hostname'] ?? null,
+                    'ip' => $request->ip(),
+                ]);
+
+                return new CaptchaResult(
+                    false,
+                    $score,
+                    $action,
+                    ['captcha' => 'reCAPTCHA verification failed'],
+                    ['invalid_reason' => 'hostname_mismatch']
+                );
+            }
 
             if ($result['success'] && $score >= $this->config['min_score']) {
                 return new CaptchaResult(true, $score, $action, [], ['score' => $score]);
