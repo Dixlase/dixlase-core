@@ -97,6 +97,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     <div class="flex-1 min-w-0">
                         <p class="text-sm truncate text-gray-700 dark:text-gray-300" x-text="item.name"></p>
                         <p x-show="item.error" class="text-xs text-red-500" x-text="item.error"></p>
+                        <template x-for="(warning, warningIndex) in item.warnings" :key="warningIndex">
+                            <p class="text-xs text-amber-600 dark:text-amber-400">
+                                <i class="fas fa-exclamation-triangle mr-1"></i><span x-text="warning"></span>
+                            </p>
+                        </template>
                     </div>
                     <div class="flex-shrink-0 text-xs text-gray-500" x-text="item.sizeLabel"></div>
                 </div>
