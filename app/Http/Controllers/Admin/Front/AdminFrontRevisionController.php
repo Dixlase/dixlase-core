@@ -37,6 +37,7 @@ namespace App\Http\Controllers\Admin\Front;
 use App\Actors\MemberActor;
 use App\Helpers\AdminHelper;
 use App\Http\Controllers\Admin\AdminLoggedInController;
+use App\Http\Controllers\Admin\Front\Concerns\SharesFrontPageEditability;
 use App\Models\FrontPage;
 use App\Models\FrontPageRevision;
 use App\Presenters\Admin\RevisionDiffPresenter;
@@ -50,6 +51,8 @@ use Illuminate\View\View;
  */
 class AdminFrontRevisionController extends AdminLoggedInController
 {
+    use SharesFrontPageEditability;
+
     public function __construct(
         protected FrontPageRevisionService $revisionService,
         protected RevisionDiffPresenter $diffPresenter,
@@ -63,6 +66,7 @@ class AdminFrontRevisionController extends AdminLoggedInController
     public function index(): View|RedirectResponse
     {
         $this->setDescription(__('admin/front/revisions.index.description'));
+        $this->shareFrontPageEditability();
 
         $frontPage = FrontPage::findByType('main_content');
         if (! $frontPage) {
@@ -85,6 +89,8 @@ class AdminFrontRevisionController extends AdminLoggedInController
      */
     public function show(int $id): View|RedirectResponse
     {
+        $this->shareFrontPageEditability();
+
         $frontPage = FrontPage::findByType('main_content');
         if (! $frontPage) {
             return redirect()->route('admin.front.index');
