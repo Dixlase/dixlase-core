@@ -36,6 +36,7 @@
 
 namespace App\Services;
 
+use App\Models\BackupRecord;
 use App\Support\ExtensionDirectories;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -414,9 +415,22 @@ class DatabaseCleanupService
                 break;
 
             case 'used':
-                // Recovery codes: delete used ones as well
-                if ($table === 'members_recovery_codes') {
-                    $query->orWhereNotNull('used_at');
+                // Recovery codes: only used or invalidated ones. A code that
+                // still works is how a member gets back in, however old it
+                // is (#1468).
+                if ($table === 'members_two_fa_recovery_codes') {
+                    $query->where(function ($q) {
+                        $q->whereNotNull('used_at')->orWhere('disabled', true);
+                    });
+                }
+                break;
+
+            case 'expired_or_deleted':
+                // Backup records: only those whose backup has expired or been
+                // deleted. A completed backup keeps its record, or its ZIP
+                // drops out of the backup list (#1468).
+                if ($table === 'backup_records') {
+                    $query->whereIn('status', [BackupRecord::STATUS_EXPIRED, BackupRecord::STATUS_DELETED]);
                 }
                 break;
 
