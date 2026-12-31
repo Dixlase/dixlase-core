@@ -64,6 +64,10 @@ class MediaUploadLimits
     /**
      * Allowed file extensions, lower case
      *
+     * An empty list saved in the settings means no file type is allowed, so
+     * every upload is refused (#1506). The defaults apply only when the
+     * setting has never been stored or cannot be read.
+     *
      * @return list<string>
      */
     public function allowedFileTypes(): array
@@ -71,7 +75,7 @@ class MediaUploadLimits
         $value = MediaSetting::where('name', 'allowed_file_types')->value('value');
         $types = $value ? json_decode((string) $value, true) : null;
 
-        if (! is_array($types) || $types === []) {
+        if (! is_array($types)) {
             return self::DEFAULT_FILE_TYPES;
         }
 

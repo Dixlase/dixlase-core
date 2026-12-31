@@ -180,8 +180,8 @@ class AdminMediaController extends AdminLoggedInController
 
     public function upload()
     {
-        // Load allowed file types
-        $allowedFileTypes = $this->mediaSettingRepository->get('allowed_file_types', []);
+        // The same list the upload validation checks (#1506)
+        $allowedFileTypes = app(\App\Services\Media\MediaUploadLimits::class)->allowedFileTypes();
         $this->viewParams['allowedFileTypes'] = $allowedFileTypes;
 
         // Display current media settings summary

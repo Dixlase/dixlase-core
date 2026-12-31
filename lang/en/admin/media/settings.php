@@ -68,6 +68,7 @@ return [
     'zip_max_file_count' => 'Max File Count',
     'times' => 'times',
     'files' => 'files',
+    'allowed_file_types_none_note' => 'With every type turned off, no file can be uploaded.',
 
     'success' => [
         'settings_updated' => 'Media settings updated successfully.',

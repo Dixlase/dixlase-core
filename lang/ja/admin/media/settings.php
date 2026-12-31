@@ -68,6 +68,7 @@ return [
     'zip_max_file_count' => '最大ファイル数',
     'times' => '倍',
     'files' => '個',
+    'allowed_file_types_none_note' => 'すべてのタイプをオフにすると、ファイルはアップロードできません。',
 
     'success' => [
         'settings_updated' => 'メディア設定が更新されました。',

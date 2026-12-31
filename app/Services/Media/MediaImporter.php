@@ -138,7 +138,9 @@ class MediaImporter
             'file' => 'required|file|mimes:'.implode(',', $types).'|max:'.$maxKb,
         ], [
             'file.file' => __($messages.'please_upload_valid_file'),
-            'file.mimes' => __($messages.'allowed_file_types_are').implode(', ', $types).__($messages.'period'),
+            'file.mimes' => $types === []
+                ? __($messages.'no_file_types_allowed')
+                : __($messages.'allowed_file_types_are').implode(', ', $types).__($messages.'period'),
             'file.max' => __($messages.'file_size_exceeds_limit', ['maxFileSizeMB' => round($maxKb / 1024)]),
         ]);
 

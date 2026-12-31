@@ -36,6 +36,7 @@ return [
     'allowed_file_types_are' => '許可されているファイルタイプは ',
     'file_is_required' => 'ファイルは必須です。',
     'file_size_exceeds_limit' => 'ファイルサイズが上限を超えています。上限: :maxFileSizeMBMBです。',
+    'no_file_types_allowed' => 'アップロードできません。メディア設定で、許可されたファイルタイプが1つもありません。',
     'period' => ' です。',
     'please_upload_valid_file' => '有効なファイルをアップロードしてください。',
 ];
