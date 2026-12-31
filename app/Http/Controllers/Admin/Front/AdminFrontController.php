@@ -184,7 +184,17 @@ class AdminFrontController extends AdminLoggedInController
     public function store(AdminFrontCreateRequest $request): RedirectResponse
     {
         $actor = new MemberActor(AdminHelper::getMember());
-        app(CreateFrontPageAction::class)->execute($actor, $request->validated());
+        $result = app(CreateFrontPageAction::class)->execute($actor, $request->validated());
+
+        // The action can refuse (an HTML body from a member who may not
+        // author scripts); say so instead of reporting a page that was
+        // never created.
+        if (! $result->success) {
+            return redirect()
+                ->route('admin.front.create')
+                ->withInput()
+                ->with('error', $result->message);
+        }
 
         return redirect()
             ->route('admin.front.edit')
@@ -462,7 +472,14 @@ class AdminFrontController extends AdminLoggedInController
         }
 
         $actor = new MemberActor(AdminHelper::getMember());
-        (new UpdateFrontPageAction($frontPage, $this->contentService, app(FrontPageRevisionService::class)))->execute($actor, $request->validated());
+        $result = (new UpdateFrontPageAction($frontPage, $this->contentService, app(FrontPageRevisionService::class)))->execute($actor, $request->validated());
+
+        if (! $result->success) {
+            return redirect()
+                ->route('admin.front.edit')
+                ->withInput()
+                ->with('error', $result->message);
+        }
 
         return redirect()
             ->route('admin.front.edit')
@@ -538,7 +555,14 @@ class AdminFrontController extends AdminLoggedInController
         $this->viewParams['publishMode'] = ContentPublishMode::fromSetting(
             $this->frontSettingRepository->get(FrontPage::PUBLISH_MODE_SETTING)
         )->value;
-        $this->viewParams['publishModeOptions'] = ContentPublishMode::options();
+        // "Show on file save" is not offered where it would have no effect
+        $fileSaveSelectable = AdminFrontSettingsUpdateRequest::fileSaveModeSelectable();
+        $this->viewParams['publishModeOptions'] = array_map(
+            static fn (array $option): array => $option['value'] === ContentPublishMode::FILE_SAVE->value && ! $fileSaveSelectable
+                ? $option + ['disabled' => true]
+                : $option,
+            ContentPublishMode::options(),
+        );
         $this->viewParams['schedulerRunning'] = app(FileContentPublisher::class)->schedulerRunning();
         $this->viewParams['fileSaveModeAvailable'] = FileContentPublisher::fileSaveModeAvailable();
 

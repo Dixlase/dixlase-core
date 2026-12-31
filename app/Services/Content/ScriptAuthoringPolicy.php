@@ -113,15 +113,6 @@ final class ScriptAuthoringPolicy
     }
 
     /**
-     * Whether a front page of this editor type carries its own CSS: HTML,
-     * and Markdown, whose id and class attributes it styles.
-     */
-    public static function carriesCustomCss(?ContentEditorType $editorType): bool
-    {
-        return $editorType === ContentEditorType::HTML || $editorType === ContentEditorType::MARKDOWN;
-    }
-
-    /**
      * Whether a front page of this editor type carries its own JavaScript:
      * HTML alone. A Markdown front page never runs a script of its own.
      */

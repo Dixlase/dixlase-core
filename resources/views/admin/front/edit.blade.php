@@ -155,41 +155,26 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                 </x-form-button>
             </div>
 
-            {{-- Reset --}}
-            <div class="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-red-300 dark:border-red-700/50 p-6">
-                <h3 class="text-sm font-semibold text-red-600 dark:text-red-400 mb-2">
-                    <i class="fas fa-exclamation-triangle mr-1"></i>
-                    {{ __('admin/front.edit.reset_section_title') }}
-                </h3>
-                <p class="text-sm text-gray-600 dark:text-gray-400 mb-4">
-                    {{ __('admin/front.edit.reset_description') }}
-                </p>
-                <x-form-button type="button" variant="danger" size="sm" icon="fas fa-undo"
-                    @click="$openModal('resetFrontPageEditModal')">
-                    {{ __('admin/front.edit.reset_button') }}
-                </x-form-button>
-            </div>
+            {{-- Reset: not offered to a member who may only view the page --}}
+            @if ($menuEditable ?? true)
+                @include('admin.front._reset-card')
+            @endif
 
         </x-admin.right-sidebar>
     </form>
+    @else
+        {{-- The form and its sidebar wait for the file change, but a reset
+             does not depend on it, so it stays on offer. --}}
+        @if ($menuEditable ?? true)
+            <div class="mt-6 max-w-md">
+                @include('admin.front._reset-card')
+            </div>
+        @endif
     @endunless
 
-    {{-- Reset Confirmation Modal --}}
-    <x-ui-modal id="resetFrontPageEditModal"
-        :title="__('admin/front.edit.reset_confirm_title')"
-        :message="__('admin/front.edit.reset_confirm')"
-        :confirm-label="__('admin/front.edit.reset_button')"
-        :cancel-label="__('common.cancel')"
-        icon-type="danger"
-        confirm-color="red"
-        form="front-page-reset-form" />
-
-    <form id="front-page-reset-form"
-          action="{{ route('admin.front.destroy') }}"
-          method="POST" style="display: none;">
-        @csrf
-        @method('DELETE')
-    </form>
+    @if ($menuEditable ?? true)
+        @include('admin.front._reset-modal')
+    @endif
 @endsection
 
 @section('save')
