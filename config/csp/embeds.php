@@ -130,8 +130,7 @@ return [
         'scope' => 'page',
         // <blockquote class="instagram-media"> and
         // <script src="//www.instagram.com/embed.js"> from a post's "Embed"
-        // (#1368). Like X, a pasted <script> carries no nonce, so it does
-        // not run on a strict-mode front page.
+        // (#1368)
         'markers' => ['www.instagram.com/embed.js'],
         'directives' => [
             'script-src' => ['https://www.instagram.com'],
@@ -144,9 +143,8 @@ return [
         'default' => false,
         'scope' => 'page',
         // The Page Plugin, either as the SDK
-        // (<script src="https://connect.facebook.net/.../sdk.js">, which
-        // has the same nonce limit as X) or as its iframe
-        // (www.facebook.com/plugins/page.php) (#1368)
+        // (<script src="https://connect.facebook.net/.../sdk.js">) or as its
+        // iframe (www.facebook.com/plugins/page.php) (#1368)
         'markers' => ['connect.facebook.net/', 'www.facebook.com/plugins/page.php'],
         'directives' => [
             'script-src' => ['https://connect.facebook.net'],
