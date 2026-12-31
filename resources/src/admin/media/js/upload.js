@@ -18,8 +18,8 @@
  */
 
 /**
- * Media Upload - Alpine.js コンポーネント
- * 複数ファイルの選択・ドラッグ&ドロップによる自動アップロード
+ * Media Upload - Alpine.js component
+ * Uploads files automatically as they are selected or dropped, one at a time
  */
 import Alpine from 'alpinejs';
 
@@ -28,6 +28,30 @@ Alpine.data('mediaUploader', (uploadUrl, csrfToken, redirectUrl) => ({
     queue: [],
     isUploading: false,
     redirectUrl: redirectUrl,
+
+    /**
+     * Texts shown by the script, translated by the server (#1503). They come
+     * from the root element's data-messages attribute; the English defaults
+     * are only used when the attribute is missing.
+     */
+    messages: {
+        uploaded: ':count file(s) uploaded successfully.',
+        failed: 'Upload failed.',
+        failedStatus: 'Upload failed (:status).',
+        network: 'The upload could not reach the server. Check the connection and try again.',
+    },
+
+    init() {
+        const raw = this.$el.dataset.messages;
+        if (!raw) {
+            return;
+        }
+        try {
+            Object.assign(this.messages, JSON.parse(raw));
+        } catch (error) {
+            // Keep the defaults when the attribute cannot be read.
+        }
+    },
 
     get completedCount() {
         return this.queue.filter(item => item.status === 'success' || item.status === 'error').length;
@@ -46,11 +70,11 @@ Alpine.data('mediaUploader', (uploadUrl, csrfToken, redirectUrl) => ({
     },
 
     get successMessage() {
-        return this.successCount + ' file(s) uploaded successfully.';
+        return this.messages.uploaded.replace(':count', String(this.successCount));
     },
 
     /**
-     * ファイルサイズを読みやすい形式に変換
+     * Format a file size for display
      */
     formatFileSize(bytes) {
         if (bytes === 0) {
@@ -62,7 +86,7 @@ Alpine.data('mediaUploader', (uploadUrl, csrfToken, redirectUrl) => ({
     },
 
     /**
-     * ファイル選択ハンドラ
+     * Handle files chosen in the file picker
      */
     handleFileSelect(event) {
         const files = event.target.files;
@@ -72,7 +96,7 @@ Alpine.data('mediaUploader', (uploadUrl, csrfToken, redirectUrl) => ({
     },
 
     /**
-     * ドラッグ&ドロップハンドラ
+     * Handle files dropped on the drop zone
      */
     handleDrop(event) {
         this.isDragging = false;
@@ -83,7 +107,7 @@ Alpine.data('mediaUploader', (uploadUrl, csrfToken, redirectUrl) => ({
     },
 
     /**
-     * キューにファイルを追加して自動アップロード開始
+     * Add files to the queue and start uploading them
      */
     addFilesToQueue(files) {
         for (const file of files) {
@@ -99,7 +123,7 @@ Alpine.data('mediaUploader', (uploadUrl, csrfToken, redirectUrl) => ({
     },
 
     /**
-     * キュー内のファイルを順次アップロード
+     * Upload the queued files one after another
      */
     async processQueue() {
         if (this.isUploading) {
@@ -144,7 +168,7 @@ Alpine.data('mediaUploader', (uploadUrl, csrfToken, redirectUrl) => ({
                         item.status = 'success';
                     } else {
                         item.status = 'error';
-                        item.error = result.error || 'Upload failed';
+                        item.error = result.error || this.messages.failed;
                     }
                 } else {
                     item.status = 'error';
@@ -152,7 +176,7 @@ Alpine.data('mediaUploader', (uploadUrl, csrfToken, redirectUrl) => ({
                 }
             } catch (error) {
                 item.status = 'error';
-                item.error = error.message || 'Network error';
+                item.error = this.messages.network;
             }
         }
 
@@ -179,6 +203,6 @@ Alpine.data('mediaUploader', (uploadUrl, csrfToken, redirectUrl) => ({
         const plain = data && typeof data.error === 'string' ? data.error : '';
         const message = validation || plain || (envelope && envelope.message) || (data && data.message) || '';
 
-        return message ? String(message) : 'Upload failed (' + status + ')';
+        return message ? String(message) : this.messages.failedStatus.replace(':status', String(status));
     },
 }));

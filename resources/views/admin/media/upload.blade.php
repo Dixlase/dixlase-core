@@ -45,7 +45,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 @section('content')
     <div class="bg-white shadow-md rounded-lg p-6 dark:bg-gray-800"
-         x-data="mediaUploader('{{ route('admin.media.store') }}', '{{ csrf_token() }}', '{{ route('admin.media.index') }}')">
+         x-data="mediaUploader('{{ route('admin.media.store') }}', '{{ csrf_token() }}', '{{ route('admin.media.index') }}')"
+         data-messages="{{ json_encode([
+             'uploaded' => __('admin/media/index.success.uploaded_count'),
+             'failed' => __('admin/media/upload.error.upload_failed'),
+             'failedStatus' => __('admin/media/upload.error.upload_failed_status'),
+             'network' => __('admin/media/upload.error.network'),
+         ]) }}">
 
         @if($viewOnly)
             <div class="mb-4 rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
