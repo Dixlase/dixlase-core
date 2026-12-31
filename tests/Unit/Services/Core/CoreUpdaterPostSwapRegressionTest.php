@@ -48,17 +48,22 @@ class CoreUpdaterPostSwapRegressionTest extends TestCase
 
         foreach (["'migrate'", "'config:clear'", "'cache:clear'"] as $command) {
             $this->assertMatchesRegularExpression(
-                '/runArtisan\('.preg_quote($command, '/').',[^;]*\$vendorSwapped\)/s',
+                '/runArtisan\('.preg_quote($command, '/').',[^;]*\$postSwapInNewProcess\)/s',
                 $source,
-                "{$command} must go through runArtisan(..., \$vendorSwapped)."
+                "{$command} must go through runArtisan(..., \$postSwapInNewProcess)."
             );
         }
         $this->assertMatchesRegularExpression(
-            '/if \(\$vendorSwapped\) \{\s*\$this->runArtisan\(\x27view:clear\x27, \[\], true\);\s*\$this->runArtisan\(\x27view:cache\x27, \[\], true\);/',
+            '/if \(\$postSwapInNewProcess\) \{\s*\$this->runArtisan\(\x27view:clear\x27, \[\], true\);\s*\$this->runArtisan\(\x27view:cache\x27, \[\], true\);/',
             $source,
             'After a vendor swap, view:clear / view:cache must run in a new process.'
         );
         $this->assertStringContainsString('$this->artisan ??= app(ArtisanProcess::class)', $source);
+        $this->assertStringContainsString(
+            '$postSwapInNewProcess = $vendorSwapped || $launcherBoots;',
+            $source,
+            'A vendor swap always takes the new process; without one it is taken whenever the launcher booted (#614).'
+        );
     }
 
     public function test_the_updater_resolves_the_launcher_before_it_touches_the_tree(): void
