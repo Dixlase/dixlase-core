@@ -172,7 +172,7 @@ class AdminMemberSecurityController extends AdminLoggedInController
         // their own rank.
         if (! DB::getSchemaBuilder()->hasTable('members_sessions')) {
             return redirect()->route('admin.members.index')
-                ->with('error', __('admin/members/force_logout_all_error'));
+                ->with('error', __('admin/members/index.messages.force_logout_all_unavailable'));
         }
 
         $targets = Member::query()
@@ -195,7 +195,7 @@ class AdminMemberSecurityController extends AdminLoggedInController
         ]);
 
         return redirect()->route('admin.members.index')
-            ->with('success', __('admin/members/force_logout_all_success', ['count' => $deletedCount]));
+            ->with('success', __('admin/members/index.messages.force_logout_all_success', ['count' => $deletedCount]));
     }
 
     /**
