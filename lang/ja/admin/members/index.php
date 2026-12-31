@@ -51,6 +51,7 @@ return [
         'permissions_saved' => '権限設定を保存しました。',
         'insufficient_permissions' => 'この操作を行う権限がありません。',
         'deleted' => 'メンバーを削除しました。',
+        'cannot_delete_self' => '自分のアカウントは削除できません。',
         'force_logout_all_success' => '全メンバーを強制ログアウトしました（:count 件のセッションを終了）。',
         'force_logout_all_unavailable' => 'このサイトではセッションがデータベースに保存されていないため、強制ログアウトできません。',
     ],

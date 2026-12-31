@@ -217,6 +217,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                         title="{{ __('common.edit') }}"
                                     />
 
+                                    {{-- Your own account and the initial admin cannot be deleted (issue #1477) --}}
+                                    @if ($member->id !== 1 && $member->id !== auth('member')->id())
                                     <form action="{{ route('admin.members.destroy', ['member' => $member->id]) }}" method="POST" id="deleteForm-{{ $member->id }}">
                                         @csrf
                                         @method('DELETE')
@@ -241,6 +243,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                         confirm_color="red"
                                         :form="'deleteForm-' . $member->id"
                                     />
+                                    @endif
                                 </div>
                             </td>
                         </tr>

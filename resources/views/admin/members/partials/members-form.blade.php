@@ -400,8 +400,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     <x-admin.danger-zone
         :unlockRoute="route('admin.members.unlock-lockout', ['member' => $member->id])"
         :forceLogoutRoute="route('admin.members.force-logout', ['member' => $member->id])"
-        :deleteRoute="!$isInitialAdmin ? route('admin.members.destroy', ['member' => $member->id]) : null"
-        :canDelete="!$isInitialAdmin"
+        :deleteRoute="!$isInitialAdmin && !($isSelf ?? false) ? route('admin.members.destroy', ['member' => $member->id]) : null"
+        :canDelete="!$isInitialAdmin && !($isSelf ?? false)"
         entityType="member"
     />
 @endif
