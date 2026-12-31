@@ -78,6 +78,9 @@ return [
                 'text' => 'admin/navigation.media.tags',
                 'route' => 'admin.media.tags',
                 'icon' => 'fas fa-fw fa-tags',
+                // The tag page is part of the media list and its routes check
+                // `media.index`, so the item follows that entry.
+                'permission_key' => 'media.index',
             ],
             'settings' => [
                 'text' => 'admin/navigation.media.settings',

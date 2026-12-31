@@ -24,7 +24,7 @@
 
 import Alpine from 'alpinejs';
 
-const RISKY_TYPES = ['svg', 'zip', 'pdf', 'docx', 'tex'];
+const RISKY_TYPES = ['svg', 'zip', 'pdf', 'docx'];
 
 Alpine.data('mediaSettings', (zipEnabled = true, allowed = '') => {
     const allowedList = String(allowed).split(',');

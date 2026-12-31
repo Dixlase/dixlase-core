@@ -52,7 +52,7 @@ return [
         'too_many_files' => 'ZIP内のファイル数が多すぎます（:count / 最大:max）',
         'path_traversal' => 'ZIPファイルに危険なパスが含まれています: :file',
         'forbidden_extension' => 'ZIPファイルに禁止された拡張子のファイルが含まれています: :file (:extension)',
-        'hidden_file' => 'ZIPファイルに隠しファイルが含まれています: :file',
+        'hidden_file' => 'ZIPファイルに隠しファイルが含まれています（ZIPファイルは受け付けました）: :file',
         'size_exceeded' => 'ZIP展開後のサイズが上限を超えています（:size / 最大:max）',
         'compression_bomb' => 'ZIP爆弾の可能性があります。圧縮率が高すぎます（:ratio倍 / 最大:max倍）',
     ],

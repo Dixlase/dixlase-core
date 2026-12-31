@@ -222,9 +222,9 @@ return [
     'no_media_found' => 'No media found',
     'error_loading_media' => 'Failed to load media',
     'caption' => 'Caption',
-    'caption_placeholder' => 'Enter image caption',
+    'caption_placeholder' => 'Enter a caption for the file',
     'alt_text' => 'Alt Text',
-    'alt_text_placeholder' => 'Enter alternative text for accessibility',
+    'alt_text_placeholder' => 'Enter alternative text for the file (for accessibility)',
     'description_placeholder' => 'Enter detailed description of the media',
 
     // Content Related

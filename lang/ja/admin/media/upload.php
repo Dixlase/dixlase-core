@@ -51,5 +51,8 @@ return [
 
     'error' => [
         'file_not_found' => 'ファイルが見つかりません。',
+        'upload_failed' => 'アップロードに失敗しました。',
+        'upload_failed_status' => 'アップロードに失敗しました（:status）。',
+        'network' => 'サーバーにつながらず、アップロードできませんでした。接続を確かめて、もう一度試してください。',
     ],
 ];

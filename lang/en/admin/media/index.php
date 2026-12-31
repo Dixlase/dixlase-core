@@ -55,6 +55,7 @@ return [
         'save_failed' => 'Failed to save file.',
         'file_not_exists' => 'File does not exist.',
         'bulk_delete_partial' => ':count file(s) could not be deleted.',
+        'delete_not_allowed' => 'You do not have permission to delete files.',
     ],
 
     'bulk' => [
@@ -71,12 +72,11 @@ return [
     'types' => [
         'image' => 'Image',
         'video' => 'Video',
-        'audio' => 'Audio',
         'document' => 'Document',
     ],
 
     'search' => [
-        'file_name_placeholder' => 'Search by file name, alt text or tag',
+        'file_name_placeholder' => 'Search by file name, alt text, caption, description or tag',
         'date_from' => 'Upload Date (From)',
         'date_to' => 'Upload Date (To)',
     ],
