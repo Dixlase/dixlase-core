@@ -117,6 +117,7 @@ Alpine.data('mediaUploader', (uploadUrl, csrfToken, redirectUrl) => ({
                 sizeLabel: this.formatFileSize(file.size),
                 status: 'pending',
                 error: null,
+                warnings: [],
             });
         }
         this.processQueue();
@@ -160,6 +161,7 @@ Alpine.data('mediaUploader', (uploadUrl, csrfToken, redirectUrl) => ({
                 }
 
                 const data = await response.json();
+                item.warnings = this.warningsFrom(data, item.name);
                 if (data.success) {
                     item.status = 'success';
                 } else if (data.results && data.results.length > 0) {
@@ -181,6 +183,30 @@ Alpine.data('mediaUploader', (uploadUrl, csrfToken, redirectUrl) => ({
         }
 
         this.isUploading = false;
+    },
+
+    /**
+     * The warnings the server gave for one uploaded file (#1504), such as an
+     * SVG that was sanitised or a ZIP with hidden files. Each file is sent on
+     * its own, so the response's warnings all belong to it. The server's
+     * texts are already translated; the leading "name: " is dropped because
+     * the list shows them under the file's name.
+     *
+     * @param {object|null} data - The parsed response body
+     * @param {string} name - The file's name
+     * @returns {string[]}
+     */
+    warningsFrom(data, name) {
+        const result = data && Array.isArray(data.results) ? data.results[0] : null;
+        const list = result && Array.isArray(result.warnings)
+            ? result.warnings
+            : (data && Array.isArray(data.warnings) ? data.warnings : []);
+        const prefix = name + ': ';
+
+        return list.map((warning) => {
+            const text = String(warning);
+            return text.startsWith(prefix) ? text.slice(prefix.length) : text;
+        });
     },
 
     /**

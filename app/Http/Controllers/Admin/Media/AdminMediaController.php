@@ -240,12 +240,15 @@ class AdminMediaController extends AdminLoggedInController
             ]);
 
             if ($result->success) {
+                $warnings = $result->metadata['warnings'] ?? [];
                 $results[] = [
                     'success' => true,
                     'name' => $file->getClientOriginalName(),
                     'id' => $result->model->id,
+                    // Per file, so the upload screen can show each file's warnings next to it
+                    'warnings' => $warnings,
                 ];
-                $allWarnings = array_merge($allWarnings, $result->metadata['warnings'] ?? []);
+                $allWarnings = array_merge($allWarnings, $warnings);
             } else {
                 $results[] = [
                     'success' => false,
