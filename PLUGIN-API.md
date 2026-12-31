@@ -838,8 +838,11 @@ Convenience static accessors for the most common core services. Plugins/themes m
 | `App\Facades\SiteSettings` | `App\Models\SiteSetting` | Read site / network settings via the multisite-aware resolver (`SiteSettings::get('site_name')`) |
 | `App\Facades\PluginPermission` | `App\Services\Plugin\PluginPermissionService` | Verify plugin declared permissions |
 | `App\Facades\Webhook` | `App\Services\WebhookDispatcher` | Dispatch webhook events from plugin code |
+| `App\Facades\Ai` | `App\Contracts\Ai\AiGatewayInterface` | Call an AI model through the core gateway (`Ai::isAvailable()`, `Ai::invoke($request)`); off unless the site sets `AI_ENABLED=true` and a provider is installed |
 
 Facades are wired via the standard Laravel facade pattern; see each facade file for the full `@method` PHPDoc list.
+
+`Ai::invoke()` throws `App\Exceptions\Ai\AiUnavailableException` when the kill switch is off or no provider is allowed; check `Ai::isAvailable()` first and hide the feature instead of catching it.
 
 ---
 
@@ -1067,7 +1070,8 @@ $this->app->tag([PostLinkableProvider::class], ['linkable.providers']);
       "register_blade_directives": false,
       "register_blocks": false,
       "modify_routes": false
-    }
+    },
+    "ai": {"invoke": false, "provide": false}
   },
   "declares": {
     "configs": {"roles": false, "database_cleanup": false, "navigation": false},
@@ -1081,6 +1085,8 @@ $this->app->tag([PostLinkableProvider::class], ['linkable.providers']);
 ```
 
 `permissions.system.register_blocks` is **reserved** for plugins that register implementations of `App\Contracts\PluginIntegration\BlockProviderInterface` — Block components that may be placed in the GUI editor or in theme widget areas. The block registry, `x-block` renderer component, and admin UI are not yet implemented in v0.1.0; the contract and permission slot are reserved up-front so plugin authors can target a stable surface.
+
+`permissions.ai.provide` is required for a plugin whose `App\Contracts\Ai\AiProviderInterface` implementation the AI gateway may use; a provider without it is ignored. `permissions.ai.invoke` is **reserved** for plugins that call the gateway and is not enforced yet.
 
 ---
 
