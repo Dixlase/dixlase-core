@@ -87,8 +87,19 @@ class LogApiRequest
         if ($responseCode >= 400) {
             $decoded = json_decode($content ?: '', true);
             if (is_array($decoded)) {
-                $errorCode = $decoded['error'] ?? null;
-                $errorMessage = $decoded['message'] ?? null;
+                // Core's envelope (ApiErrorResponse) nests both under
+                // "error"; a plugin that builds its own may still send the
+                // flat {"error": "...", "message": "..."} shape.
+                $error = $decoded['error'] ?? null;
+                if (is_array($error)) {
+                    $errorCode = $error['code'] ?? null;
+                    $errorMessage = $error['message'] ?? null;
+                } else {
+                    $errorCode = $error;
+                    $errorMessage = $decoded['message'] ?? null;
+                }
+                $errorCode = is_string($errorCode) ? $errorCode : null;
+                $errorMessage = is_string($errorMessage) ? $errorMessage : null;
             }
         }
 
