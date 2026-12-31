@@ -37,10 +37,12 @@ declare(strict_types=1);
 namespace App\Actions\Member;
 
 use App\Actions\AbstractAction;
+use App\Actors\MemberActor;
 use App\Contracts\Action\Actor;
 use App\DTO\Action\ActionResult;
 use App\Enums\Permission;
 use App\Models\Member;
+use App\Services\Member\MemberHierarchyGuard;
 
 /**
  * Delete a member account
@@ -82,6 +84,13 @@ class DeleteMemberAction extends AbstractAction
 
         if ($actor->getActorType() === 'member' && $actor->getActorId() === $this->member->id) {
             return ActionResult::failure('Cannot delete your own account.', ['reason' => 'self']);
+        }
+
+        // The same rule the edit, session and security screens apply: a
+        // member may not act on a member ranked above them.
+        if ($actor instanceof MemberActor
+            && MemberHierarchyGuard::rank($this->member) > MemberHierarchyGuard::rank($actor->getMember())) {
+            return ActionResult::failure('Cannot delete a member who holds a higher role.', ['reason' => 'hierarchy']);
         }
 
         $label = $this->member->display_name ?? $this->member->account_name;
