@@ -33,7 +33,7 @@
  */
 
 return [
-    'heading' => 'メディア管理',
+    'heading' => 'メディアマスター',
     'description' => 'アップロードされた画像、動画、ドキュメントなどのメディアファイルを管理します。',
     'upload_new_file' => '新しいファイルをアップロード',
     'no_files' => 'ファイルがありません',
@@ -76,7 +76,7 @@ return [
     ],
 
     'search' => [
-        'file_name_placeholder' => 'ファイル名・代替テキスト・タグで検索',
+        'file_name_placeholder' => 'ファイル名・代替テキスト・キャプション・説明・タグで検索',
         'date_from' => '開始日',
         'date_to' => '終了日',
     ],

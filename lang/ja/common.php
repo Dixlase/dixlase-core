@@ -315,9 +315,9 @@ return [
     'no_media_found' => 'メディアが見つかりません',
     'error_loading_media' => 'メディアの読み込みに失敗しました',
     'caption' => 'キャプション',
-    'caption_placeholder' => '画像のキャプションを入力',
+    'caption_placeholder' => 'ファイルのキャプションを入力',
     'alt_text' => '代替テキスト',
-    'alt_text_placeholder' => '画像の代替テキストを入力（アクセシビリティ用）',
+    'alt_text_placeholder' => 'ファイルの代替テキストを入力（アクセシビリティ用）',
     'description_placeholder' => 'メディアの詳細説明を入力',
 
     /*
