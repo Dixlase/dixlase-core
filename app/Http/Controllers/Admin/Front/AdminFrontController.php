@@ -50,6 +50,7 @@ use App\Enums\Permission;
 use App\Helpers\AdminHelper;
 use App\Helpers\CaptchaHelper;
 use App\Http\Controllers\Admin\AdminLoggedInController;
+use App\Http\Controllers\Admin\Front\Concerns\SharesFrontPageEditability;
 use App\Http\Requests\Admin\Front\AdminFrontCreateRequest;
 use App\Http\Requests\Admin\Front\AdminFrontEditUpdateRequest;
 use App\Http\Requests\Admin\Front\AdminFrontSettingsUpdateRequest;
@@ -72,6 +73,8 @@ use Illuminate\View\View;
 
 class AdminFrontController extends AdminLoggedInController
 {
+    use SharesFrontPageEditability;
+
     /**
      * Constructor
      */
@@ -90,6 +93,7 @@ class AdminFrontController extends AdminLoggedInController
     public function index(): View
     {
         $this->setDescription(__('admin/front.index.description'));
+        $this->shareFrontPageEditability();
 
         $frontPage = FrontPage::findByType('main_content');
         $languages = config('language.languages', []);
@@ -137,6 +141,7 @@ class AdminFrontController extends AdminLoggedInController
         }
 
         $this->setDescription(__('admin/front.create.description'));
+        $this->shareFrontPageEditability();
 
         $languages = collect(config('language.languages', []))->mapWithKeys(
             fn ($label, $code) => [$code => __("common.{$code}")]
@@ -197,6 +202,7 @@ class AdminFrontController extends AdminLoggedInController
     public function edit(): View|RedirectResponse
     {
         $this->setDescription(__('admin/front.edit.description'));
+        $mayChange = $this->shareFrontPageEditability();
 
         $frontPage = FrontPage::findByType('main_content');
 
@@ -251,7 +257,7 @@ class AdminFrontController extends AdminLoggedInController
         // The form is not offered until the change is applied or discarded
         // (#1386); update() refuses a save that arrives anyway.
         $this->viewParams['editLocked'] = $fileChanges !== [];
-        $this->viewParams['canPublishFile'] = AdminHelper::canEditMenu('front');
+        $this->viewParams['canPublishFile'] = $mayChange;
 
         $this->viewParams['frontPage'] = $frontPage;
         $this->viewParams['body'] = old('content', $body);
@@ -535,6 +541,8 @@ class AdminFrontController extends AdminLoggedInController
      */
     public function settings(): View
     {
+        $this->shareFrontPageEditability();
+
         $this->viewParams['publishMode'] = ContentPublishMode::fromSetting(
             $this->frontSettingRepository->get(FrontPage::PUBLISH_MODE_SETTING)
         )->value;
