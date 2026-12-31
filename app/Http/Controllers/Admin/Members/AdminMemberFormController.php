@@ -143,6 +143,7 @@ class AdminMemberFormController extends AdminLoggedInController
         $this->viewParams['member'] = $member;
         $isInitialAdmin = ($member->id === 1);
         $this->viewParams['isInitialAdmin'] = $isInitialAdmin;
+        $this->viewParams['isSelf'] = $member->id === AdminHelper::getMember()?->id;
         $this->viewParams['roles'] = MemberRole::cases();
         $this->viewParams['roleOptions'] = MemberRole::translationOptions();
         $this->viewParams['roleAdminValue'] = MemberRole::ADMIN->value;
@@ -250,8 +251,13 @@ class AdminMemberFormController extends AdminLoggedInController
         $result = (new DeleteMemberAction($member))->execute($actor, []);
 
         if (! $result->success) {
-            return redirect()->route('admin.members.index')
-                ->with('error', __('admin/members/index.messages.initial_member_cannot_delete'));
+            $message = match ($result->metadata['reason'] ?? null) {
+                'self' => __('admin/members/index.messages.cannot_delete_self'),
+                'initial_admin' => __('admin/members/index.messages.initial_member_cannot_delete'),
+                default => __('admin/members/index.messages.insufficient_permissions'),
+            };
+
+            return redirect()->route('admin.members.index')->with('error', $message);
         }
 
         return redirect()->route('admin.members.index')

@@ -51,6 +51,7 @@ return [
         'permissions_saved' => '権限設定を保存しました。',
         'insufficient_permissions' => 'この操作を行う権限がありません。',
         'deleted' => 'メンバーを削除しました。',
+        'cannot_delete_self' => '自分のアカウントは削除できません。',
     ],
     'validation' => [
         'mail_server_not_tested' => 'ロックアウト通知機能、パスワードリセット機能、ログイン通知機能、多要素認証機能を使用するには、基本設定でメールサーバーの接続テストに合格する必要があります。',
