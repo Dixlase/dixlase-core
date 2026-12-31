@@ -46,7 +46,10 @@ use Illuminate\Support\Facades\Storage;
 /**
  * Delete a media file and its database record
  *
- * Handles storage file cleanup and model deletion.
+ * Removes the file from storage, then deletes the row outright together with
+ * its tag links. The row is not soft-deleted: with the file gone there is
+ * nothing left to restore, and a soft-deleted row would stay in the table for
+ * good (#1509).
  */
 class DeleteMediaAction extends AbstractAction
 {
@@ -89,7 +92,10 @@ class DeleteMediaAction extends AbstractAction
             Storage::disk($disk)->delete($filePath);
         }
 
-        $this->media->delete();
+        // Detach explicitly so the links go even where the driver does not
+        // enforce the pivot's cascading foreign key.
+        $this->media->tags()->detach();
+        $this->media->forceDelete();
 
         return new ActionResult(
             success: true,
