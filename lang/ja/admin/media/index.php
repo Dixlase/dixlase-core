@@ -55,6 +55,7 @@ return [
         'save_failed' => 'ファイルの保存に失敗しました。',
         'file_not_exists' => 'ファイルが存在しません。',
         'bulk_delete_partial' => ':count件のファイルを削除できませんでした。',
+        'delete_not_allowed' => 'ファイルを削除する権限がありません。',
     ],
 
     'bulk' => [
