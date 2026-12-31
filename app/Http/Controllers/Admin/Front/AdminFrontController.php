@@ -251,7 +251,7 @@ class AdminFrontController extends AdminLoggedInController
         // The form is not offered until the change is applied or discarded
         // (#1386); update() refuses a save that arrives anyway.
         $this->viewParams['editLocked'] = $fileChanges !== [];
-        $this->viewParams['canPublishFile'] = AdminHelper::canEditMenu('front');
+        $this->viewParams['canPublishFile'] = AdminHelper::canEditMenu('front.edit');
 
         $this->viewParams['frontPage'] = $frontPage;
         $this->viewParams['body'] = old('content', $body);

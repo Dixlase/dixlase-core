@@ -185,12 +185,22 @@ class AdminAccessControlTest extends TestCase
         $response->assertOk();
     }
 
-    public function test_admin_can_access_site_settings(): void
+    public function test_admin_can_access_maintenance_settings(): void
     {
+        $response = $this->actingAs($this->admin, 'member')
+            ->get(route('admin.settings.base.maintenance'));
+
+        $response->assertOk();
+    }
+
+    public function test_admin_cannot_open_the_basic_settings_overview_by_default(): void
+    {
+        // The overview is set for super administrators; only some of the
+        // screens under it are open to administrators.
         $response = $this->actingAs($this->admin, 'member')
             ->get(route('admin.settings.base.index'));
 
-        $response->assertOk();
+        $response->assertStatus(403);
     }
 
     public function test_editor_cannot_access_site_settings(): void
