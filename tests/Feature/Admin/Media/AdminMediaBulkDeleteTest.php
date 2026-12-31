@@ -114,9 +114,9 @@ class AdminMediaBulkDeleteTest extends TestCase
         $response->assertRedirect(route('admin.media.index'));
         $response->assertSessionHas('success');
 
-        // Media uses SoftDeletes: the row stays in the table with deleted_at set.
-        $this->assertSoftDeleted('media', ['id' => $a->id]);
-        $this->assertSoftDeleted('media', ['id' => $c->id]);
+        // The rows go with the files (#1509): nothing is left soft-deleted.
+        $this->assertDatabaseMissing('media', ['id' => $a->id]);
+        $this->assertDatabaseMissing('media', ['id' => $c->id]);
         $this->assertDatabaseHas('media', ['id' => $b->id, 'deleted_at' => null]);
     }
 
@@ -166,6 +166,6 @@ class AdminMediaBulkDeleteTest extends TestCase
 
         $response->assertRedirect(route('admin.media.index'));
         $response->assertSessionHas('success');
-        $this->assertSoftDeleted('media', ['id' => $real->id]);
+        $this->assertDatabaseMissing('media', ['id' => $real->id]);
     }
 }
