@@ -69,13 +69,43 @@ class PluginDownload extends Command
     protected string $kind = 'plugin';
 
     /**
-     * Whether --extract replaces a directory that is already there. A
-     * plugin is replaced, as it always was; a theme is not, because an
-     * installed theme changes through dls:theme:update.
+     * Whether --extract replaces a directory that is already there.
+     *
+     * Neither kind is replaced. An installed extension changes through
+     * dls:plugin:update / dls:theme:update, which check the requirements
+     * and the signature, keep a backup for rollback and run the
+     * migrations; replacing the directory here skipped all of that
+     * (issue #1494).
      */
     protected function replacesExistingDirectory(): bool
     {
-        return true;
+        return false;
+    }
+
+    /**
+     * The directory the extension is extracted into.
+     *
+     * Plugins follow `config('plugins.plugins_directory')`, read relative to
+     * the application root unless it is absolute, which lets a test point
+     * the command at a throwaway tree instead of the checkout's plugins/.
+     */
+    protected function extensionsRoot(): string
+    {
+        $default = base_path("{$this->kind}s");
+
+        if ($this->kind !== 'plugin') {
+            return $default;
+        }
+
+        $configured = trim((string) config('plugins.plugins_directory', 'plugins'));
+
+        if ($configured === '') {
+            return $default;
+        }
+
+        return str_starts_with($configured, DIRECTORY_SEPARATOR)
+            ? rtrim($configured, DIRECTORY_SEPARATOR)
+            : base_path(trim($configured, '/'));
     }
 
     public function handle(ExtensionSourceManager $manager, ExtensionSourceSidecar $sidecar): int
@@ -170,7 +200,7 @@ class PluginDownload extends Command
 
             $directory = $this->resolveDirectoryName($payloadRoot.'/'.$manifestName, $archiveRoot, $slug);
 
-            $pluginDir = base_path("{$this->kind}s/{$directory}");
+            $pluginDir = $this->extensionsRoot().'/'.$directory;
             if (File::isDirectory($pluginDir)) {
                 if (! $this->replacesExistingDirectory()) {
                     $this->error("{$this->kind}s/{$directory} already exists. Update an installed {$this->kind} with dls:{$this->kind}:update.");
