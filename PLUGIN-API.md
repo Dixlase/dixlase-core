@@ -3,7 +3,7 @@
 > **Notice — Interim Version.** This document is an interim version of the Dixlase Plugin API boundary definition, published so that the Plugin and Theme Exception (see `LICENSE-EXCEPTIONS`) has a referenceable API boundary from the initial release. The boundary definition may be refined in future releases; the version that applies to a given release is the one distributed with that release.
 
 **Version:** dev
-**Last Updated:** 2026-12-30
+**Last Updated:** 2026-12-31
 **Purpose:** Define the public Plugin API boundary for the AGPL license exception clause (see LICENSE-EXCEPTIONS)
 
 This document defines all components that form the "Plugin API" -- the public interfaces,
@@ -105,6 +105,8 @@ If any condition is not met, your plugin/theme is subject to the full AGPL-3.0 t
 | `App\Contracts\Action\ActionInterface` | Contract for all CMS business operations |
 | `App\Contracts\Action\Actor` | Represents the entity performing an operation |
 | `App\Contracts\Admin\AdminNavigationManagerInterface` | Admin panel navigation manager interface |
+| `App\Contracts\Ai\AiGatewayInterface` | The single entry point through which core and extensions call an AI model. |
+| `App\Contracts\Ai\AiProviderInterface` | A plugin that connects Dixlase to an AI model implements this. |
 | `App\Contracts\Backup\BackupServiceInterface` | Backup service interface |
 | `App\Contracts\Backup\RestoreServiceInterface` | Restore service interface |
 | `App\Contracts\Content\DeclaresScriptCapableParts` | Which of a record's file-stored parts may carry a script |
@@ -244,75 +246,83 @@ If any condition is not met, your plugin/theme is subject to the full AGPL-3.0 t
 
 - `App\DTO\Action\ActionResult`
 
-### 4.2 API DTOs
+### 4.2 Ai DTOs
+
+- `App\DTO\Ai\AiRequest`
+- `App\DTO\Ai\AiResponse`
+- `App\DTO\Ai\AiUsage`
+- `App\DTO\Ai\TrustedPrompt`
+- `App\DTO\Ai\UntrustedInput`
+
+### 4.3 API DTOs
 
 - `App\DTO\Api\ApiResourceCollection`
 - `App\DTO\Api\ApiResourceDTO`
 
-### 4.3 Audit DTOs
+### 4.4 Audit DTOs
 
 - `App\DTO\Audit\AuditLogPayload`
 
-### 4.4 Backup DTOs
+### 4.5 Backup DTOs
 
 - `App\DTO\Backup\BackupResultDTO`
 - `App\DTO\Backup\RestoreResultDTO`
 
-### 4.5 Content DTOs
+### 4.6 Content DTOs
 
 - `App\DTO\Content\ContentEventPayload`
 
-### 4.6 Core DTOs
+### 4.7 Core DTOs
 
 - `App\DTO\Core\CoreIntegrityResult`
 
-### 4.7 Editor DTOs
+### 4.8 Editor DTOs
 
 - `App\DTO\Editor\EditorInfo`
 
-### 4.8 Encryption DTOs
+### 4.9 Encryption DTOs
 
 - `App\DTO\Encryption\EncryptionResultDTO`
 
-### 4.9 Extension DTOs
+### 4.10 Extension DTOs
 
 - `App\DTO\Extension\CompatibilityResult`
 - `App\DTO\Extension\ReleaseInfo`
 
-### 4.10 File Integrity DTOs
+### 4.11 File Integrity DTOs
 
 - `App\DTO\FileIntegrity\BaselineDTO`
 - `App\DTO\FileIntegrity\FileChangeDTO`
 - `App\DTO\FileIntegrity\ScanResultDTO`
 - `App\DTO\FileIntegrity\ScanTargetDTO`
 
-### 4.11 Front DTOs
+### 4.12 Front DTOs
 
 - `App\DTO\Front\FrontPageBodyContext`
 - `App\DTO\Front\FrontPageBodyDTO`
 - `App\DTO\Front\FrontPageBodyResult`
 
-### 4.12 Licensing DTOs
+### 4.13 Licensing DTOs
 
 - `App\DTO\Licensing\LicenseVerificationResult`
 
-### 4.13 Logging DTOs
+### 4.14 Logging DTOs
 
 - `App\DTO\Logging\LogContextDTO`
 - `App\DTO\Logging\LogEntryDTO`
 
-### 4.14 Mail DTOs
+### 4.15 Mail DTOs
 
 - `App\DTO\Mail\MailAttachmentDTO`
 - `App\DTO\Mail\MailConfigDTO`
 - `App\DTO\Mail\MailMessageDTO`
 - `App\DTO\Mail\MailResultDTO`
 
-### 4.15 Media DTOs
+### 4.16 Media DTOs
 
 - `App\DTO\Media\MediaDTO`
 
-### 4.16 Plugin Integration DTOs
+### 4.17 Plugin Integration DTOs
 
 - `App\DTO\PluginIntegration\BlockContext`
 - `App\DTO\PluginIntegration\BlockDescriptor`
@@ -329,23 +339,23 @@ If any condition is not met, your plugin/theme is subject to the full AGPL-3.0 t
 - `App\DTO\PluginIntegration\SearchQueryDTO`
 - `App\DTO\PluginIntegration\SeoMetaDTO`
 
-### 4.17 Plugin Privacy DTOs
+### 4.18 Plugin Privacy DTOs
 
 - `App\DTO\PluginPrivacy\UserDataDeletionDTO`
 - `App\DTO\PluginPrivacy\UserDataExportDTO`
 
-### 4.18 Plugin DTOs
+### 4.19 Plugin DTOs
 
 - `App\DTO\Plugin\CapabilityResolutionResult`
 - `App\DTO\Plugin\DeclaresVerificationResult`
 - `App\DTO\Plugin\EnabledPluginRecord`
 - `App\DTO\Plugin\SignatureVerificationResult`
 
-### 4.19 RouteSlug DTOs
+### 4.20 RouteSlug DTOs
 
 - `App\DTO\RouteSlug\RegisteredSlug`
 
-### 4.20 Security DTOs
+### 4.21 Security DTOs
 
 - `App\DTO\Security\LoginContext`
 - `App\DTO\Security\RiskScore`
