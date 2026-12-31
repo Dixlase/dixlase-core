@@ -65,8 +65,10 @@ class ThrottleApiRequest
         $apiKey = $request->attributes->get('api_key');
 
         $rateLimitInfo = $apiKey
-            ? $this->rateLimitService->checkRateLimit($apiKey)
-            : $this->rateLimitService->checkIpRateLimit($request->ip());
+            ? $this->rateLimitService->attemptRateLimit($apiKey)
+            : $this->rateLimitService->attemptIpRateLimit((string) $request->ip());
+
+        $request->attributes->set(ApiRateLimitService::REQUEST_ATTRIBUTE, $rateLimitInfo);
 
         // Rate limit exceeded
         if ($rateLimitInfo['is_limited']) {
@@ -92,6 +94,8 @@ class ThrottleApiRequest
     {
         $body = $this->rateLimitService->getRateLimitExceededResponse($rateLimitInfo);
         $headers = $this->rateLimitService->getRateLimitHeaders($rateLimitInfo);
+
+        $headers['Retry-After'] = $body['retry_after'];
 
         return response()->json($body, 429, array_map('strval', $headers));
     }
