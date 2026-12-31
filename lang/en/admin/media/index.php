@@ -77,7 +77,7 @@ return [
     ],
 
     'search' => [
-        'file_name_placeholder' => 'Search by file name, alt text or tag',
+        'file_name_placeholder' => 'Search by file name, alt text, caption, description or tag',
         'date_from' => 'Upload Date (From)',
         'date_to' => 'Upload Date (To)',
     ],
