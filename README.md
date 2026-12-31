@@ -72,25 +72,26 @@ Pick the method that matches your environment:
 
 ### Manual install (ZIP)
 
-Download the latest release ZIP from [GitHub Releases](https://github.com/Dixlase/dixlase-core/releases), then:
+Download `dixlase-core.zip` of the latest release from [GitHub Releases](https://github.com/Dixlase/dixlase-core/releases), then:
 
 ```bash
-unzip dixlase-*.zip
-cd dixlase
-composer install
+unzip dixlase-core.zip
+cd dixlase-v*
 ```
 
-After this, open the site URL in a browser — the installation wizard will guide you through database setup, the admin account, and initial settings.
+The ZIP already contains the PHP libraries and the built front-end assets, so you do not need to run `composer install` or `npm run build`.
+
+On a server, set the web server's document root to `public/`. On your own computer, start the site with `php scripts/serve.php`. Then open the site URL in a browser — the installation wizard will guide you through database setup, the admin account, and initial settings.
 
 ### Quick install script
 
-For fresh VPS / bare-metal hosts with PHP 8.3+ and Composer, install with a single command:
+For fresh VPS / bare-metal hosts with PHP 8.3+, install with a single command. Composer and Node.js are normally not needed:
 
 ```bash
 curl -sS https://install.dixlase.net | php
 ```
 
-The script checks PHP version and required extensions, downloads the latest release, runs `composer install`, generates an application key, sets directory permissions, and prints the URL to the Web-based installation wizard.
+The script checks PHP version and required extensions, downloads the latest release, generates an application key, sets directory permissions, and prints the URL to the Web-based installation wizard. It runs `composer install` only when the download does not include the PHP libraries.
 
 ### Docker installer
 
