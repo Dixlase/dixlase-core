@@ -36,10 +36,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
     <div class="mx-auto space-y-6">
 
-        <h1 class="text-xl font-semibold text-gray-900 dark:text-gray-100">
-            <i class="fas fa-tachometer-alt mr-2"></i>{{ __('admin/dashboard.heading') }}
-        </h1>
-
+        {{-- The page heading is the layout's <h1>; the view adds none of its own --}}
         {{-- Available-updates notice (core / plugins / themes); renders only when an update is available --}}
         @include('admin.dashboard._updates-notice', ['updates' => $extensionOverview['updates'] ?? [], 'canOpenUpdates' => $canOpenUpdates ?? false])
 
