@@ -279,6 +279,76 @@ class ExtensionActivationGateCommandTest extends TestCase
     // Helpers
     // -----------------------------------------------------------------
 
+    // -----------------------------------------------------------------
+    // dls:theme:install (issue #1495)
+    // -----------------------------------------------------------------
+
+    public function test_theme_install_refuses_a_blocked_theme_before_registering_it(): void
+    {
+        $this->placeThemeOnDisk();
+        $this->mockThemeScan(PluginEnableAction::Blocked);
+
+        $this->artisan('dls:theme:install', ['themeName' => 'GateTheme', '--skip-build' => true])
+            ->assertExitCode(1);
+
+        $this->assertFalse(Theme::where('slug', 'gate-theme')->exists());
+    }
+
+    public function test_theme_install_force_refuses_a_blocked_registered_theme(): void
+    {
+        $this->makeTheme();
+        $this->placeThemeOnDisk();
+        $this->mockThemeScan(PluginEnableAction::Blocked);
+
+        $exitCode = Artisan::call('dls:theme:install', ['themeName' => 'GateTheme', '--force' => true, '--skip-build' => true]);
+
+        $this->assertSame(1, $exitCode);
+        $this->assertStringNotContainsString('Running migrations and seeders only', Artisan::output());
+    }
+
+    public function test_theme_install_does_not_ask_for_confirmation_it_leaves_to_switch(): void
+    {
+        $this->makeTheme();
+        $this->placeThemeOnDisk();
+        $this->mockThemeScan(PluginEnableAction::AcknowledgementRequired);
+
+        $exitCode = Artisan::call('dls:theme:install', ['themeName' => 'GateTheme', '--force' => true, '--skip-build' => true]);
+
+        $this->assertSame(0, $exitCode, Artisan::output());
+    }
+
+    public function test_theme_install_under_development_skips_the_scan(): void
+    {
+        $this->setPreset('development');
+        $this->makeTheme();
+        $this->placeThemeOnDisk();
+
+        // The reinstall records the theme's health afterwards, which scans it;
+        // only the gate before it is skipped.
+        $rescan = Mockery::mock(ExtensionRescanService::class);
+        $rescan->shouldReceive('rescanTheme')->andReturn([]);
+        $this->app->instance(ExtensionRescanService::class, $rescan);
+
+        $exitCode = Artisan::call('dls:theme:install', ['themeName' => 'GateTheme', '--force' => true, '--skip-build' => true]);
+        $output = Artisan::output();
+
+        $this->assertSame(0, $exitCode, $output);
+        $this->assertStringNotContainsString(__('admin/command/extension-gate.checking', ['name' => 'GateTheme']), $output);
+    }
+
+    private function placeThemeOnDisk(): void
+    {
+        $this->useThrowawayBasePath();
+
+        $dir = $this->root.'/themes/GateTheme';
+        File::ensureDirectoryExists($dir);
+        File::put($dir.'/theme.json', (string) json_encode([
+            'name' => 'GateTheme',
+            'slug' => 'gate-theme',
+            'version' => '1.0.0',
+        ]));
+    }
+
     private function setPreset(string $preset): void
     {
         app(SecuritySettingRepository::class)->set('extension_security_preset', $preset);
