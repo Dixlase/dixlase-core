@@ -167,6 +167,61 @@ class AdminMemberSearchTest extends TestCase
             ->assertDontSee('bystander@example.org');
     }
 
+    public function test_filter_selects_show_the_filter_in_effect(): void
+    {
+        // First load: the list is limited to active members, and the status
+        // select says so (issue #1475)
+        $html = $this->actingAs($this->admin, 'member')
+            ->get(route('admin.members.index'))
+            ->assertOk()
+            ->getContent();
+        $this->assertSame('1', $this->selectedValue($html, 'status'));
+
+        // A chosen role and status stay selected after the search
+        $html = $this->search(['role' => (string) MemberRole::EDITOR->value, 'status' => '0'])
+            ->assertOk()
+            ->getContent();
+        $this->assertSame((string) MemberRole::EDITOR->value, $this->selectedValue($html, 'role'));
+        $this->assertSame('0', $this->selectedValue($html, 'status'));
+    }
+
+    public function test_role_filter_options_carry_the_role_values(): void
+    {
+        // The options used to be renumbered 0..4, so choosing a role filtered
+        // by the wrong value (issue #1475)
+        $this->member([
+            'account_name' => 'editorone',
+            'display_name' => 'Editor One',
+            'email' => 'editor@example.com',
+            'role' => MemberRole::EDITOR,
+        ]);
+        $this->member([
+            'account_name' => 'plainadmin',
+            'display_name' => 'Plain Admin',
+            'email' => 'plain@example.com',
+        ]);
+
+        $html = $this->search(['status' => ''])->assertOk()->getContent();
+        $this->assertStringContainsString('<option value="'.MemberRole::EDITOR->value.'"', $html);
+
+        $this->search(['role' => (string) MemberRole::EDITOR->value, 'status' => ''])
+            ->assertOk()
+            ->assertSee('editor@example.com')
+            ->assertDontSee('plain@example.com');
+    }
+
+    /**
+     * Value of the selected option of the <select> with the given id
+     */
+    private function selectedValue(string $html, string $id): ?string
+    {
+        if (! preg_match('/<select[^>]*\bid="'.preg_quote($id, '/').'".*?<\/select>/s', $html, $select)) {
+            return null;
+        }
+
+        return preg_match('/<option value="([^"]*)"\s+selected/', $select[0], $option) ? $option[1] : null;
+    }
+
     /**
      * @param  array<string, mixed>  $query
      */
