@@ -151,6 +151,16 @@ return [
         'not_verified_description' => 'Verification information is insufficient (not scanned, no permissions, no signature, etc.).',
     ],
 
+    // Simple mode badges (health + operation only)
+    'simple' => [
+        'health_safe' => 'Safe',
+        'health_caution' => 'Caution',
+        'health_problem' => 'Problem',
+        'operation_usable' => 'Available',
+        'operation_unusable' => 'Unavailable',
+        'unknown' => 'Unknown',
+    ],
+
     // Verification Status
     'verification' => [
         // Signature

@@ -47,10 +47,7 @@ class DatabaseSeeder extends Seeder
             SitesSeeder::class,
             ApiSettingsTableSeeder::class,
             SiteSettingsTableSeeder::class,
-            FrontSettingsTableSeeder::class,
-            // Must follow SitesSeeder (needs the primary site row) and
-            // sits alongside FrontSettingsTableSeeder so the front-side
-            // is fully bootstrapped in one group.
+            // Must follow SitesSeeder (needs the primary site row).
             FrontPagesTableSeeder::class,
             MediaTableSeeder::class,
             MediaSettingsSeeder::class,

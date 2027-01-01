@@ -3,7 +3,7 @@
 > **注記 — 暫定版。** 本書は Dixlase プラグイン API 境界定義の暫定版であり、プラグイン・テーマ例外条項（`LICENSE-EXCEPTIONS` を参照）が初期リリース時点で参照可能な API 境界を持てるよう公開するものです。境界定義は今後のリリースで精緻化される可能性があり、特定のリリースに適用されるのは、そのリリースと共に配布された版です。
 
 **バージョン:** dev
-**最終更新日:** 2026-12-30
+**最終更新日:** 2026-12-31
 **目的:** AGPL ライセンス例外条項のための公開プラグイン API 境界の定義（`LICENSE-EXCEPTIONS` を参照）
 
 このドキュメントは「プラグイン API」を構成するすべてのコンポーネントを定義します。
@@ -105,6 +105,8 @@ Dixlase と**このドキュメントに記載されたインターフェース�
 | `App\Contracts\Action\ActionInterface` | Contract for all CMS business operations |
 | `App\Contracts\Action\Actor` | Represents the entity performing an operation |
 | `App\Contracts\Admin\AdminNavigationManagerInterface` | Admin panel navigation manager interface |
+| `App\Contracts\Ai\AiGatewayInterface` | The single entry point through which core and extensions call an AI model. |
+| `App\Contracts\Ai\AiProviderInterface` | A plugin that connects Dixlase to an AI model implements this. |
 | `App\Contracts\Backup\BackupServiceInterface` | Backup service interface |
 | `App\Contracts\Backup\RestoreServiceInterface` | Restore service interface |
 | `App\Contracts\Content\DeclaresScriptCapableParts` | Which of a record's file-stored parts may carry a script |
@@ -244,75 +246,83 @@ Dixlase と**このドキュメントに記載されたインターフェース�
 
 - `App\DTO\Action\ActionResult`
 
-### 4.2 API DTOs
+### 4.2 Ai DTOs
+
+- `App\DTO\Ai\AiRequest`
+- `App\DTO\Ai\AiResponse`
+- `App\DTO\Ai\AiUsage`
+- `App\DTO\Ai\TrustedPrompt`
+- `App\DTO\Ai\UntrustedInput`
+
+### 4.3 API DTOs
 
 - `App\DTO\Api\ApiResourceCollection`
 - `App\DTO\Api\ApiResourceDTO`
 
-### 4.3 Audit DTOs
+### 4.4 Audit DTOs
 
 - `App\DTO\Audit\AuditLogPayload`
 
-### 4.4 Backup DTOs
+### 4.5 Backup DTOs
 
 - `App\DTO\Backup\BackupResultDTO`
 - `App\DTO\Backup\RestoreResultDTO`
 
-### 4.5 Content DTOs
+### 4.6 Content DTOs
 
 - `App\DTO\Content\ContentEventPayload`
 
-### 4.6 Core DTOs
+### 4.7 Core DTOs
 
 - `App\DTO\Core\CoreIntegrityResult`
 
-### 4.7 Editor DTOs
+### 4.8 Editor DTOs
 
 - `App\DTO\Editor\EditorInfo`
 
-### 4.8 Encryption DTOs
+### 4.9 Encryption DTOs
 
 - `App\DTO\Encryption\EncryptionResultDTO`
 
-### 4.9 Extension DTOs
+### 4.10 Extension DTOs
 
 - `App\DTO\Extension\CompatibilityResult`
 - `App\DTO\Extension\ReleaseInfo`
 
-### 4.10 File Integrity DTOs
+### 4.11 File Integrity DTOs
 
 - `App\DTO\FileIntegrity\BaselineDTO`
 - `App\DTO\FileIntegrity\FileChangeDTO`
 - `App\DTO\FileIntegrity\ScanResultDTO`
 - `App\DTO\FileIntegrity\ScanTargetDTO`
 
-### 4.11 Front DTOs
+### 4.12 Front DTOs
 
 - `App\DTO\Front\FrontPageBodyContext`
 - `App\DTO\Front\FrontPageBodyDTO`
 - `App\DTO\Front\FrontPageBodyResult`
 
-### 4.12 Licensing DTOs
+### 4.13 Licensing DTOs
 
 - `App\DTO\Licensing\LicenseVerificationResult`
 
-### 4.13 Logging DTOs
+### 4.14 Logging DTOs
 
 - `App\DTO\Logging\LogContextDTO`
 - `App\DTO\Logging\LogEntryDTO`
 
-### 4.14 Mail DTOs
+### 4.15 Mail DTOs
 
 - `App\DTO\Mail\MailAttachmentDTO`
 - `App\DTO\Mail\MailConfigDTO`
 - `App\DTO\Mail\MailMessageDTO`
 - `App\DTO\Mail\MailResultDTO`
 
-### 4.15 Media DTOs
+### 4.16 Media DTOs
 
 - `App\DTO\Media\MediaDTO`
 
-### 4.16 Plugin Integration DTOs
+### 4.17 Plugin Integration DTOs
 
 - `App\DTO\PluginIntegration\BlockContext`
 - `App\DTO\PluginIntegration\BlockDescriptor`
@@ -329,23 +339,23 @@ Dixlase と**このドキュメントに記載されたインターフェース�
 - `App\DTO\PluginIntegration\SearchQueryDTO`
 - `App\DTO\PluginIntegration\SeoMetaDTO`
 
-### 4.17 Plugin Privacy DTOs
+### 4.18 Plugin Privacy DTOs
 
 - `App\DTO\PluginPrivacy\UserDataDeletionDTO`
 - `App\DTO\PluginPrivacy\UserDataExportDTO`
 
-### 4.18 Plugin DTOs
+### 4.19 Plugin DTOs
 
 - `App\DTO\Plugin\CapabilityResolutionResult`
 - `App\DTO\Plugin\DeclaresVerificationResult`
 - `App\DTO\Plugin\EnabledPluginRecord`
 - `App\DTO\Plugin\SignatureVerificationResult`
 
-### 4.19 RouteSlug DTOs
+### 4.20 RouteSlug DTOs
 
 - `App\DTO\RouteSlug\RegisteredSlug`
 
-### 4.20 Security DTOs
+### 4.21 Security DTOs
 
 - `App\DTO\Security\LoginContext`
 - `App\DTO\Security\RiskScore`
@@ -822,8 +832,11 @@ Dixlase の命名規約 `dixlase:{scope}:{owner}:{domain}:{key}` に従って
 | `App\Facades\SiteSettings` | `App\Models\SiteSetting` | マルチサイト対応の resolver 経由でサイト/ネットワーク設定を読み取り(`SiteSettings::get('site_name')`) |
 | `App\Facades\PluginPermission` | `App\Services\Plugin\PluginPermissionService` | プラグイン宣言済み権限の検証 |
 | `App\Facades\Webhook` | `App\Services\WebhookDispatcher` | プラグインコードからの Webhook イベント送信 |
+| `App\Facades\Ai` | `App\Contracts\Ai\AiGatewayInterface` | コアのゲートウェイを通して AI のモデルを呼ぶ（`Ai::isAvailable()`・`Ai::invoke($request)`）。サイトが `AI_ENABLED=true` にし、プロバイダーを入れるまではオフ |
 
 ファサードは Laravel 標準パターンで配線されています。完全な `@method` PHPDoc は各ファサードファイルを参照してください。
+
+`Ai::invoke()` は、キルスイッチがオフのとき、または使えるプロバイダーが無いときに `App\Exceptions\Ai\AiUnavailableException` を投げます。例外を捕まえるのではなく、先に `Ai::isAvailable()` を確かめて機能を出さないようにしてください。
 
 ---
 
@@ -1051,7 +1064,8 @@ $this->app->tag([PostLinkableProvider::class], ['linkable.providers']);
       "register_blade_directives": false,
       "register_blocks": false,
       "modify_routes": false
-    }
+    },
+    "ai": {"invoke": false, "provide": false}
   },
   "declares": {
     "configs": {"roles": false, "database_cleanup": false, "navigation": false},
@@ -1065,6 +1079,8 @@ $this->app->tag([PostLinkableProvider::class], ['linkable.providers']);
 ```
 
 `permissions.system.register_blocks` は **予約済み** のフィールドで、`App\Contracts\PluginIntegration\BlockProviderInterface` の実装（GUI エディタやテーマウィジェット領域に配置可能な Block コンポーネント）を登録するプラグインで使用します。Block レジストリ、`x-block` レンダラコンポーネント、管理UI は v0.1.0 では未実装ですが、プラグイン作者が安定した接続点に依存できるよう、Contract と permission スロットを先に予約しています。
+
+`permissions.ai.provide` は、AI のゲートウェイに `App\Contracts\Ai\AiProviderInterface` の実装を使わせるプラグインに必要です。宣言の無いプロバイダーは使われません。`permissions.ai.invoke` はゲートウェイを呼ぶプラグインのための **予約済み** のフィールドで、まだ強制しません。
 
 ---
 
