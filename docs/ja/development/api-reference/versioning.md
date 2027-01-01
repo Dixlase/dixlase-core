@@ -135,6 +135,7 @@ API は機能ではなくアーキテクチャ層です。AI-operable ワーク�
 | 422 | Unprocessable Entity | バリデーションエラー |
 | 429 | Too Many Requests | レートリミット超過 |
 | 500 | Internal Server Error | サーバ側の未処理失敗 |
+| 503 | Service Unavailable | 「APIを有効にする」がオフ (`api_disabled`。`plugin.api` グループのルートだけ) |
 
 API クライアントへ 3xx リダイレクトを返してはいけません。フロント層が登録する locale fallback は `/api/*` をバイパスする必要があります（第 1.2 章を参照）。
 
@@ -166,6 +167,8 @@ Authorization: Bearer dxl_live_AbCdEf...
 ```
 
 キーは sha256 でハッシュ化して保存し、scope リスト、任意の IP 許可リスト、任意の有効期限、環境タグ (`live` / `test`)、キー単位のレートリミットオーバーライドを保持します。
+
+「APIを有効にする」(`api_enabled` の設定。既定はオフ) がオフのあいだ、`plugin.api` グループのルートは、キーを調べる前に、すべてのリクエストに `503 api_disabled` を返します。公開のグループ `plugin.api.public` と `/api/v1/health` には影響しません。
 
 ### 6.2 v0.2 以降: Sanctum
 

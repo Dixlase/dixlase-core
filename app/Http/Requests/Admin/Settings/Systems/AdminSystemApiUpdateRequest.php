@@ -56,7 +56,6 @@ class AdminSystemApiUpdateRequest extends FormRequest
         return [
             'api_enabled' => 'nullable|boolean',
             'api_rate_limit' => 'nullable|integer|min:1|max:10000',
-            'api_signature_required' => 'nullable|boolean',
         ];
     }
 }

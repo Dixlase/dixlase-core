@@ -53,6 +53,7 @@ use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckRole;
 use App\Http\Middleware\ContentSecurityPolicy;
 use App\Http\Middleware\DemoGuard;
+use App\Http\Middleware\EnsureApiEnabled;
 use App\Http\Middleware\EnsureEmailIsVerified;
 use App\Http\Middleware\EnsurePluginAdminAccess;
 use App\Http\Middleware\ForceHttps;
@@ -270,9 +271,12 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
 
         // For plugin API (API key authentication + rate limit + log)
+        // EnsureApiEnabled refuses everything while "Enable API" is off,
+        // before any key lookup.
         $middleware->group('plugin.api', [
             SubstituteBindings::class,
             CheckLockdown::class,
+            EnsureApiEnabled::class,
             AuthenticateApiKey::class,
             ThrottleApiRequest::class,
             LogApiRequest::class,

@@ -60,12 +60,5 @@ class ApiSettingDefinitions
             default: 60,
             type: 'int',
         ));
-
-        $registry->register(new SettingDefinition(
-            name: 'api_signature_required',
-            scope: SettingScope::Global,
-            default: true,
-            type: 'bool',
-        ));
     }
 }
