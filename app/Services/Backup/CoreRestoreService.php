@@ -227,6 +227,24 @@ class CoreRestoreService implements RestoreServiceInterface
             return RestoreResultDTO::failure('Failed to open backup archive');
         }
 
+        // Every entry is written to <destination>/<path inside the namespace>,
+        // so a path that is absolute or climbs with `..` would land outside
+        // the directory being restored. Refuse the whole archive here, before
+        // the snapshot and before any target is cleared: stopping half-way
+        // would leave a directory already emptied.
+        $unsafeEntry = self::firstUnsafeEntry($zip);
+        if ($unsafeEntry !== null) {
+            $zip->close();
+            $error = 'Backup archive contains an entry with an unsafe path: '.json_encode($unsafeEntry, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            Event::dispatch(DixlaseEvents::BACKUP_RESTORE_FAILED, [
+                'backup_record_id' => $backup->id,
+                'path' => $backup->file_path,
+                'error' => $error,
+            ]);
+
+            return RestoreResultDTO::failure($error);
+        }
+
         // Safety snapshot before restore
         $preRestoreBackupId = null;
         if (! ($options['skip_pre_restore_backup'] ?? false)) {
@@ -896,6 +914,46 @@ class CoreRestoreService implements RestoreServiceInterface
      *
      * @param  string[]  $dirNames
      */
+    /**
+     * The first entry name that must not be extracted, or null when every
+     * entry is a plain relative path.
+     *
+     * Refused: an absolute path or a drive letter, a backslash, a NUL or
+     * other control character, and an empty, `.` or `..` segment. A trailing
+     * `/` (a directory entry) is allowed. The backup writer never produces
+     * any of these, so an archive holding one was not made by it.
+     */
+    public static function firstUnsafeEntry(\ZipArchive $zip): ?string
+    {
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $name = $zip->getNameIndex($i);
+            if ($name === false || ! self::isSafeEntryName($name)) {
+                return $name === false ? "#{$i}" : $name;
+            }
+        }
+
+        return null;
+    }
+
+    private static function isSafeEntryName(string $name): bool
+    {
+        if ($name === '' || str_starts_with($name, '/') || preg_match('/^[A-Za-z]:/', $name)) {
+            return false;
+        }
+
+        if (str_contains($name, '\\') || preg_match('/[\x00-\x1F\x7F]/', $name)) {
+            return false;
+        }
+
+        foreach (explode('/', str_ends_with($name, '/') ? substr($name, 0, -1) : $name) as $segment) {
+            if ($segment === '' || $segment === '.' || $segment === '..') {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private function pathContainsDirName(string $relativePath, array $dirNames): bool
     {
         if ($dirNames === []) {

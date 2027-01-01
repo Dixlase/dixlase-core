@@ -42,8 +42,9 @@ namespace App\Contracts\Security;
  * Pluggable secret-store backend.
  *
  * Reserved Phase 1 extension point for the Zero Trust roadmap. The default
- * implementation reads from the local `.env` file via Laravel's `env()`
- * helper. Plugins or operator integrations may rebind this contract to a
+ * implementation reads real process environment variables, not Laravel's
+ * `env()` helper, so it behaves the same with and without `config:cache`
+ * (see EnvSecretProvider). Plugins or operator integrations may rebind this contract to a
  * managed secret store (HashiCorp Vault, AWS KMS, GCP Secret Manager, …)
  * so that production deployments can rotate credentials and signing keys
  * without editing application config.

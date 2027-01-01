@@ -39,7 +39,17 @@ namespace App\Services\Security;
 use App\Contracts\Security\SecretProviderInterface;
 
 /**
- * Default secret provider: reads from the local `.env` via Laravel's env() helper.
+ * Default secret provider: reads real process environment variables.
+ *
+ * It looks the key up in getenv(), then $_ENV, then $_SERVER, and never
+ * through Laravel's env() helper. Under `php artisan config:cache` the
+ * framework stops loading `.env`, so a value that exists only in `.env` is
+ * visible while the config is not cached and absent once it is: work in
+ * development, null in production. Reading the environment directly makes
+ * the promise the same either way — a secret must reach the process as an
+ * environment variable (the container's environment, an `env_file`, a
+ * secret-injecting wrapper such as `op run`). A `.env` entry is not part of
+ * that promise.
  *
  * Acts as the Phase 1 stand-in until the Zero Trust roadmap delivers
  * managed-secret-store integrations (Vault, AWS KMS, GCP Secret Manager).
@@ -50,10 +60,14 @@ final class EnvSecretProvider implements SecretProviderInterface
 {
     public function get(string $key, ?string $default = null): ?string
     {
-        $value = env($key, $default);
+        $value = getenv($key);
 
-        if ($value === null || $value === false) {
-            return null;
+        if ($value === false) {
+            $value = $_ENV[$key] ?? $_SERVER[$key] ?? null;
+        }
+
+        if ($value === null || $value === false || ! is_scalar($value)) {
+            return $default;
         }
 
         return (string) $value;

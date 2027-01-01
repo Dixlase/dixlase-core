@@ -1293,6 +1293,14 @@ class AdminThemesSettingsController extends AdminLoggedInController
                 ?? Str::slug($extractedRootDir);
             $destinationPath = $themeDirectory.$directoryName;
 
+            $violation = ExtensionArchive::limitViolation($zip, $zipPath);
+            if ($violation !== null) {
+                $zip->close();
+                File::delete($zipPath);
+
+                return ['success' => false, 'error' => __('admin/settings/themes/add.messages.'.$violation['code'], $violation['params'])];
+            }
+
             if (File::exists($destinationPath)) {
                 $zip->close();
                 File::delete($zipPath);

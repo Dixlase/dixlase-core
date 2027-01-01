@@ -36,6 +36,7 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Services\Extension\ExtensionSourceSidecar;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use ZipArchive;
@@ -99,6 +100,57 @@ final class ExtensionArchive
     }
 
     /**
+     * Why the archive must not be extracted, or null when it is within the
+     * limits in config('plugins.archive_limits').
+     *
+     * Read from the archive's central directory before anything is written:
+     * the total uncompressed size, the number of entries and the ratio of the
+     * uncompressed size to the file's size on disk. A small archive that
+     * expands to gigabytes would otherwise fill the disk during extraction.
+     * The returned code is the message key the callers translate
+     * (`archive_too_large`, `archive_too_many_entries`, `archive_ratio_too_high`).
+     *
+     * @return array{code: string, params: array<string, int|string>}|null
+     */
+    public static function limitViolation(ZipArchive $zip, string $zipPath): ?array
+    {
+        $limits = (array) config('plugins.archive_limits', []);
+        $maxBytes = (int) ($limits['max_uncompressed_bytes'] ?? 256 * 1024 * 1024);
+        $maxEntries = (int) ($limits['max_entries'] ?? 20000);
+        $maxRatio = (int) ($limits['max_compression_ratio'] ?? 100);
+
+        if ($zip->numFiles > $maxEntries) {
+            return ['code' => 'archive_too_many_entries', 'params' => ['count' => $zip->numFiles, 'max' => $maxEntries]];
+        }
+
+        $total = 0;
+        for ($i = 0; $i < $zip->numFiles; $i++) {
+            $stat = $zip->statIndex($i);
+            if ($stat === false) {
+                // An entry the directory cannot describe cannot be sized.
+                return ['code' => 'archive_too_large', 'params' => ['max' => self::megabytes($maxBytes)]];
+            }
+
+            $total += (int) $stat['size'];
+            if ($total > $maxBytes) {
+                return ['code' => 'archive_too_large', 'params' => ['max' => self::megabytes($maxBytes)]];
+            }
+        }
+
+        $onDisk = (int) @filesize($zipPath);
+        if ($onDisk > 0 && $total / $onDisk > $maxRatio) {
+            return ['code' => 'archive_ratio_too_high', 'params' => ['ratio' => (int) round($total / $onDisk), 'max' => $maxRatio]];
+        }
+
+        return null;
+    }
+
+    private static function megabytes(int $bytes): string
+    {
+        return (string) round($bytes / 1024 / 1024);
+    }
+
+    /**
      * Extract the archive into a staging directory and move its single
      * top-level directory to $parentDir/$root. Nothing else in the archive
      * reaches $parentDir. Returns false when the destination already exists
@@ -118,6 +170,13 @@ final class ExtensionArchive
             if (! $zip->extractTo($staging) || ! is_dir($staging.'/'.$root)) {
                 return false;
             }
+
+            // The source sidecar is written by core after a download it
+            // performed itself, and the install step trusts it to say where
+            // the extension came from. One shipped inside an archive is not
+            // core's, so it never reaches the extension directory; a
+            // download writes its own once this returns.
+            File::delete($staging.'/'.$root.'/'.ExtensionSourceSidecar::FILENAME);
 
             File::ensureDirectoryExists(rtrim($parentDir, '/'));
 
