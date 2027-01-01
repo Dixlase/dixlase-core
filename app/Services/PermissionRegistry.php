@@ -243,6 +243,62 @@ class PermissionRegistry
     }
 
     /**
+     * The declared key that answers for this menu key, or null.
+     *
+     * getPluginDefault() answers for a longer key with the first node on the
+     * way that carries access_roles and has no children: `seo.sitemap.update`
+     * gets the roles declared under `seo.sitemap`. Overrides are saved under
+     * the declared key, so a caller that reads the override for a route has
+     * to ask with that key, not with the route's own. This walks the same
+     * path as getDefaultFromNestedArray() and returns the part it consumed.
+     *
+     * @param  string  $pluginSlug  Plugin DIRECTORY name, as for hasPluginDefinition().
+     */
+    public static function resolvePluginDefinitionKey(string $pluginSlug, string $menuKey): ?string
+    {
+        if (isset(self::$pluginPermissions[$pluginSlug][$menuKey])) {
+            return $menuKey;
+        }
+
+        $pluginRolesPath = self::resolvePluginRolesPath($pluginSlug);
+        if ($pluginRolesPath === null) {
+            return null;
+        }
+
+        $pluginRoles = require $pluginRolesPath;
+        $permissions = $pluginRoles['permissions'] ?? [];
+
+        $parts = explode('.', $menuKey);
+        $lastIndex = array_key_last($parts);
+        $current = $permissions;
+
+        foreach ($parts as $index => $part) {
+            if (! is_array($current) || ! isset($current[$part])) {
+                return null;
+            }
+
+            $node = $current[$part];
+
+            // Same order as getDefaultFromNestedArray(): descend into
+            // children while segments remain, otherwise a node with
+            // access_roles answers for the rest of the key.
+            if ($index !== $lastIndex && isset($node['children'])) {
+                $current = $node['children'];
+
+                continue;
+            }
+
+            if (isset($node['access_roles'])) {
+                return implode('.', array_slice($parts, 0, $index + 1));
+            }
+
+            $current = $node['children'] ?? $node;
+        }
+
+        return is_array($current) && isset($current['access_roles']) ? $menuKey : null;
+    }
+
+    /**
      * Get plugin default permission (supports nested structure)
      */
     protected static function getPluginDefault(string $pluginSlug, string $menuKey): ?array
