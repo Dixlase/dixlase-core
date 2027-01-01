@@ -445,9 +445,10 @@ class CheckInstallationReady
      * hosts to block newline/control-char injection into .env, and the scheme
      * is trusted only via TRUSTED_PROXIES (see detectRequestScheme). A spoofed
      * first-request Host would otherwise poison password-reset / verification
-     * links, so the operator must still verify APP_URL after install. A future
-     * installer change should collect APP_URL from the wizard form rather than
-     * inferring it from the request.
+     * links, so this value is only a prefill: the wizard's environment step
+     * shows it as an editable field (InstallEnvironmentController), the
+     * confirmation step shows it again, and the value confirmed there is what
+     * InstallRunner writes to APP_URL.
      */
     private function seedAppUrl(Request $request, string $envPath): void
     {
