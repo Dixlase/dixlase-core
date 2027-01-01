@@ -27,9 +27,17 @@ Alpine.data('onlineThemes', (config) => ({
     errorMessage: '',
     downloadingSlug: null,
     downloadingName: '',
+    pendingTheme: null,
 
     init() {
         this.fetchThemes();
+
+        // The confirmation modal's Download button sits outside this
+        // component, in the modals stack, so its handler is attached here.
+        const confirmButton = document.getElementById('confirmDownloadThemeBtn');
+        if (confirmButton) {
+            confirmButton.addEventListener('click', () => this.confirmDownload());
+        }
 
         // The download asks for a fresh confirmation first (#1126); when the
         // member cancels it, nothing was sent, so the progress modal goes.
@@ -76,8 +84,34 @@ Alpine.data('onlineThemes', (config) => ({
             console.warn('[onlineThemes] theme.slug is not a usable string:', theme.slug);
             return;
         }
+
+        // Ask before downloading, as the plugin screen does.
+        this.pendingTheme = theme;
+        const name = typeof theme.name === 'string' ? theme.name : slug;
+        const messageEl = document.getElementById('confirmDownloadThemeMessage');
+        if (messageEl) {
+            const template = messageEl.dataset.template || '';
+            messageEl.textContent = template.replace('__NAME__', name);
+        }
+        if (typeof window.openModal === 'function') {
+            window.openModal('confirmDownloadThemeModal');
+        }
+    },
+
+    confirmDownload() {
+        const theme = this.pendingTheme;
+        if (! theme || this.downloadingSlug) return;
+
+        const slug = typeof theme.slug === 'string' ? theme.slug.trim() : '';
+        if (! slug) return;
+
+        this.pendingTheme = null;
         this.downloadingSlug = slug;
         this.downloadingName = typeof theme.name === 'string' ? theme.name : slug;
+
+        if (typeof window.closeModal === 'function') {
+            window.closeModal('confirmDownloadThemeModal');
+        }
 
         // 共通モーダルコンポーネントを開く（Alpine スコープ越えを避けるため DOM に直接書き込む）
         const nameEl = document.getElementById('downloadingThemeName');
