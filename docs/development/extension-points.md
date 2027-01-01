@@ -18,7 +18,7 @@ Each reservation freezes the **shape** of the contract (method signatures, retur
 
 | ID | Reservation | Default | Replace via |
 |---|---|---|---|
-| C-1 | [`App\Contracts\Security\SecretProviderInterface`](#c-1-secretproviderinterface) | `EnvSecretProvider` (reads `.env`) | Service-container rebind |
+| C-1 | [`App\Contracts\Security\SecretProviderInterface`](#c-1-secretproviderinterface) | `EnvSecretProvider` (reads environment variables) | Service-container rebind |
 | C-2 | [`App\Contracts\Security\RiskEvaluatorInterface`](#c-2-riskevaluatorinterface) | `LowRiskEvaluator` (always low) | Service-container rebind |
 | C-3 | [`App\Contracts\Security\PolicyEvaluatorInterface`](#c-3-policyevaluatorinterface) | `NullPolicyEvaluator` (always Defer) | Service-container rebind |
 | C-4 | `auth.iap` middleware alias | `AuthenticateIap` (aborts 501) | Replace `App\Http\Middleware\AuthenticateIap` |
@@ -46,7 +46,9 @@ interface SecretProviderInterface
 
 ### Default behaviour
 
-Reads from the local `.env` via Laravel's `env()` helper. Returns `null` for unknown keys (or the supplied `$default`).
+Reads real process environment variables — `getenv()`, then `$_ENV`, then `$_SERVER` — and never Laravel's `env()` helper. Returns `null` for unknown keys (or the supplied `$default`).
+
+A secret must reach the process as an environment variable: the container's environment, an `env_file`, or a wrapper that injects secrets at run time. A value written only in `.env` is not part of the promise. Laravel stops loading `.env` once `php artisan config:cache` has run, so such a value would be found in development and missing on a production site with a cached config.
 
 ### Why it exists
 

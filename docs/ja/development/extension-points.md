@@ -18,7 +18,7 @@
 
 | ID | 予約 | 既定 | 置換方法 |
 |---|---|---|---|
-| C-1 | [`App\Contracts\Security\SecretProviderInterface`](#c-1-secretproviderinterface) | `EnvSecretProvider`（`.env` から読む） | サービスコンテナでリバインド |
+| C-1 | [`App\Contracts\Security\SecretProviderInterface`](#c-1-secretproviderinterface) | `EnvSecretProvider`（環境変数から読む） | サービスコンテナでリバインド |
 | C-2 | [`App\Contracts\Security\RiskEvaluatorInterface`](#c-2-riskevaluatorinterface) | `LowRiskEvaluator`（常に Low） | サービスコンテナでリバインド |
 | C-3 | [`App\Contracts\Security\PolicyEvaluatorInterface`](#c-3-policyevaluatorinterface) | `NullPolicyEvaluator`（常に Defer） | サービスコンテナでリバインド |
 | C-4 | `auth.iap` ミドルウェアエイリアス | `AuthenticateIap`（501 を abort） | `App\Http\Middleware\AuthenticateIap` を置換 |
@@ -46,7 +46,9 @@ interface SecretProviderInterface
 
 ### 既定動作
 
-Laravel の `env()` ヘルパー経由でローカル `.env` から読む。未知のキーには `null`（または与えられた `$default`）を返す。
+プロセスの本物の環境変数を、`getenv()`、`$_ENV`、`$_SERVER` の順に読む。Laravel の `env()` ヘルパーは使わない。未知のキーには `null`（または与えられた `$default`）を返す。
+
+秘密の値は、環境変数としてプロセスに届ける必要がある。コンテナの環境、`env_file`、実行時に秘密を注入するラッパーなど。`.env` にだけ書いた値は、この約束に含まれない。Laravel は `php artisan config:cache` のあと `.env` を読まなくなるので、そのような値は開発では見つかり、設定をキャッシュした本番のサイトでは見つからない。
 
 ### 存在意義
 
