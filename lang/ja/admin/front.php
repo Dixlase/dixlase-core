@@ -46,12 +46,9 @@ return [
         'editor_type' => 'エディタータイプ',
         'storage_type' => '保存方法',
         'last_updated' => '最終更新',
-        'status' => 'ステータス',
 
         'edit_button' => 'コンテンツを編集',
         'reset_button' => 'リセット',
-        'reset_confirm_title' => 'フロントページのリセット',
-        'reset_confirm' => 'フロントページのコンテンツをリセットしますか？すべてのリビジョン履歴も削除されます。この操作は元に戻せません。',
 
         'no_content_title' => 'コンテンツがありません',
         'no_content_description' => 'フロントページのコンテンツはまだ作成されていません。下のボタンから作成してください。',
@@ -144,8 +141,6 @@ return [
         'reset_section_title' => '危険な操作',
         'reset_description' => 'フロントページのコンテンツをリセットします。この操作は元に戻せません。',
         'reset_button' => 'リセット',
-        'reset_confirm_title' => 'フロントページのリセット',
-        'reset_confirm' => 'フロントページのコンテンツをリセットしますか？すべてのコンテンツ、CSS、JavaScript、およびリビジョン履歴が完全に削除されます。',
 
         'validation' => [
             'content_max' => 'コンテンツは500,000文字以内で入力してください。',
@@ -154,11 +149,19 @@ return [
         ],
     ],
 
+    // The reset confirmation, shared by the master and edit screens
+    'reset' => [
+        'confirm_title' => 'フロントページのリセット',
+        'confirm' => 'フロントページをリセットしますか？コンテンツ、CSS、JavaScript、リビジョン履歴が削除されます。ファイルで保存しているときは、そのファイルも削除されます。この操作は元に戻せません。',
+        'button' => 'リセット',
+    ],
+
     'settings' => [
         'heading' => 'フロントページ設定',
         'description' => 'フロントページの設定を行います。',
 
         'publish_mode_help' => 'フロントページをファイルで保存しているときに使われます。変更すると監査ログに記録されます。',
+        'file_save_unavailable' => 'ファイルの保存ですぐ表示は、開発環境（APP_ENV が「local」）でだけ選べます。',
 
         'front_page_display_label' => 'フロントページの表示',
         'front_page_display_help' => 'サイトのフロントページ（/）に何を表示するかを選びます。テーマのフロントページ・非表示（403）・インストール済みプラグインが提供するページから選べます。変更すると監査ログに記録されます。',

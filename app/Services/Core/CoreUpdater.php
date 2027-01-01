@@ -72,9 +72,65 @@ use ZipArchive;
  *
  * This is intentionally CLI-driven — running it from a web request would
  * replace the running code mid-flight.
+ *
+ * Old and new code in one process (#614). Step 5 replaces the files of the
+ * very process doing the update. A class first autoloaded after that comes
+ * from the new release while every class loaded before it keeps the old
+ * definition, so the rest of the update could run a mixture of two
+ * versions. Two measures keep that mixture out of the steps that matter:
+ *
+ *   - The artisan steps after the swap (migrate, the UpdateSeeder, the
+ *     cache clears, and the migration rollback on failure) run in a new
+ *     process whenever the launcher was shown to boot before the update
+ *     started, not only after a vendor swap. A new process starts from the
+ *     new tree as a whole. Only when no new process can be launched on the
+ *     host do they fall back to this process, as before.
+ *   - Every core class this file refers to is loaded before the swap
+ *     (POST_SWAP_CLASSES, preloadPostSwapClasses()), so the bookkeeping that
+ *     stays in this process — version history, audit, baseline refresh,
+ *     maintenance, the flash — uses the version it started with.
+ *     CoreUpdaterPostSwapClassesTest fails when this file starts using a
+ *     core class the list does not name.
+ *
+ * What is still not covered: a class those preloaded classes load lazily
+ * for the first time after the swap. Moving the whole apply-and-migrate
+ * phase into its own process removes that too; it is larger, changes how
+ * failures are reported, and is tracked with the update subprocess
+ * isolation work (see #617 for the Laravel major version case).
  */
 class CoreUpdater
 {
+    /**
+     * Core classes this file refers to, loaded before applyToLiveTree() so
+     * this process keeps using the version it booted with after the swap.
+     *
+     * Kept equal to what the file references by CoreUpdaterPostSwapClassesTest.
+     * Database\Seeders\UpdateSeeder is deliberately absent: its existence is
+     * checked after the swap because the new release decides whether it has one.
+     *
+     * @var list<string>
+     */
+    private const POST_SWAP_CLASSES = [
+        \App\Contracts\Backup\BackupServiceInterface::class,
+        \App\Helpers\ComposerLocalHelper::class,
+        \App\Models\AuditLog::class,
+        \App\Models\CoreRelease::class,
+        \App\Models\CoreVersionHistory::class,
+        \App\Models\Theme::class,
+        ArtisanProcess::class,
+        CoreIntegrityBaselineRefresher::class,
+        CoreMaintenanceGuard::class,
+        CorePreflightChecker::class,
+        CoreSourceSnapshot::class,
+        CoreUpdateAudit::class,
+        PublicAssetRelinker::class,
+        ReleaseManifest::class,
+        \App\Services\Update\SystemUpdateFlash::class,
+        \App\Services\View\CompiledViewCacheRebuilder::class,
+        \App\Support\Core\CoreOperationContext::class,
+        \App\Support\Install\InstallLogFile::class,
+    ];
+
     public function __construct(
         protected ExtensionSourceManager $sourceManager,
         protected CoreSourceSnapshot $snapshotter,
@@ -212,6 +268,12 @@ class CoreUpdater
         $dependencyUpdate = false;
         $vendorSwapped = false;
         $maintenanceOn = false;
+
+        // Whether the artisan steps after the swap run in a new process
+        // (see the class docblock and runArtisan()). Decided once the swap
+        // has happened; false until then, so a failure before it rolls
+        // back in this process as before.
+        $postSwapInNewProcess = false;
 
         // Set just before this run's migrate step, so the catch block knows
         // whether migrations this run applied need reversing.
@@ -372,6 +434,10 @@ class CoreUpdater
             $log('Priming FPM cache after maintenance sentinel write...');
             $this->fpmReloader->reload();
 
+            // Load every core class the rest of this method refers to while
+            // the tree still holds the version this process booted from.
+            $this->preloadPostSwapClasses();
+
             $log('Applying source over live tree...');
             $this->applyToLiveTree($payloadRoot);
             $log('Applied source.');
@@ -424,6 +490,11 @@ class CoreUpdater
                     app(CoreMaintenanceGuard::class)->restoreOperatorBypass($bypass);
                 }
             }
+
+            // From here on the artisan steps run in a new process when one can
+            // be launched, so they start from the new tree as a whole rather
+            // than from this process's mixture of old and new classes.
+            $postSwapInNewProcess = $vendorSwapped || $launcherBoots;
 
             // A release ZIP MAY carry a manifest declaring bundled theme
             // directories. The manifest is optional; a release without
@@ -499,14 +570,14 @@ class CoreUpdater
             // PluginMigrator), so the core's migrate has no business
             // touching them anyway.
             //
-            // After a vendor swap this and the steps below run in a new
-            // process (see runArtisan()).
+            // This and the steps below run in a new process when one can be
+            // launched (see runArtisan()).
             $migrationsStarted = true;
             $this->runArtisan('migrate', [
                 '--path' => 'database/migrations',
                 '--force' => true,
                 '--no-interaction' => true,
-            ], $vendorSwapped);
+            ], $postSwapInNewProcess);
             $log('Migrations complete.');
 
             // Run the core UpdateSeeder if the class exists — the
@@ -530,7 +601,7 @@ class CoreUpdater
                     '--class' => \Database\Seeders\UpdateSeeder::class,
                     '--force' => true,
                     '--no-interaction' => true,
-                ], $vendorSwapped);
+                ], $postSwapInNewProcess);
                 $log('Core UpdateSeeder complete.');
             }
 
@@ -540,14 +611,14 @@ class CoreUpdater
             // plugin's content uses. Non-fatal.
             $log('Regenerating plugin Tailwind sources...');
             try {
-                $this->runArtisan('dls:tailwind:regenerate-plugin-sources', [], $vendorSwapped);
+                $this->runArtisan('dls:tailwind:regenerate-plugin-sources', [], $postSwapInNewProcess);
             } catch (\Throwable $sourcesError) {
                 $log('WARNING: plugin Tailwind sources were not regenerated ('.$sourcesError->getMessage().'); run `php artisan dls:tailwind:regenerate-plugin-sources`.');
             }
 
             $log('Clearing caches...');
-            $this->runArtisan('config:clear', [], $vendorSwapped);
-            $this->runArtisan('route:clear', [], $vendorSwapped);
+            $this->runArtisan('config:clear', [], $postSwapInNewProcess);
+            $this->runArtisan('route:clear', [], $postSwapInNewProcess);
             // view:clear + view:cache via the shared helper. The rebuild
             // step avoids the dev-env "click a menu, land back on the
             // same page" symptom (Vite watches storage/framework/views/
@@ -556,14 +627,16 @@ class CoreUpdater
             // swap it runs in a new process: compiling Blade in this one
             // goes through the Blade extensions of the providers this
             // process booted with, and a package the release dropped
-            // (livewire/livewire) then fails on a file that is gone.
-            if ($vendorSwapped) {
+            // (livewire/livewire) then fails on a file that is gone. It
+            // also runs in a new process whenever one can be launched, so
+            // the views compile against the new tree only.
+            if ($postSwapInNewProcess) {
                 $this->runArtisan('view:clear', [], true);
                 $this->runArtisan('view:cache', [], true);
             } else {
                 \App\Services\View\CompiledViewCacheRebuilder::rebuild();
             }
-            $this->runArtisan('cache:clear', [], $vendorSwapped);
+            $this->runArtisan('cache:clear', [], $postSwapInNewProcess);
             $log('Caches cleared.');
 
             // Round 5 Finding D residual: opcache_reset() and
@@ -706,7 +779,7 @@ class CoreUpdater
             // starting point, and dls:core:rollback then had nothing to
             // reverse — old code on a new schema.
             if ($migrationsStarted) {
-                $this->rollBackMigrationsSince($preMigrateBatch, $vendorSwapped, $backupRecordId, $log);
+                $this->rollBackMigrationsSince($preMigrateBatch, $postSwapInNewProcess, $backupRecordId, $log);
             }
 
             try {
@@ -846,13 +919,31 @@ class CoreUpdater
     }
 
     /**
+     * Load every class in POST_SWAP_CLASSES from the tree as it is now.
+     *
+     * Called right before applyToLiveTree(): a class already loaded keeps
+     * its definition when its file is replaced, so the steps that stay in
+     * this process after the swap use the version it booted with.
+     */
+    private function preloadPostSwapClasses(): void
+    {
+        foreach (self::POST_SWAP_CLASSES as $class) {
+            if (! class_exists($class) && ! interface_exists($class)) {
+                throw new RuntimeException("Cannot load {$class} before the source swap.");
+            }
+        }
+    }
+
+    /**
      * Run an Artisan command, in a new process when vendor/ was swapped.
      *
      * This process booted from the previous vendor/: its class loader and
      * the service providers it registered still describe packages that may
      * be gone. A new process boots from the new vendor/ and the package
-     * manifest rebuilt after the swap (see ArtisanProcess). Without a
-     * vendor swap the command runs in-process as before.
+     * manifest rebuilt after the swap (see ArtisanProcess). The same holds
+     * for core's own classes after any source swap (#614), so update() asks
+     * for a new process whenever the launcher booted before the update.
+     * Without one the command runs in-process as before.
      *
      * @param  array<string, bool|int|string>  $options
      */

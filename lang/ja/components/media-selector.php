@@ -36,6 +36,7 @@ return [
     'upload_drop_here' => 'ここにファイルをドロップするか、',
     'upload_choose_files' => 'ファイルを選択',
     'upload_allowed_types' => '使用できる形式: :types',
+    'upload_no_types_allowed' => '許可されたファイルタイプがないため、アップロードできません。メディア設定で1つ以上オンにしてください。',
     'upload_failed' => 'アップロードに失敗しました',
     'upload_network_error' => 'アップロードが中断されました。接続を確認して、もう一度お試しください。',
     'upload_clear_list' => '完了したものを消す',

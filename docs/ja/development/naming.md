@@ -41,7 +41,7 @@ API キーが保持する OAuth 風の権限トークン。キーに凍結保存
 
 **フォーマット**: `<verb>:<resource>`
 
-- `<verb>` は `read` または `write`（write は同一リソースの read を含意）。
+- `<verb>` は `read` または `write`（write は同一リソースの read を含意）。データの読み書きではなくサービスを呼ぶときは `invoke`（`invoke:ai`。予約のみ）。
 - `<resource>` は名詞、複数語なら lower_snake_case、コレクションリソースは複数形。
 - 定数は `App\Models\ApiKey` に `SCOPE_<VERB>_<RESOURCE>` として定義。
 
@@ -191,7 +191,7 @@ AuditLog::ACTION_PASSKEY_REGISTERED // 'passkey_registered'
 **フォーマット**: 単語 1 つ、lower-case。
 
 - 1 単語、区切り無し。
-- コア定義の閉じた集合: `database`、`storage`、`settings`、`members`、`mail`、`content`、`system`。
+- コア定義の閉じた集合: `database`、`storage`、`settings`、`members`、`mail`、`content`、`system`、`ai`。
 - 新カテゴリの追加はコア変更（プラグイン変更ではない）。
 
 **例**

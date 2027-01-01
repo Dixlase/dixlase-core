@@ -360,6 +360,8 @@ Category-based structure with all items explicitly stated as `true`/`false`.
 | `system` | `register_commands` | bool | Registers Artisan commands |
 | `system` | `register_blade_directives` | bool | Registers Blade directives |
 | `system` | `modify_routes` | bool | Modifies routes |
+| `ai` | `invoke` | bool | Calls an AI model through the core gateway (reserved; not enforced yet) |
+| `ai` | `provide` | bool | Supplies an AI provider (`AiProviderInterface`); the gateway ignores a provider without it |
 | - | `_optional` | array | Scanner hint: no penalty if not detected |
 | - | `_notes` | object | Explanation of permission usage (bilingual `ja`/`en`) |
 
@@ -601,6 +603,7 @@ Scan targets corresponding to the category-based permissions structure:
 | `content.write_other_plugins` | Other plugin model updates | Writing other plugin data |
 | `system.register_*` | ServiceProvider registrations | System extension points |
 | `system.modify_routes` | Route definition changes | Route modification |
+| `ai.invoke` / `ai.provide` | Not scanned yet | AI integration (reserved) |
 
 ---
 
