@@ -45,4 +45,18 @@ return [
      * as given; a relative one is read from the public directory.
      */
     'asset_links_directory' => null,
+
+    /*
+     * Limits checked before a plugin or theme ZIP is extracted (upload, the
+     * admin download and `dls:plugin:download --extract`). The sizes come from
+     * the archive's directory, so an archive that would expand past them is
+     * refused before anything is written. The ratio is the archive's total
+     * uncompressed size over its size on disk; ordinary extension ZIPs stay far
+     * below it.
+     */
+    'archive_limits' => [
+        'max_uncompressed_bytes' => 256 * 1024 * 1024,
+        'max_entries' => 20000,
+        'max_compression_ratio' => 100,
+    ],
 ];

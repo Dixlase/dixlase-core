@@ -1649,6 +1649,14 @@ class AdminPluginsSettingsController extends AdminLoggedInController
                 return ['success' => false, 'error' => __('admin/settings/plugins/add.messages.no_valid_directory')];
             }
 
+            $violation = ExtensionArchive::limitViolation($zip, $zipPath);
+            if ($violation !== null) {
+                $zip->close();
+                File::delete($zipPath);
+
+                return ['success' => false, 'error' => __('admin/settings/plugins/add.messages.'.$violation['code'], $violation['params'])];
+            }
+
             $destinationPath = base_path('plugins/'.$pluginDir);
 
             if (File::exists($destinationPath)) {
