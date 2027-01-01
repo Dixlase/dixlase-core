@@ -110,6 +110,10 @@ class EnsurePluginAdminAccess
      *     pages.settings         <- declared, used
      *     pages
      *
+     * The key returned is the one the declaration sits under, which is also
+     * the key the role settings screen saves overrides under, so an override
+     * reaches every route beneath its declaration.
+     *
      * When nothing matches, the full path is returned unchanged. That is not a
      * fallback so much as the safe outcome: getPluginEffective() answers
      * ADMIN/ADMIN for undeclared keys, so an unrecognised route requires ADMIN.
@@ -141,8 +145,13 @@ class EnsurePluginAdminAccess
         for ($length = count($segments); $length > 0; $length--) {
             $candidate = implode('.', array_slice($segments, 0, $length));
 
-            if (PermissionRegistry::hasPluginDefinition($pluginDirectory, $candidate)) {
-                return $candidate;
+            // Return the key the declaration sits under, not the candidate:
+            // a declared `seo.sitemap` answers for `seo.sitemap.update`, and
+            // an override saved for it is stored under `seo.sitemap` (#1565).
+            $declared = PermissionRegistry::resolvePluginDefinitionKey($pluginDirectory, $candidate);
+
+            if ($declared !== null) {
+                return $declared;
             }
         }
 
