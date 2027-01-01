@@ -43,6 +43,147 @@ The full policy is in [`docs/development/versioning.md`](./docs/development/vers
 
 ## [Unreleased]
 
+## [0.3.14] — 2027-01-02
+
+Version 0.3.14 is named by the maintainer; it collects every change since 0.3.13 (#1465, #1470, #1471,
+#1472, #1473, #1478, #1479, #1480, #1487, #1488, #1489, #1490, #1491, #1492, #1496, #1497, #1498, #1499,
+#1511, #1512, #1513, #1514, #1515, #1516, #1517, #1518, #1519, #1520, #1521, #1530, #1531, #1532, #1540,
+#1543, #1544, #1545, #1546, #1547, #1548, #1550, #1551, #1552, #1553, #1554, #1555, #1556, #1557, #1558,
+#1560, #1561, #1562, #1563, #1564, #1566, #1567). The extension API (`dixlase_api`) stays at 0.1.
+
+Upgrading: two migrations. `0001_01_01_000064_purge_soft_deleted_media_rows` deletes, once, the media rows
+that earlier deletes left soft-deleted, with their tag links; it does not touch storage (#1512).
+`0001_01_01_000065_remove_unused_media_settings` deletes the `max_file_size`, `storage_disk` and
+`generate_thumbnails` media settings, which nothing read (#1530). Admin routes now check their own screen's
+permission as well as the area's: the basic settings overview is for super administrators by default, and
+the plugin list's operations also need the permission of the plugin add screen, so review the role settings
+if a lower role used those screens (#1511, #1555). The front page screens default to administrator; a site
+that saved its own front page roles keeps them, and members below administrator then see the screens
+view-only (#1551). Enable API is now applied: while it is off, keyed `plugin.api` routes answer 503
+`api_disabled` (the public group and `/api/v1/health` are not affected), and Default Rate Limit applies to
+every key without a limit of its own. The Require Signature Verification toggle is gone (#1544). A media
+settings list with every file type off now allows no upload, instead of falling back to images and PDF
+(#1519). Show on file save can be chosen only in a local environment; a site that already holds it keeps
+it (#1560). The default secret provider reads only the process environment, so a secret written only in
+`.env` has to reach the process as an environment variable (#1554). Each API key starts a fresh rate-limit
+window after the update, because the count now lives in the cache (#1470). A link that an earlier
+`make:link-assets` left at `public/assets/admin` stays until the command runs once (#1496). An installed site
+writes `storage/framework/installed` on its next request (#1472). A site built from source rebuilds its
+front-end assets for the media upload and theme screen changes (#1517, #1518, #1521, #1557).
+
+### Security
+
+- Admin routes in several areas, including media and the front page, checked only the area's permission, not
+  the restriction set for the screen each route belongs to. Each route now also checks its own screen: media,
+  the front page, the member list, the basic and security settings overviews, themes, plugins, the cache and
+  the audit and file logs (#1511, #1555, GHSA-h458-h689-gpfr)
+- Deleting a member from the admin follows the member hierarchy: a member cannot delete a member who holds
+  a higher role, as editing a member already enforces (#1499, GHSA-wx36-fjc2-cgj2)
+- The audit log's CSV export requires the audit log export permission (Super admin by default), and the
+  Export CSV button is shown only to members who have it (#1473)
+- `dls:theme:install` runs the extension scan gate before the theme's migrations and seeders, as the admin
+  install and `dls:plugin:install` do; only a Blocked result stops it (#1498)
+- An installed site that has lost its `.env` answers 503 instead of opening the installation wizard, using a
+  record of the install kept at `storage/framework/installed` (#1472)
+- A media ZIP that contains a file with a forbidden extension (`.exe`, `.js`, `.php`, `.htaccess` and the rest
+  of the list) is refused instead of stored with a warning. Hidden files such as `.DS_Store` stay a notice
+  (#1514)
+- Plugin and theme ZIPs are checked for their uncompressed size, number of entries and compression ratio
+  before they are extracted, in the admin uploads and in `dls:plugin:download` / `dls:theme:download
+  --extract` (`plugins.archive_limits`: 256 MB, 20,000 entries and a ratio of 100 by default) (#1548)
+- An uploaded plugin or theme archive can no longer bring its own `.dixlase-source.json`; only a download
+  made by core links an extension to an extension source (#1558)
+- A backup restore refuses an archive with an absolute, climbing or otherwise unsafe entry path, before the
+  safety snapshot and before any directory is cleared (#1556)
+- The default secret provider reads secrets from the process environment (`getenv()`, `$_ENV`, `$_SERVER`)
+  instead of `env()`, so the answer no longer depends on whether the config is cached (#1554)
+- `spomky-labs/cbor-php`, used by the passkey stack, is updated to 3.5.2 for a published advisory (#1532)
+- Once a site is installed, generated links (password reset and e-mail verification among them) take their
+  host from `APP_URL`, not from the request's Host header, on plain HTTP as well (#1563)
+
+### Added
+
+- The CSP settings have embed switches for Google Calendar, Forms, Docs and Slides (on by default), Instagram
+  and the Facebook Page Plugin (off by default), each allowed only on pages that embed it (#1465)
+- Core reserves an AI gateway, switched off: `AiGatewayInterface` and the `Ai` facade for callers,
+  `AiProviderInterface` for an AI provider plugin (used only when it declares `permissions.ai.provide`), the
+  `AiRequest` / `AiResponse` / `AiUsage` DTOs, and `TrustedPrompt` / `UntrustedInput` to keep instructions
+  apart from received text. `AI_ENABLED` is `false` by default and core ships no provider; each call writes an
+  `ai_invoked` audit row without the prompt or the input. The `ai.invoke` permission and the `invoke:ai` API
+  scope are reserved (#1531)
+- `CspComplianceScanner::scanCore()` scans core's own views with the same checks as an extension scan; the
+  test suite uses it and also fails on a `javascript:` URL (#1516)
+
+### Changed
+
+- The per-key API rate limit, and the per-IP limit of the public group, are counted in the cache instead of
+  by counting `api_request_logs` rows on every request. A 429 carries `Retry-After` (#1470)
+- The API settings take effect: while Enable API is off, keyed `plugin.api` routes answer 503 `api_disabled`
+  before any key lookup, and Default Rate Limit (`api_rate_limit`, 60 when unreadable) applies to keys without
+  their own limit. The Require Signature Verification toggle, which could only refuse every request, is
+  removed (#1544)
+- The front page screens default to administrator, as every front page action already required. A site whose
+  role settings let a lower role in shows the screens view-only (#1551)
+- With every file type switched off in the media settings, nothing can be uploaded, and the upload screen and
+  the media selector say so; `dls:media:import` refuses as well (#1519)
+- The media screens' wording follows what they do: the Japanese heading matches the menu label, the search
+  help names caption and description, and the caption and alt text help speak of files, not images (#1515)
+- `dls:plugin:download --extract` refuses a plugin directory that already exists, as `dls:theme:download`
+  does, and `dls:plugin:update` points an unlinked plugin to `dls:plugin:install <Directory> --source=<id>`
+  (#1497)
+- `make:link-assets` no longer links the admin views into `public/assets/admin`, reports a plugin or theme
+  link that fails, and exits with 1 then (#1496)
+- The README describes the release ZIP as it ships, and the quick install needs only PHP (#1488)
+- The revision diff component's header comment is in English (#1552)
+
+### Fixed
+
+- Database cleanup removes only the rows each cleanup describes: used or invalidated recovery codes, and
+  expired or deleted backup records. Clean Up All runs (#1471)
+- The member list keeps its role and status filters selected, and role options carry the role values (#1478)
+- The force-logout-all messages are translated (#1479)
+- A member cannot delete their own account from the admin screens, and the screens no longer offer it (#1480)
+- Profile: the passkeys and codes screen shows its own heading (#1487); the overview card shows the
+  two-factor mode in effect (#1489); saving the basic information keeps a pending e-mail change (#1490); an
+  emptied passkey name falls back to the suggested name (#1491); the password requirement list follows the
+  security settings (#1492)
+- Deleting a media file deletes its row and tag links as well, instead of leaving a soft-deleted row that
+  nothing could reach (#1512)
+- The media delete buttons are shown only to members who may delete files, and a refused delete returns to
+  the list with a message instead of an error page (#1513)
+- The media upload screen's messages are translated (#1517), and the warnings the server returns, such as a
+  sanitised SVG, are shown under each file (#1518)
+- The media Tags menu item is shown to every role that can use the media list (#1520)
+- After the core update swaps the source, the remaining Artisan steps run in a new PHP process where the host
+  can start one, and the classes the updater needs are loaded before the swap, so old and new class
+  definitions are not mixed (#1540)
+- API error responses in core's error format are logged instead of throwing after the response (#1543)
+- Theme ZIPs can be uploaded from the theme add screen, within the same size limit as plugin uploads (#1545)
+- Deleting a plugin that is still registered uninstalls it by name and completes (#1546)
+- The dashboard has a single `<h1>`, and Getting started closes once the steps offered to the member are
+  visited (#1547)
+- The theme uninstall dialog offers to remove the theme's tables, as the plugin dialog does (#1553)
+- The theme screens follow the plugin screens: no Uninstall button for the default theme, Pending Verification
+  for a pending signature, the simple mode card, a confirmation before an online download, the default and
+  active theme checks on delete, and the just-added highlight (#1557)
+- Front page screens: a refused create or update is reported as an error, the reset buttons follow view-only
+  and stay while a file change waits, both screens share one reset confirmation, Show on file save is
+  offered only where it is available, and the file storage warning describes what happens (#1560)
+- `storage/framework/install-finalize-pending` is ignored by git, like the install marker beside it (#1550)
+- A role override saved for a plugin screen now reaches every route under that screen, including routes whose
+  name is longer than the declared key; defaults are unchanged (#1566)
+
+### Removed
+
+- Media options that could never match: the Audio filter of the media list, the webm, mov, avi and doc size
+  categories, and the TEX warning of the settings screen (#1521)
+- Media settings that nothing read: the hidden `max_file_size` field and the seeded `max_file_size`,
+  `storage_disk` and `generate_thumbnails` rows, with the settings screen's unused lang keys (#1530)
+- `ScriptAuthoringPolicy::carriesCustomCss()`, which core never called, and `FrontSettingsTableSeeder`, whose
+  keys nothing read (#1560)
+
+composer.lock locks dixlase/dixlase-onepage v0.6.7, the theme's latest release.
+
 ## [0.3.13] — 2026-12-31
 
 Version 0.3.13 is named by the maintainer; it collects every change since 0.3.12 (#1419, #1440, #1441,
