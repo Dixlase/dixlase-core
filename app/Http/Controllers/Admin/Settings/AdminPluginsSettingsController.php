@@ -1049,8 +1049,9 @@ class AdminPluginsSettingsController extends AdminLoggedInController
         try {
             // Uninstall first if DB record exists
             if ($plugin) {
+                // The uninstall command looks the plugin up by its name (the directory name), not its slug
                 $exitCode = Artisan::call('dls:plugin:uninstall', [
-                    'pluginName' => $plugin->slug,
+                    'pluginName' => $plugin->name,
                     '--force' => true,
                     '--no-interaction' => true,
                     '--applied-by' => AdminHelper::getMember()?->id,
