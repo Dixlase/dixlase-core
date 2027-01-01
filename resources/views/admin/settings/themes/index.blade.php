@@ -129,7 +129,19 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             @foreach ($uninstalledThemeCards as $card)
-                @include('admin.settings.themes.partials.theme-card', ['card' => $card])
+                {{-- Highlight the theme the upload or online download just
+                     placed. scroll-margin-top clears the fixed admin bar. --}}
+                @php
+                    $isJustAdded = ($justAddedThemeDirectory ?? null) !== null && $card['directory'] === $justAddedThemeDirectory;
+                @endphp
+                <div
+                    @if($isJustAdded)
+                        id="just-added-theme-{{ $card['directory'] }}"
+                        class="scroll-mt-16 ring-2 ring-green-500 dark:ring-green-400 rounded-xl"
+                    @endif
+                >
+                    @include('admin.settings.themes.partials.theme-card', ['card' => $card])
+                </div>
             @endforeach
         </div>
     </section>

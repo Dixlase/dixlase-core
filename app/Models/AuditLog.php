@@ -476,6 +476,9 @@ class AuditLog extends Model
 
     public const ACTION_AI_BULK_OPERATION = 'ai_bulk_operation';
 
+    /** A call to an AI model through the core gateway (App\Contracts\Ai\AiGatewayInterface) */
+    public const ACTION_AI_INVOKED = 'ai_invoked';
+
     // ========================================
     // Action constants - AI/Bot attack detection
     // ========================================
@@ -922,6 +925,7 @@ class AuditLog extends Model
         $aiActions = [
             self::ACTION_AI_CONTENT_GENERATED, self::ACTION_AI_CONTENT_MODIFIED,
             self::ACTION_AI_SUGGESTION_APPLIED, self::ACTION_AI_BULK_OPERATION,
+            self::ACTION_AI_INVOKED,
         ];
 
         if (in_array($action, $aiActions)) {

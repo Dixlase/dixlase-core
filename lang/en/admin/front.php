@@ -45,12 +45,9 @@ return [
         'editor_type' => 'Editor Type',
         'storage_type' => 'Storage Type',
         'last_updated' => 'Last Updated',
-        'status' => 'Status',
 
         'edit_button' => 'Edit Content',
         'reset_button' => 'Reset',
-        'reset_confirm_title' => 'Reset Front Page',
-        'reset_confirm' => 'Are you sure you want to reset the front page content? All revision history will also be deleted. This action cannot be undone.',
 
         'no_content_title' => 'No Content Yet',
         'no_content_description' => 'Front page content has not been created yet. Click the button below to create it.',
@@ -143,8 +140,6 @@ return [
         'reset_section_title' => 'Danger Zone',
         'reset_description' => 'Reset the front page content. This action cannot be undone.',
         'reset_button' => 'Reset',
-        'reset_confirm_title' => 'Reset Front Page',
-        'reset_confirm' => 'Are you sure you want to reset the front page content? All content, CSS, JavaScript, and revision history will be permanently deleted.',
 
         'validation' => [
             'content_max' => 'Content must not exceed 500,000 characters.',
@@ -153,11 +148,19 @@ return [
         ],
     ],
 
+    // The reset confirmation, shared by the master and edit screens
+    'reset' => [
+        'confirm_title' => 'Reset Front Page',
+        'confirm' => 'Reset the front page? Its content, CSS, JavaScript and revision history are deleted, and so are its files when it is stored as files. This cannot be undone.',
+        'button' => 'Reset',
+    ],
+
     'settings' => [
         'heading' => 'Front Page Settings',
         'description' => 'Configure front page settings.',
 
         'publish_mode_help' => 'Applies when the front page is stored as a file. Changing it is recorded in the audit log.',
+        'file_save_unavailable' => 'Show on file save can be chosen only in a development environment (APP_ENV is "local").',
 
         'front_page_display_label' => 'Front page display',
         'front_page_display_help' => 'Choose what the site front page (/) shows: the theme front page, a 403 that hides it, or a page supplied by an installed plugin. Changing it is recorded in the audit log.',

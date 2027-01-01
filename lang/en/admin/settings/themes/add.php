@@ -57,6 +57,8 @@ return [
         'no_themes' => 'No themes available from this source.',
         'connection_error' => 'Failed to connect to the extension source.',
         'download' => 'Download',
+        'download_confirm_title' => 'Download Theme',
+        'download_confirm_message' => 'Do you want to download theme ":name"?',
         'development_branch_badge' => 'dev branch',
         'development_branch_hint' => 'This extension publishes no release and no version tag. Downloading it takes the current state of its development branch, which changes without notice.',
         'downloading' => 'Downloading...',

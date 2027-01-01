@@ -41,7 +41,7 @@ OAuth-style permission tokens carried by API keys. Stored frozen on the key, so 
 
 **Format**: `<verb>:<resource>`
 
-- `<verb>` is one of `read`, `write` (write implies read for the same resource).
+- `<verb>` is one of `read`, `write` (write implies read for the same resource), or `invoke` for calling a service rather than reading or writing data (`invoke:ai`, reserved).
 - `<resource>` is the noun, lower_snake_case if multi-word, plural for collection resources.
 - Constants live on `App\Models\ApiKey` as `SCOPE_<VERB>_<RESOURCE>`.
 
@@ -191,7 +191,7 @@ Top-level keys of the `permissions` object in `plugin.json`. They classify what 
 **Format**: single lower-case word.
 
 - One word, no separators.
-- Closed set defined by core: `database`, `storage`, `settings`, `members`, `mail`, `content`, `system`.
+- Closed set defined by core: `database`, `storage`, `settings`, `members`, `mail`, `content`, `system`, `ai`.
 - Adding a new category is a core change, not a plugin change.
 
 **Example**

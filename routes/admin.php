@@ -153,44 +153,64 @@ Route::prefix($adminUrl)->name('admin.')
             Route::get('/safe-mode/enable', [SafeModeController::class, 'confirm'])->name('safe-mode.confirm');
             Route::post('/safe-mode/enable', [SafeModeController::class, 'enable'])->name('safe-mode.enable');
 
-            // Front page management (with permission check)
+            // Front page management. The group lets in anyone who can use one
+            // of the front page screens; each route then checks the screen it
+            // belongs to, so a per-screen role restriction holds for its
+            // actions too. Creating, previewing, publishing a file change,
+            // resetting and the revisions all belong to the edit screen,
+            // which is where they are reached from.
             Route::middleware('check.menu.access:front')->group(function () {
-                Route::get('/front', [AdminFrontController::class, 'index'])->name('front.index');
-                Route::get('/front/create', [AdminFrontController::class, 'create'])->name('front.create');
+                Route::get('/front', [AdminFrontController::class, 'index'])
+                    ->middleware('check.menu.access:front.index')
+                    ->name('front.index');
+                Route::get('/front/create', [AdminFrontController::class, 'create'])
+                    ->middleware('check.menu.access:front.edit')
+                    ->name('front.create');
                 Route::post('/front/create', [AdminFrontController::class, 'store'])
-                    ->middleware('check.menu.edit:front')->name('front.store');
-                Route::get('/front/edit', [AdminFrontController::class, 'edit'])->name('front.edit');
-                Route::get('/front/preview-frame', [AdminFrontController::class, 'previewFrame'])->name('front.preview-frame');
+                    ->middleware('check.menu.edit:front.edit')->name('front.store');
+                Route::get('/front/edit', [AdminFrontController::class, 'edit'])
+                    ->middleware('check.menu.access:front.edit')
+                    ->name('front.edit');
+                Route::get('/front/preview-frame', [AdminFrontController::class, 'previewFrame'])
+                    ->middleware('check.menu.access:front.edit')
+                    ->name('front.preview-frame');
                 Route::post('/front/preview', [AdminFrontController::class, 'preview'])
-                    ->middleware('check.menu.access:front')->name('front.preview');
+                    ->middleware('check.menu.access:front.edit')->name('front.preview');
                 Route::post('/front/preview-page', [AdminFrontController::class, 'previewForm'])
-                    ->middleware('check.menu.access:front')->name('front.preview-page');
+                    ->middleware('check.menu.access:front.edit')->name('front.preview-page');
                 Route::put('/front/edit', [AdminFrontController::class, 'update'])
-                    ->middleware('check.menu.edit:front')->name('front.edit.update');
+                    ->middleware('check.menu.edit:front.edit')->name('front.edit.update');
                 Route::post('/front/publish-file', [AdminFrontController::class, 'publishFile'])
-                    ->middleware('check.menu.edit:front')->name('front.publish-file');
+                    ->middleware('check.menu.edit:front.edit')->name('front.publish-file');
                 Route::post('/front/discard-file', [AdminFrontController::class, 'discardFile'])
-                    ->middleware('check.menu.edit:front')->name('front.discard-file');
+                    ->middleware('check.menu.edit:front.edit')->name('front.discard-file');
                 Route::delete('/front/reset', [AdminFrontController::class, 'destroy'])
-                    ->middleware('check.menu.edit:front')->name('front.destroy');
-                Route::get('/front/settings', [AdminFrontController::class, 'settings'])->name('front.settings');
+                    ->middleware('check.menu.edit:front.edit')->name('front.destroy');
+                Route::get('/front/settings', [AdminFrontController::class, 'settings'])
+                    ->middleware('check.menu.access:front.settings')
+                    ->name('front.settings');
                 Route::post('/front/settings', [AdminFrontController::class, 'updateSettings'])
-                    ->middleware('check.menu.edit:front')->name('front.settings.store');
+                    ->middleware('check.menu.edit:front.settings')->name('front.settings.store');
 
                 // Revisions (view, diff display, restore)
-                Route::get('/front/revisions', [AdminFrontRevisionController::class, 'index'])->name('front.revisions.index');
-                Route::get('/front/revisions/{id}', [AdminFrontRevisionController::class, 'show'])->whereNumber('id')->name('front.revisions.show');
+                Route::get('/front/revisions', [AdminFrontRevisionController::class, 'index'])
+                    ->middleware('check.menu.access:front.edit')
+                    ->name('front.revisions.index');
+                Route::get('/front/revisions/{id}', [AdminFrontRevisionController::class, 'show'])
+                    ->whereNumber('id')
+                    ->middleware('check.menu.access:front.edit')
+                    ->name('front.revisions.show');
                 Route::post('/front/revisions/{id}/restore', [AdminFrontRevisionController::class, 'restore'])
                     ->whereNumber('id')
-                    ->middleware('check.menu.edit:front')
+                    ->middleware('check.menu.edit:front.edit')
                     ->name('front.revisions.restore');
                 Route::post('/front/revisions/{id}/note', [AdminFrontRevisionController::class, 'updateNote'])
                     ->whereNumber('id')
-                    ->middleware('check.menu.edit:front')
+                    ->middleware('check.menu.edit:front.edit')
                     ->name('front.revisions.note');
                 Route::post('/front/revisions/{id}/protect', [AdminFrontRevisionController::class, 'toggleProtection'])
                     ->whereNumber('id')
-                    ->middleware('check.menu.edit:front')
+                    ->middleware('check.menu.edit:front.edit')
                     ->name('front.revisions.protect');
             });
 
@@ -321,7 +341,9 @@ Route::prefix($adminUrl)->name('admin.')
             // Member management (with permission check)
             Route::middleware('check.menu.access:members')->prefix('members')->name('members.')->group(function () {
                 // Member list
-                Route::get('/', [Members\AdminMemberController::class, 'index'])->name('index');
+                Route::get('/', [Members\AdminMemberController::class, 'index'])
+                    ->middleware('check.menu.access:members.index')
+                    ->name('index');
 
                 // Member CRUD
                 Route::get('/create', [Members\AdminMemberFormController::class, 'create'])
@@ -397,7 +419,9 @@ Route::prefix($adminUrl)->name('admin.')
             // Basic settings (with permission check)
             Route::middleware('check.menu.access:settings.base')->prefix('settings/base')->name('settings.base.')->group(function () {
                 // Overview
-                Route::get('/', [Base\AdminBaseIndexController::class, 'index'])->name('index');
+                Route::get('/', [Base\AdminBaseIndexController::class, 'index'])
+                    ->middleware('check.menu.access:settings.base.index')
+                    ->name('index');
 
                 // Site settings
                 Route::get('/site', [Base\AdminBaseSiteController::class, 'index'])
@@ -482,7 +506,9 @@ Route::prefix($adminUrl)->name('admin.')
             // Security settings (with permission check)
             Route::middleware('check.menu.access:settings.security')->prefix('settings/security')->name('settings.security.')->group(function () {
                 // Overview
-                Route::get('/', [Security\AdminSecurityIndexController::class, 'index'])->name('index');
+                Route::get('/', [Security\AdminSecurityIndexController::class, 'index'])
+                    ->middleware('check.menu.access:settings.security.index')
+                    ->name('index');
 
                 // Password security
                 Route::get('/password', [Security\AdminSecurityPasswordController::class, 'index'])
@@ -609,40 +635,55 @@ Route::prefix($adminUrl)->name('admin.')
             // back to its children and the ADMIN-level `settings.themes.settings`
             // (the active theme's settings page) would open upload / install /
             // switch -- i.e. arbitrary theme PHP -- to ADMIN.
+            // The add screen and its source list check the add screen. What
+            // the theme list does to an installed theme checks the list's
+            // edit setting as well as the add screen's, which it always
+            // needed, so nothing that was refused before is allowed now.
             Route::middleware('check.menu.access:settings.themes.index')->group(function () {
                 Route::get('/settings/themes', [AdminThemesSettingsController::class, 'index'])->name('settings.themes.index');
-                Route::get('/settings/themes/add', [AdminThemesSettingsController::class, 'add'])->name('settings.themes.add');
+                Route::get('/settings/themes/add', [AdminThemesSettingsController::class, 'add'])
+                    ->middleware('check.menu.access:settings.themes.add')
+                    ->name('settings.themes.add');
                 Route::get('/settings/themes/show/{slug}', [AdminThemesSettingsController::class, 'show'])->name('settings.themes.show');
                 Route::post('/settings/themes/upload', [AdminThemesSettingsController::class, 'upload'])
                     ->middleware('check.menu.edit:settings.themes.add')
                     ->middleware('recent_auth')->name('settings.themes.upload');
                 Route::post('/settings/themes/install', [AdminThemesSettingsController::class, 'install'])
+                    ->middleware('check.menu.edit:settings.themes.index')
                     ->middleware('check.menu.edit:settings.themes.add')
                     ->middleware('recent_auth')->name('settings.themes.install');
                 Route::post('/settings/themes/uninstall/{id}', [AdminThemesSettingsController::class, 'uninstall'])
+                    ->middleware('check.menu.edit:settings.themes.index')
                     ->middleware('check.menu.edit:settings.themes.add')
                     ->middleware('recent_auth')->name('settings.themes.uninstall');
                 Route::post('/settings/themes/switch/{id}', [AdminThemesSettingsController::class, 'switch'])
+                    ->middleware('check.menu.edit:settings.themes.index')
                     ->middleware('check.menu.edit:settings.themes.add')
                     ->middleware('recent_auth')->name('settings.themes.switch');
                 Route::post('/settings/themes/delete', [AdminThemesSettingsController::class, 'delete'])
+                    ->middleware('check.menu.edit:settings.themes.index')
                     ->middleware('check.menu.edit:settings.themes.add')
                     ->middleware('recent_auth')->name('settings.themes.delete');
                 Route::post('/settings/themes/audit', [AdminThemesSettingsController::class, 'audit'])
+                    ->middleware('check.menu.edit:settings.themes.index')
                     ->middleware('check.menu.edit:settings.themes.add')
                     ->name('settings.themes.audit');
                 Route::post('/settings/themes/audit-all', [AdminThemesSettingsController::class, 'auditAll'])
+                    ->middleware('check.menu.edit:settings.themes.index')
                     ->middleware('check.menu.edit:settings.themes.add')
                     ->name('settings.themes.audit-all');
                 Route::get('/settings/themes/available-from-source', [AdminThemesSettingsController::class, 'availableFromSource'])
+                    ->middleware('check.menu.access:settings.themes.add')
                     ->name('settings.themes.available-from-source');
                 Route::post('/settings/themes/download-from-source', [AdminThemesSettingsController::class, 'downloadFromSource'])
                     ->middleware('check.menu.edit:settings.themes.add')
                     ->middleware('recent_auth')->name('settings.themes.download-from-source');
                 Route::post('/settings/themes/check-updates', [AdminThemesSettingsController::class, 'checkUpdates'])
+                    ->middleware('check.menu.edit:settings.themes.index')
                     ->middleware('check.menu.edit:settings.themes.add')
                     ->name('settings.themes.check-updates');
                 Route::post('/settings/themes/rollback/{id}', [AdminThemesSettingsController::class, 'rollbackTheme'])
+                    ->middleware('check.menu.edit:settings.themes.index')
                     ->middleware('check.menu.edit:settings.themes.add')
                     ->middleware('recent_auth')->name('settings.themes.rollback');
             });
@@ -679,46 +720,68 @@ Route::prefix($adminUrl)->name('admin.')
                 ->where('slug', '[a-z0-9-]+')
                 ->name('settings.extension-thumbnail-online');
 
-            // Plugin settings (with permission check)
+            // Plugin settings. The group lets in anyone who can use one of the
+            // plugin screens; each route then checks the screen it belongs to,
+            // the same way the theme routes above do. Operations on the plugin
+            // list check the list's edit setting and, because they run plugin
+            // code as uploading does, the add screen's too.
             Route::middleware('check.menu.access:settings.plugins')->group(function () {
-                Route::get('/settings/plugins', [AdminPluginsSettingsController::class, 'index'])->name('settings.plugins.index');
-                Route::get('/settings/plugins/add', [AdminPluginsSettingsController::class, 'add'])->name('settings.plugins.add');
-                Route::get('/settings/plugins/show/{slug}', [AdminPluginsSettingsController::class, 'show'])->name('settings.plugins.show');
-                Route::get('/settings/plugins/show-online/{slug}', [AdminPluginsSettingsController::class, 'showOnline'])->name('settings.plugins.show-online');
+                Route::get('/settings/plugins', [AdminPluginsSettingsController::class, 'index'])
+                    ->middleware('check.menu.access:settings.plugins.index')
+                    ->name('settings.plugins.index');
+                Route::get('/settings/plugins/add', [AdminPluginsSettingsController::class, 'add'])
+                    ->middleware('check.menu.access:settings.plugins.add')
+                    ->name('settings.plugins.add');
+                Route::get('/settings/plugins/show/{slug}', [AdminPluginsSettingsController::class, 'show'])
+                    ->middleware('check.menu.access:settings.plugins.index')
+                    ->name('settings.plugins.show');
+                Route::get('/settings/plugins/show-online/{slug}', [AdminPluginsSettingsController::class, 'showOnline'])
+                    ->middleware('check.menu.access:settings.plugins.add')
+                    ->name('settings.plugins.show-online');
                 Route::post('/settings/plugins/upload', [AdminPluginsSettingsController::class, 'upload'])
-                    ->middleware('check.menu.edit:settings.plugins')
+                    ->middleware('check.menu.edit:settings.plugins.add')
                     ->middleware('recent_auth')->name('settings.plugins.upload');
                 Route::post('/settings/plugins/install', [AdminPluginsSettingsController::class, 'install'])
-                    ->middleware('check.menu.edit:settings.plugins')
+                    ->middleware('check.menu.edit:settings.plugins.index')
+                    ->middleware('check.menu.edit:settings.plugins.add')
                     ->middleware('recent_auth')->name('settings.plugins.install');
                 Route::post('/settings/plugins/uninstall/{id}', [AdminPluginsSettingsController::class, 'uninstall'])
-                    ->middleware('check.menu.edit:settings.plugins')
+                    ->middleware('check.menu.edit:settings.plugins.index')
+                    ->middleware('check.menu.edit:settings.plugins.add')
                     ->middleware('recent_auth')->name('settings.plugins.uninstall');
                 Route::post('/settings/plugins/enable/{id}', [AdminPluginsSettingsController::class, 'enable'])
-                    ->middleware('check.menu.edit:settings.plugins')
+                    ->middleware('check.menu.edit:settings.plugins.index')
+                    ->middleware('check.menu.edit:settings.plugins.add')
                     ->middleware('recent_auth')->name('settings.plugins.enable');
                 Route::post('/settings/plugins/disable/{id}', [AdminPluginsSettingsController::class, 'disable'])
-                    ->middleware('check.menu.edit:settings.plugins')
+                    ->middleware('check.menu.edit:settings.plugins.index')
+                    ->middleware('check.menu.edit:settings.plugins.add')
                     ->middleware('recent_auth')->name('settings.plugins.disable');
                 Route::post('/settings/plugins/delete', [AdminPluginsSettingsController::class, 'delete'])
-                    ->middleware('check.menu.edit:settings.plugins')
+                    ->middleware('check.menu.edit:settings.plugins.index')
+                    ->middleware('check.menu.edit:settings.plugins.add')
                     ->middleware('recent_auth')->name('settings.plugins.delete');
                 Route::post('/settings/plugins/audit', [AdminPluginsSettingsController::class, 'audit'])
-                    ->middleware('check.menu.edit:settings.plugins')
+                    ->middleware('check.menu.edit:settings.plugins.index')
+                    ->middleware('check.menu.edit:settings.plugins.add')
                     ->name('settings.plugins.audit');
                 Route::post('/settings/plugins/audit-all', [AdminPluginsSettingsController::class, 'auditAll'])
-                    ->middleware('check.menu.edit:settings.plugins')
+                    ->middleware('check.menu.edit:settings.plugins.index')
+                    ->middleware('check.menu.edit:settings.plugins.add')
                     ->name('settings.plugins.audit-all');
                 Route::get('/settings/plugins/available-from-source', [AdminPluginsSettingsController::class, 'availableFromSource'])
+                    ->middleware('check.menu.access:settings.plugins.add')
                     ->name('settings.plugins.available-from-source');
                 Route::post('/settings/plugins/download-from-source', [AdminPluginsSettingsController::class, 'downloadFromSource'])
-                    ->middleware('check.menu.edit:settings.plugins')
+                    ->middleware('check.menu.edit:settings.plugins.add')
                     ->middleware('recent_auth')->name('settings.plugins.download-from-source');
                 Route::post('/settings/plugins/check-updates', [AdminPluginsSettingsController::class, 'checkUpdates'])
-                    ->middleware('check.menu.edit:settings.plugins')
+                    ->middleware('check.menu.edit:settings.plugins.index')
+                    ->middleware('check.menu.edit:settings.plugins.add')
                     ->name('settings.plugins.check-updates');
                 Route::post('/settings/plugins/rollback/{id}', [AdminPluginsSettingsController::class, 'rollbackPlugin'])
-                    ->middleware('check.menu.edit:settings.plugins')
+                    ->middleware('check.menu.edit:settings.plugins.index')
+                    ->middleware('check.menu.edit:settings.plugins.add')
                     ->middleware('recent_auth')->name('settings.plugins.rollback');
             });
 
@@ -766,7 +829,9 @@ Route::prefix($adminUrl)->name('admin.')
                 });
 
                 // Cache management (Easy mode: Full)
-                Route::get('/cache', [Systems\AdminSystemCacheController::class, 'index'])->name('cache');
+                Route::get('/cache', [Systems\AdminSystemCacheController::class, 'index'])
+                    ->middleware('check.menu.access:settings.systems.cache')
+                    ->name('cache');
                 Route::post('/cache/clear', [Systems\AdminSystemCacheController::class, 'clear'])
                     ->middleware('check.menu.edit:settings.systems.cache')
                     ->name('cache.clear');
@@ -823,41 +888,42 @@ Route::prefix($adminUrl)->name('admin.')
                         ->middleware('recent_auth')->name('settings.update');
                 });
 
-                // Audit log (Easy mode: Full)
+                // Audit log (Easy mode: Full). The audit log and the file log
+                // each check their own screen, not the shared `logs` key.
                 Route::get('/logs', [Systems\AdminSystemLogsController::class, 'index'])
-                    ->middleware('check.menu.access:settings.systems.logs')
+                    ->middleware('check.menu.access:settings.systems.logs.audit')
                     ->name('logs.index');
 
                 // File log
                 Route::get('/logs/files/{type?}', [Systems\AdminSystemLogsController::class, 'files'])
-                    ->middleware('check.menu.access:settings.systems.logs')
+                    ->middleware('check.menu.access:settings.systems.logs.files')
                     ->name('logs.files');
                 Route::get('/logs/files/{type}/download', [Systems\AdminSystemLogsController::class, 'download'])
-                    ->middleware('check.menu.access:settings.systems.logs')
+                    ->middleware('check.menu.access:settings.systems.logs.files')
                     ->middleware('recent_auth')->name('logs.download');
                 Route::post('/logs/files/{type}/clear', [Systems\AdminSystemLogsController::class, 'clear'])
-                    ->middleware('check.menu.edit:settings.systems.logs')
+                    ->middleware('check.menu.edit:settings.systems.logs.files')
                     ->middleware('recent_auth')->name('logs.clear');
                 Route::post('/logs/files/test', [Systems\AdminSystemLogsController::class, 'test'])
-                    ->middleware('check.menu.edit:settings.systems.logs')
+                    ->middleware('check.menu.edit:settings.systems.logs.files')
                     ->name('logs.test');
                 Route::post('/logs/files/test-error', [Systems\AdminSystemLogsController::class, 'testError'])
-                    ->middleware('check.menu.edit:settings.systems.logs')
+                    ->middleware('check.menu.edit:settings.systems.logs.files')
                     ->name('logs.test-error');
                 Route::post('/logs/files/test-front', [Systems\AdminSystemLogsController::class, 'testFront'])
-                    ->middleware('check.menu.edit:settings.systems.logs')
+                    ->middleware('check.menu.edit:settings.systems.logs.files')
                     ->name('logs.test-front');
                 Route::post('/logs/files/test-front-error', [Systems\AdminSystemLogsController::class, 'testFrontError'])
-                    ->middleware('check.menu.edit:settings.systems.logs')
+                    ->middleware('check.menu.edit:settings.systems.logs.files')
                     ->name('logs.test-front-error');
                 Route::get('/logs/audit/{id}', [Systems\AdminSystemLogsController::class, 'show'])
-                    ->middleware('check.menu.access:settings.systems.logs')
+                    ->middleware('check.menu.access:settings.systems.logs.audit')
                     ->name('logs.audit.show');
                 Route::get('/logs/audit-export', [Systems\AdminSystemLogsController::class, 'auditExport'])
-                    ->middleware('check.menu.access:settings.systems.logs')
+                    ->middleware('check.menu.access:settings.systems.logs.audit')
                     ->middleware('recent_auth')->name('logs.audit.export');
                 Route::post('/logs/audit/cleanup', [Systems\AdminSystemLogsController::class, 'auditCleanup'])
-                    ->middleware('check.menu.edit:settings.systems.logs')
+                    ->middleware('check.menu.edit:settings.systems.logs.audit')
                     ->middleware('recent_auth')->name('logs.audit.cleanup');
 
                 // System information (Easy mode: ReadOnly)
