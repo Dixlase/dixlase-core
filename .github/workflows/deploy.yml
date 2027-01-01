@@ -469,6 +469,118 @@ jobs:
                 done
               fi
 
+              # 7-b. Back up the database, then run the pending core migrations
+              # (dixlase-core#1571). Nothing ran them before, so a release that
+              # added a migration reached every site with it still pending
+              # until someone ran `migrate --force` by hand.
+              #
+              # This sits after the cache clear on purpose. config:clear has
+              # dropped any cached configuration, so every artisan call below
+              # reads the configuration of the tag just placed; and a failure
+              # here cannot leave the old caches in place. Like the other
+              # steps, a failure is recorded and the loop goes on: the flag
+              # turns the run red after the loop, and the sites after this
+              # one are still deployed.
+              #
+              # Only core migrations run here. CoreMigrator drops every
+              # plugins/ and themes/ path, so `migrate` and `migrate:status`
+              # never see extension migrations; those belong to
+              # PluginMigrator / ThemeMigrator and their own ledgers.
+              if [ -f artisan ]; then
+                # Is the site installed? The application decides, the same
+                # way CheckInstallationReady does: the INSTALLED flag (read
+                # through config, which step 7 has just uncached), or the
+                # marker under storage/ that records an install outside the
+                # environment file. 0 = installed, 3 = not installed, anything
+                # else = the application could not be booted to say.
+                INSTALL_STATE=0
+                docker exec -u www-data -e HOME=/tmp -w "$APP_PATH" "$CONTAINER" php -r '
+                  require "vendor/autoload.php";
+                  $app = require "bootstrap/app.php";
+                  $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+                  $flag = config("app.installed");
+                  $marker = "App\\Support\\Install\\InstalledMarker";
+                  $marked = class_exists($marker) && $marker::exists();
+                  exit(($flag === true || $flag === "true" || $marked) ? 0 : 3);
+                ' || INSTALL_STATE=$?
+
+                if [ "$INSTALL_STATE" = 3 ]; then
+                  echo "  migrate: $SITE is not installed, so not migrating"
+                elif [ "$INSTALL_STATE" != 0 ]; then
+                  echo "::error::$SITE: could not tell whether the site is installed (exit $INSTALL_STATE); not migrating"
+                  DEPLOY_FAILURES=1
+                else
+                  # `--pending=3` makes the exit status the answer: 0 = nothing
+                  # pending, 3 = something pending, anything else = the status
+                  # could not be read. It only reads the ledger, unlike
+                  # `migrate --pretend`, which goes through CoreMigrator::run
+                  # and realigns the ledger before pretending.
+                  PENDING_STATE=0
+                  docker exec -u www-data -e HOME=/tmp "$CONTAINER" \
+                    php "$APP_PATH/artisan" migrate:status --pending=3 --no-ansi \
+                    || PENDING_STATE=$?
+
+                  if [ "$PENDING_STATE" = 0 ]; then
+                    echo "  migrate: nothing pending, so no backup and no migration"
+                  elif [ "$PENDING_STATE" != 3 ]; then
+                    echo "::error::$SITE: migrate:status failed (exit $PENDING_STATE); not migrating"
+                    DEPLOY_FAILURES=1
+                  else
+                    # A migration can delete rows, so the database is backed
+                    # up first, and nothing is migrated without that backup.
+                    # 30 days matches the backup core takes before a restore,
+                    # and covers a problem that is noticed a few releases
+                    # later. dls:backup:cleanup removes it once it expires.
+                    # Only the record id, file name and size are printed:
+                    # the JSON also carries the full path, which the run log
+                    # does not need.
+                    echo "  migrate: backing up the database first"
+                    BACKUP_STATE=0
+                    BACKUP_JSON=$(docker exec -u www-data -e HOME=/tmp "$CONTAINER" \
+                      php "$APP_PATH/artisan" dls:backup:create \
+                      --targets=database --retention=30 --format=json) \
+                      || BACKUP_STATE=$?
+                    BACKUP_SUMMARY=$(printf '%s' "$BACKUP_JSON" \
+                      | docker exec -i -u www-data -e HOME=/tmp "$CONTAINER" php -r '
+                          $j = json_decode(stream_get_contents(STDIN), true);
+                          if (! is_array($j)) { echo "no result"; exit; }
+                          echo $j["success"]
+                            ? "id=".$j["backup_record_id"]." file=".$j["file_name"]." size=".$j["file_size"]." bytes"
+                            : "error: ".$j["error"];
+                        ' 2>/dev/null) || BACKUP_SUMMARY="no result"
+
+                    if [ "$BACKUP_STATE" != 0 ]; then
+                      echo "::error::$SITE: the database backup failed (exit $BACKUP_STATE, $BACKUP_SUMMARY); not migrating"
+                      DEPLOY_FAILURES=1
+                    else
+                      echo "  migrate: backup created ($BACKUP_SUMMARY)"
+
+                      # Unlike the version reconcile in step 8, a failure
+                      # here is not a warning: a schema that does not match
+                      # the code is not safe to leave behind. The backup
+                      # above is the way back.
+                      if docker exec -u www-data -e HOME=/tmp "$CONTAINER" \
+                        php "$APP_PATH/artisan" migrate --force --no-ansi; then
+                        # Confirm that nothing is left, which also shows a
+                        # migration that was pending only because its file
+                        # had been renamed (migrate realigns the ledger).
+                        AFTER_STATE=0
+                        docker exec -u www-data -e HOME=/tmp "$CONTAINER" \
+                          php "$APP_PATH/artisan" migrate:status --pending=3 --no-ansi \
+                          || AFTER_STATE=$?
+                        if [ "$AFTER_STATE" != 0 ]; then
+                          echo "::error::$SITE: migrations are still pending after migrate (exit $AFTER_STATE)"
+                          DEPLOY_FAILURES=1
+                        fi
+                      else
+                        echo "::error::$SITE: migrate --force failed; the backup taken above is the way back"
+                        DEPLOY_FAILURES=1
+                      fi
+                    fi
+                  fi
+                fi
+              fi
+
               # 8. Bring the recorded extension versions back in line with the
               # manifests this deploy just placed. Without it the admin panel
               # offers an update to a version that is already on disk, and
