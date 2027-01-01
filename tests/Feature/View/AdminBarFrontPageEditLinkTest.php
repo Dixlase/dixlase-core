@@ -60,7 +60,7 @@ class AdminBarFrontPageEditLinkTest extends TestCase
 
     public function test_a_member_who_may_edit_the_front_page_is_offered_the_link(): void
     {
-        $this->signIn(MemberRole::EDITOR);
+        $this->signIn(MemberRole::ADMIN);
         $this->onRoute('welcome');
 
         $html = Blade::render('<x-ui-admin-bar />');
@@ -72,7 +72,8 @@ class AdminBarFrontPageEditLinkTest extends TestCase
 
     public function test_a_member_who_may_not_edit_the_front_page_is_offered_nothing(): void
     {
-        $this->signIn(MemberRole::CONTRIBUTOR);
+        // The front page screens default to administrator (#1537).
+        $this->signIn(MemberRole::EDITOR);
         $this->onRoute('welcome');
 
         $this->assertStringNotContainsString('data-admin-bar-edit', Blade::render('<x-ui-admin-bar />'));
@@ -80,7 +81,7 @@ class AdminBarFrontPageEditLinkTest extends TestCase
 
     public function test_the_locale_prefixed_front_page_is_offered_the_link_too(): void
     {
-        $this->signIn(MemberRole::EDITOR);
+        $this->signIn(MemberRole::ADMIN);
         $this->onRoute('welcome.localized');
 
         $this->assertStringContainsString('data-admin-bar-edit', Blade::render('<x-ui-admin-bar />'));
@@ -88,7 +89,7 @@ class AdminBarFrontPageEditLinkTest extends TestCase
 
     public function test_another_page_is_offered_nothing(): void
     {
-        $this->signIn(MemberRole::EDITOR);
+        $this->signIn(MemberRole::ADMIN);
         $this->onRoute('dixlase-blog::front.show');
 
         $this->assertStringNotContainsString('data-admin-bar-edit', Blade::render('<x-ui-admin-bar />'));
@@ -96,7 +97,7 @@ class AdminBarFrontPageEditLinkTest extends TestCase
 
     public function test_the_admin_layout_is_offered_nothing(): void
     {
-        $this->signIn(MemberRole::EDITOR);
+        $this->signIn(MemberRole::ADMIN);
         $this->onRoute('welcome');
 
         $this->assertStringNotContainsString(
@@ -107,7 +108,7 @@ class AdminBarFrontPageEditLinkTest extends TestCase
 
     public function test_a_view_that_sets_the_sections_itself_still_wins(): void
     {
-        $this->signIn(MemberRole::EDITOR);
+        $this->signIn(MemberRole::ADMIN);
         $this->onRoute('welcome');
 
         View::startSection('admin_bar_edit_url', '/admin-custom/pages/3/edit');
@@ -122,7 +123,7 @@ class AdminBarFrontPageEditLinkTest extends TestCase
 
     public function test_the_design_button_is_gone(): void
     {
-        $this->signIn(MemberRole::EDITOR);
+        $this->signIn(MemberRole::ADMIN);
         $this->onRoute('welcome');
 
         $this->assertStringNotContainsString('fa-paint-brush', Blade::render('<x-ui-admin-bar />'));

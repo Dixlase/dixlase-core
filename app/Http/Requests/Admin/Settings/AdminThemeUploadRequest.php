@@ -53,8 +53,33 @@ class AdminThemeUploadRequest extends FormRequest
      */
     public function rules(): array
     {
+        $maxBytes = $this->parsePhpSize((string) ini_get('upload_max_filesize'));
+
+        // The field name has to match the add screen's file input
+        // (theme_file); the two used to differ, so every upload was refused.
         return [
-            'theme' => 'required|mimes:zip',
+            'theme_file' => [
+                'required',
+                'file',
+                'mimes:zip',
+                'max:'.floor($maxBytes / 1024),
+            ],
         ];
+    }
+
+    /**
+     * Parse a PHP size string (e.g. "8M") to bytes.
+     */
+    protected function parsePhpSize(string $size): int
+    {
+        $unit = strtolower(substr($size, -1));
+        $value = (int) substr($size, 0, -1);
+
+        return match ($unit) {
+            'g' => $value * 1024 * 1024 * 1024,
+            'm' => $value * 1024 * 1024,
+            'k' => $value * 1024,
+            default => (int) $size,
+        };
     }
 }
