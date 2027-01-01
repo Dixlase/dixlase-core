@@ -261,6 +261,14 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(RiskEvaluatorInterface::class, LowRiskEvaluator::class);
         $this->app->bind(PolicyEvaluatorInterface::class, NullPolicyEvaluator::class);
 
+        // AI gateway: the one way core and extensions call a model. Inert by
+        // default — the ai.enabled kill switch is off and no provider ships
+        // with core. See docs/development/extension-points.md (C-6).
+        $this->app->singleton(
+            \App\Contracts\Ai\AiGatewayInterface::class,
+            \App\Services\Ai\DefaultAiGateway::class,
+        );
+
         // Default I18n missing-translation policy: 302 redirect to the
         // site's primary locale. Any multilingual plugin (first-party,
         // third-party, or a custom in-house implementation), or another

@@ -171,7 +171,19 @@ class AdminThemesSettingsController extends AdminLoggedInController
         $this->viewParams['activeThemeId'] = $activeThemeId;
         $this->viewParams['themeCards'] = $themeCards;
         $this->viewParams['uninstalledThemeCards'] = $uninstalledThemeCards;
+        // The upload and the online download redirect here with the
+        // directory they just placed, so its card can be highlighted.
+        // Matched against the uninstalled list, so the value cannot invent
+        // a card.
+        $justAddedDirectory = session('uploaded_theme_directory');
+        $justAddedThemeDirectory = is_string($justAddedDirectory)
+            && collect($uninstalledThemeCards)->contains('directory', $justAddedDirectory)
+            ? $justAddedDirectory
+            : null;
+
         $this->viewParams['updatableExtensions'] = $updatableExtensions;
+        $this->viewParams['justAddedThemeDirectory'] = $justAddedThemeDirectory;
+        $this->viewParams['isSimpleMode'] = \App\Helpers\AdminModeHelper::isSimpleMode();
 
         return view('admin::settings.themes.index', $this->viewParams);
     }
@@ -556,7 +568,7 @@ class AdminThemesSettingsController extends AdminLoggedInController
      */
     public function upload(AdminThemeUploadRequest $request)
     {
-        $uploadedFile = $request->file('theme');
+        $uploadedFile = $request->file('theme_file');
         $fileName = $uploadedFile->getClientOriginalName();
         $tempDir = storage_path('app/temp/themes');
         File::ensureDirectoryExists($tempDir);
@@ -808,6 +820,18 @@ class AdminThemesSettingsController extends AdminLoggedInController
 
         // Check if DB record exists
         $theme = Theme::where('directory', $themeDir)->first();
+
+        // The same checks as uninstall(): the commands below run with
+        // --force, which skips their own.
+        if ($theme) {
+            if ($theme->slug === config('themes.default_theme_slug', 'dixlase-onepage')) {
+                return back()->with('error', __('http/controllers/admin/settings/admin_themes_settings_controller.default_theme_cannot_uninstall'));
+            }
+
+            if ($theme->isEnabledOnAnySite()) {
+                return back()->with('error', __('http/controllers/admin/settings/admin_themes_settings_controller.active_theme_cannot_uninstall'));
+            }
+        }
 
         try {
             // If DB record exists, uninstall first

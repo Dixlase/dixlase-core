@@ -49,6 +49,7 @@ use App\Services\Content\FileContentRegistry;
 use App\Services\Front\FrontPageDisplayResolver;
 use App\Services\FrontPageContentService;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -587,6 +588,12 @@ class FrontFileContentPublishTest extends TestCase
 
     public function test_the_publish_mode_setting_is_saved_and_audited(): void
     {
+        // "Show on file save" is offered only where it takes effect (#1538).
+        // Outside the testing environment the CSRF check is no longer
+        // skipped, so it is set aside for this request.
+        $this->app['env'] = 'local';
+        $this->withoutMiddleware(PreventRequestForgery::class);
+
         $this->actingAs($this->admin, 'member')
             ->post(route('admin.front.settings.store'), ['publish_mode' => 'file_save', 'front_page_display' => 'theme'])
             ->assertRedirect(route('admin.front.settings'))
