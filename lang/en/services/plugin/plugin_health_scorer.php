@@ -42,6 +42,7 @@ return [
     'api_constraint_malformed' => 'requires.dixlase_api is not a valid semver constraint.',
     'requirement_unmet' => 'Plugin requires :requirement :declared, but this site has :current.',
     'requirement_malformed' => 'requires.:requirement is not a valid constraint (:declared).',
+    'composer_dependency_disallowed' => 'composer.json requires :package, which Dixlase never installs for a plugin. Bundle the code in the plugin or do without it; only php, ext-* and dixlase/* may be required.',
     'csp_violation_detected' => 'CSP violation detected (:cspMode mode)',
     'dangerous_api_declared' => 'Declared dangerous API in use: :permission',
     'dangerous_api_detected' => 'Dangerous API detected: :permission',

@@ -145,6 +145,9 @@ class PluginHealthScorer
         // 10. Core release and PHP requirements (requires.dixlase / requires.php)
         $issues = array_merge($issues, $this->evaluateCoreRequirements($pluginSlug, $deductionRules));
 
+        // 11. composer.json require entries core will never install (#615)
+        $issues = array_merge($issues, $this->evaluateComposerRequire($pluginSlug, $deductionRules));
+
         // Calculate total score
         $totalDeduction = array_sum(array_map(fn (HealthIssue $i) => $i->deduction, $issues));
         $score = max(0, self::BASE_SCORE + $totalDeduction);
@@ -544,6 +547,41 @@ class PluginHealthScorer
         }
 
         return $issues;
+    }
+
+    /**
+     * Evaluate the packages a plugin's composer.json requires
+     *
+     * Core never installs a plugin's Composer dependencies, so a `require`
+     * entry other than the platform (`php`, `ext-*`) or a Dixlase package
+     * (`dixlase/*`) works only by the accident of core shipping it too.
+     * One warning per package, so each is named with its fix.
+     *
+     * @param  array<string, int>  $deductionRules
+     * @return array<HealthIssue>
+     */
+    protected function evaluateComposerRequire(string $pluginSlug, array $deductionRules): array
+    {
+        return array_map(
+            fn (string $package) => new HealthIssue(
+                type: 'disallowed_composer_dependency',
+                severity: 'warning',
+                description: __('services/plugin/plugin_health_scorer.composer_dependency_disallowed', [
+                    'package' => $package,
+                ]),
+                evidence: [['file' => 'composer.json', 'match' => $package]],
+                deduction: $deductionRules['disallowed_composer_dependency'] ?? -5,
+            ),
+            ComposerRequirePolicy::disallowedInDirectory($this->pluginDirectory($pluginSlug)),
+        );
+    }
+
+    /**
+     * The directory a plugin lives in
+     */
+    protected function pluginDirectory(string $pluginSlug): string
+    {
+        return base_path('plugins/'.\App\Models\Plugin::directoryNameFromSlug($pluginSlug));
     }
 
     /**

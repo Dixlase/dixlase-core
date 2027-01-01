@@ -50,6 +50,7 @@ use App\Services\Extension\ExtensionSourceSidecar;
 use App\Services\Extension\ExtensionUpdateRecorder;
 use App\Services\ExtensionOperationService;
 use App\Services\Licensing\LicenseCompatibilityChecker;
+use App\Services\Plugin\ComposerRequirePolicy;
 use App\Services\PluginMigrator;
 use App\Support\ComposerLocalManifest;
 use Illuminate\Console\Command;
@@ -198,6 +199,15 @@ class PluginInstall extends Command
             $this->warn(sprintf(
                 'License notice: %s',
                 $licenseVerdict['reason'] ?? 'License is not in the accepted-licenses table.',
+            ));
+        }
+
+        // composer.json require entries core will never install (#615).
+        // A notice, not a refusal: the same finding lowers the health score.
+        foreach (ComposerRequirePolicy::disallowedInDirectory($pluginPath) as $package) {
+            $this->warn(sprintf(
+                'Dependency notice: %s',
+                __('services/plugin/plugin_health_scorer.composer_dependency_disallowed', ['package' => $package]),
             ));
         }
 

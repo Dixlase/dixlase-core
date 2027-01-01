@@ -193,6 +193,8 @@ Dixlaseのプラグイン・テーマ権限基盤は、拡張機能の**健全�
 | 危険な API の検出（`exec`/`shell_exec`、`env()` の直接利用など） | -30（致命的） |
 | **ライセンス** | |
 | 拒否リストにあるライセンス | -25（致命的） |
+| **Composer の依存** | |
+| `require` に `php`、`ext-*`、`dixlase/*` 以外のパッケージがある（パッケージごと） | -5 |
 
 ### スコアから健全性への変換
 
@@ -576,6 +578,32 @@ Content Security Policy のディレクティブに足す値のリストにな�
 style-src-elem、img-src、font-src、connect-src、media-src、frame-src、child-src、
 worker-src、manifest-src、form-action。それ以外(`frame-ancestors`、`base-uri`、
 `object-src`、`default-src`、`script-src-attr`、`report-uri` など)は受け付けない。
+
+---
+
+## Composer の依存
+
+プラグインの `composer.json` の `require` に書けるのは、次のものだけです。
+
+- `php` と PHP の拡張（`ext-*`）。インストールするパッケージではなく、サーバーに
+  求める条件です
+- Dixlase のパッケージ（`dixlase/*`）
+
+**コアはプラグインの Composer の依存をインストールしません。** 生成される
+`composer.local.json` には各拡張のオートロードの対応表しか入らないため、
+Composer がプラグインの `require` を読むことはありません。ほかのパッケージを
+書いても、インストールはされません。コアがたまたま互換のある版の同じパッケージを
+持っている間だけ動き、コアの更新で予告なく消えたり版が変わったりします。
+
+ライブラリが必要なときは、プラグイン自身の名前空間でコードを同梱するか、
+使わずに済ませてください。`require-dev` は確認しません。開発用の道具は
+そこに書いてかまいません。
+
+この決まりは知らせるだけで、強制はしません。決まりの外にあるパッケージは、
+健全性スコアで 1 件ごとに `disallowed_composer_dependency` の警告になり（-5、
+[健全性スコアルール](health-scoring-rules.md) を参照）、`dls:plugin:install`
+でも `Dependency notice` の行が出ます。どちらも、それだけでインストールを
+止めることはありません。
 
 ---
 

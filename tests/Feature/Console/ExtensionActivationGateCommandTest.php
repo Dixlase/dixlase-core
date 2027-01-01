@@ -218,6 +218,39 @@ class ExtensionActivationGateCommandTest extends TestCase
         $this->assertDatabaseMissing('plugins', ['name' => 'GateDemo']);
     }
 
+    /**
+     * A composer.json dependency core never installs is named at install
+     * time (dixlase-core#615). It is a notice: the gate decides the outcome.
+     */
+    public function test_plugin_install_names_a_composer_dependency_core_will_not_install(): void
+    {
+        $this->placePluginOnDisk();
+        File::put($this->root.'/plugins/GateDemo/composer.json', (string) json_encode([
+            'require' => ['php' => '^8.3', 'ext-intl' => '*', 'league/commonmark' => '^2.4'],
+        ]));
+        $this->mockPluginScan(PluginEnableAction::Blocked);
+
+        Artisan::call('dls:plugin:install', ['pluginName' => 'GateDemo']);
+        $output = Artisan::output();
+
+        $this->assertStringContainsString('Dependency notice', $output);
+        $this->assertStringContainsString('league/commonmark', $output);
+        $this->assertStringNotContainsString('ext-intl', $output);
+    }
+
+    public function test_plugin_install_is_quiet_about_platform_requirements(): void
+    {
+        $this->placePluginOnDisk();
+        File::put($this->root.'/plugins/GateDemo/composer.json', (string) json_encode([
+            'require' => ['php' => '^8.3'],
+        ]));
+        $this->mockPluginScan(PluginEnableAction::Blocked);
+
+        Artisan::call('dls:plugin:install', ['pluginName' => 'GateDemo']);
+
+        $this->assertStringNotContainsString('Dependency notice', Artisan::output());
+    }
+
     public function test_plugin_install_enable_needs_force_for_an_outcome_the_admin_panel_confirms(): void
     {
         $this->placePluginOnDisk();

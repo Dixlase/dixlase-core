@@ -244,6 +244,18 @@ Both fields are required for the supply-chain attack defense flow (see
 version-history change-flag logic cannot detect a hijacked update because
 there is no canonical prior owner to compare against.
 
+#### Composer Dependencies (plugins)
+
+| Rule Key                         | Deduction | Description                                                                 |
+|----------------------------------|-----------|-----------------------------------------------------------------------------|
+| `disallowed_composer_dependency` | -5        | `composer.json` `require` lists a package other than `php`, `ext-*` or `dixlase/*` (one issue per package) |
+
+Core never installs a plugin's Composer dependencies, so such a package works
+only while core happens to ship it. See
+[Composer Dependencies](permission-guidelines.md#composer-dependencies). The
+finding is a warning: one package alone keeps an otherwise clean plugin
+Healthy.
+
 ### Critical Issues
 
 The following issues set the health status to `NeedsAttention` regardless of score:
@@ -274,6 +286,8 @@ The following issues set the health status to `NeedsAttention` regardless of sco
 │  7. Supply-Chain Metadata   │  → Deductions applied
 │  8. License                 │  → Deductions applied
 │  9. API Version             │  → Deductions applied
+│ 10. Core / PHP Requirements │  → Deductions applied
+│ 11. Composer Dependencies   │  → Deductions applied
 ├─────────────────────────────┤
 │  Final Score = max(0, total)│
 │  + Critical Issue Check     │
@@ -286,6 +300,7 @@ The following issues set the health status to `NeedsAttention` regardless of sco
 |------|-------------|
 | `app/Services/Plugin/PluginHealthScorer.php` | Health score calculation |
 | `app/Enums/PluginHealthStatus.php` | Status thresholds and deduction rules |
+| `app/Services/Plugin/ComposerRequirePolicy.php` | Which `composer.json` `require` entries a plugin may declare |
 | `app/Services/Extension/ExtensionEnableActionResolver.php` | Enable action (Allowed / Warning / Acknowledge / Blocked) |
 | `app/Enums/ExtensionSecurityPreset.php` | Preset defaults (signature requirement, max status) |
 | `app/Services/Plugin/PluginPermissionService.php` | Plugin risk scoring |
