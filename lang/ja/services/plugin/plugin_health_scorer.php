@@ -42,6 +42,7 @@ return [
     'api_constraint_malformed' => 'requires.dixlase_api が有効な semver 制約ではありません。',
     'requirement_unmet' => 'プラグインは :requirement :declared を要求していますが、このサイトは :current です。',
     'requirement_malformed' => 'requires.:requirement が有効な制約ではありません（:declared）。',
+    'composer_dependency_disallowed' => 'composer.json が :package を require していますが、Dixlase はプラグインの依存をインストールしません。コードをプラグインに同梱するか、使わずに済ませてください。require に書けるのは php、ext-*、dixlase/* だけです。',
     'csp_violation_detected' => 'CSP違反が検出されました（:cspModeモード）。',
     'dangerous_api_declared' => '宣言済みの危険なAPIを使用しています: :permission',
     'dangerous_api_detected' => '危険なAPIが検出されました: :permission',

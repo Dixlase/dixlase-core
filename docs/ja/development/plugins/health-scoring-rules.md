@@ -240,6 +240,17 @@ CSPモードが開発のときは、違反の減点はありません。
 していると、比較対象となる「以前の正規所有者」が無いため、バージョン履歴の
 変更検出フラグが機能しない（hijack 検出ができない）。
 
+#### Composer の依存（プラグイン）
+
+| ルールキー                        | 減点 | 説明                                                                 |
+|----------------------------------|------|----------------------------------------------------------------------|
+| `disallowed_composer_dependency` | -5   | `composer.json` の `require` に `php`、`ext-*`、`dixlase/*` 以外のパッケージがある（パッケージごとに 1 件） |
+
+コアはプラグインの Composer の依存をインストールしません。そのため、こうした
+パッケージはコアがたまたま同じものを持っている間しか動きません。
+[Composer の依存](permission-guidelines.md#composer-の依存) を参照してください。
+これは警告です。ほかに問題の無いプラグインなら、1 件だけでは健全のままです。
+
 ### 重大な問題（クリティカルイシュー）
 
 以下の問題が検出された場合、スコアに関係なく `NeedsAttention`（要確認）になります:
@@ -270,6 +281,8 @@ CSPモードが開発のときは、違反の減点はありません。
 │  7. サプライチェーンメタデータ│  → 減点適用
 │  8. ライセンス              │  → 減点適用
 │  9. API バージョン          │  → 減点適用
+│ 10. コア / PHP の要件       │  → 減点適用
+│ 11. Composer の依存         │  → 減点適用
 ├─────────────────────────────┤
 │  最終スコア = max(0, 合計)   │
 │  + クリティカルイシュー判定  │
@@ -282,6 +295,7 @@ CSPモードが開発のときは、違反の減点はありません。
 |---------|------|
 | `app/Services/Plugin/PluginHealthScorer.php` | 健全性スコア計算 |
 | `app/Enums/PluginHealthStatus.php` | ステータスしきい値と減点ルール |
+| `app/Services/Plugin/ComposerRequirePolicy.php` | プラグインが `composer.json` の `require` に書けるもの |
 | `app/Services/Extension/ExtensionEnableActionResolver.php` | 有効化時のアクション（Allowed / Warning / Acknowledge / Blocked） |
 | `app/Enums/ExtensionSecurityPreset.php` | プリセットの既定値（署名の要否、上限ステータス） |
 | `app/Services/Plugin/PluginPermissionService.php` | プラグインリスクスコア |

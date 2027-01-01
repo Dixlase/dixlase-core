@@ -193,6 +193,8 @@ Main deductions (the full table, with rule keys, is in [Health Scoring Rules](he
 | Dangerous API detected (`exec`/`shell_exec`, direct `env()` access, etc.) | -30 (critical) |
 | **License** | |
 | License on the refused list | -25 (critical) |
+| **Composer dependencies** | |
+| `require` lists a package other than `php`, `ext-*` or `dixlase/*` (per package) | -5 |
 
 ### Score to Health Conversion
 
@@ -579,6 +581,33 @@ Extensions may add sources to script-src, script-src-elem, style-src, style-src-
 img-src, font-src, connect-src, media-src, frame-src, child-src, worker-src, manifest-src
 and form-action. Other directives (`frame-ancestors`, `base-uri`, `object-src`,
 `default-src`, `script-src-attr`, `report-uri`, …) are rejected.
+
+---
+
+## Composer Dependencies
+
+A plugin's `composer.json` may list in `require` only:
+
+- `php` and PHP extensions (`ext-*`) — requirements on the server, not
+  packages to install
+- Dixlase packages (`dixlase/*`)
+
+**Core never installs a plugin's Composer dependencies.** The generated
+`composer.local.json` carries only each extension's autoload map, so Composer
+never reads a plugin's `require`. Any other package listed there is not
+installed: the plugin works only while core happens to ship the same package
+at a compatible version, and a core update can remove or move it without
+notice.
+
+When a plugin needs a library, bundle the code in the plugin under its own
+namespace, or do without it. `require-dev` is not checked; development tools
+are fine there.
+
+The rule is reported, not enforced. Each package outside it is a
+`disallowed_composer_dependency` warning in the health score (-5, see
+[Health Scoring Rules](health-scoring-rules.md)), and `dls:plugin:install`
+prints a `Dependency notice` line for it. Neither blocks the install on its
+own.
 
 ---
 

@@ -220,6 +220,11 @@ enum PluginHealthStatus: string
             'unmet_requirement' => -40,
             'malformed_requirement' => -10,
 
+            // composer.json `require` entries core never installs (#615).
+            // A warning: a library core happens to ship may work, but nothing
+            // keeps it working after a core update.
+            'disallowed_composer_dependency' => -5,
+
             // License declaration (SPDX whitelist; see config/licensing.php
             // for per-deployment override of these defaults)
             'missing_license' => -10,
