@@ -25,6 +25,7 @@ use App\Http\Middleware\LogApiRequest;
 use App\Models\ApiKey;
 use App\Models\ApiRequestLog;
 use App\Services\ApiRateLimitService;
+use App\Support\Api\ApiErrorResponse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -115,6 +116,46 @@ class LogApiRequestTest extends TestCase
         $this->assertEquals(404, $log->response_code);
         $this->assertEquals('not_found', $log->error_code);
         $this->assertEquals('Resource not found', $log->error_message);
+    }
+
+    /**
+     * Core's own error envelope (#1542): code and message sit under "error".
+     */
+    public function test_logs_error_info_from_the_core_error_envelope(): void
+    {
+        $request = Request::create('/api/test', 'GET');
+        $request->attributes->set('api_request_start', microtime(true));
+
+        $response = ApiErrorResponse::make(
+            code: 'invalid_credentials',
+            status: 401,
+            message: 'Invalid or expired API key.',
+        );
+
+        $this->middleware->terminate($request, $response);
+
+        $log = ApiRequestLog::latest('id')->first();
+        $this->assertEquals(401, $log->response_code);
+        $this->assertEquals('invalid_credentials', $log->error_code);
+        $this->assertEquals('Invalid or expired API key.', $log->error_message);
+    }
+
+    /**
+     * A body whose error fields are not strings is logged without them.
+     */
+    public function test_logs_a_non_string_error_as_null(): void
+    {
+        $request = Request::create('/api/test', 'GET');
+        $request->attributes->set('api_request_start', microtime(true));
+
+        $response = new Response(json_encode(['error' => ['code' => 42], 'message' => ['x']]), 500);
+
+        $this->middleware->terminate($request, $response);
+
+        $log = ApiRequestLog::latest('id')->first();
+        $this->assertEquals(500, $log->response_code);
+        $this->assertNull($log->error_code);
+        $this->assertNull($log->error_message);
     }
 
     /**
