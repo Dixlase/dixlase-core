@@ -6,6 +6,8 @@
  * Copyright (C) 2026 exc-D inc. and Dixlase contributors
  * https://exc-d.com
  *
+ * @api Stable API available for plugins/themes
+ *
  * Dixlase is dual-licensed. You may use this file under either:
  *
  *   (a) the GNU Affero General Public License version 3, as
@@ -32,32 +34,31 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-namespace Database\Seeders;
+declare(strict_types=1);
 
-use App\Models\FrontSetting;
-use Illuminate\Database\Seeder;
+namespace App\DTO\Ai;
 
-class FrontSettingsTableSeeder extends Seeder
+use InvalidArgumentException;
+
+/**
+ * Instructions written by the operator or by an extension's own code.
+ *
+ * Only text the site itself authored belongs here. Anything that arrived
+ * from a visitor, a member, stored content or another system goes in an
+ * `UntrustedInput` instead, so a provider can keep the two apart.
+ */
+final readonly class TrustedPrompt
 {
     /**
-     * Run the database seeds.
+     * @param  string  $text  The instructions
+     * @param  string  $source  Who wrote them: 'core' or the slug of the extension
      */
-    public function run(): void
-    {
-        $settings = [
-            ['name' => 'front_ogp_image_id', 'value' => null],
-            ['name' => 'header_logo_id', 'value' => null],
-            ['name' => 'favicon_id', 'value' => null],
-            ['name' => 'front_description', 'value' => ''],
-        ];
-
-        $primarySiteId = 1;
-
-        foreach ($settings as $setting) {
-            FrontSetting::withoutGlobalScope('belongs_to_site')->updateOrCreate(
-                ['name' => $setting['name'], 'site_id' => $primarySiteId],
-                ['value' => $setting['value'], 'created_at' => now(), 'updated_at' => now()]
-            );
+    public function __construct(
+        public string $text,
+        public string $source = 'core',
+    ) {
+        if (trim($text) === '') {
+            throw new InvalidArgumentException('A trusted prompt cannot be empty.');
         }
     }
 }

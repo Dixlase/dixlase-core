@@ -23,6 +23,7 @@
 | C-3 | [`App\Contracts\Security\PolicyEvaluatorInterface`](#c-3-policyevaluatorinterface) | `NullPolicyEvaluator`（常に Defer） | サービスコンテナでリバインド |
 | C-4 | `auth.iap` ミドルウェアエイリアス | `AuthenticateIap`（501 を abort） | `App\Http\Middleware\AuthenticateIap` を置換 |
 | C-5 | `auth.mtls` ミドルウェアエイリアス | `AuthenticateMtls`（501 を abort） | `App\Http\Middleware\AuthenticateMtls` を置換 |
+| C-6 | [`App\Contracts\Ai\AiGatewayInterface`](#c-6-ai-のゲートウェイとプロバイダー) と `AiProviderInterface` | `DefaultAiGateway`（キルスイッチはオフ、プロバイダーなし） | プロバイダーを登録する（ゲートウェイのリバインドもできるが想定しない） |
 
 ---
 
@@ -228,6 +229,82 @@ Phase 3.3（デバイス登録 / クライアント証明書認証）と Phase 3
 ### 運用者向け注意
 
 `auth.iap` と同じ — 裏付け実装なしに `auth.mtls` を適用するのは設定ミスで、501 abort がそれを可視化する。
+
+---
+
+## C-6. AI のゲートウェイとプロバイダー
+
+**Contract**: `App\Contracts\Ai\AiGatewayInterface`（呼び出す側が使う）、`App\Contracts\Ai\AiProviderInterface`（プロバイダーのプラグインが実装する）
+**ファサード**: `App\Facades\Ai`
+**DTO**: `App\DTO\Ai\{AiRequest, AiResponse, AiUsage, TrustedPrompt, UntrustedInput}`
+**例外**: `App\Exceptions\Ai\AiUnavailableException`
+**既定のゲートウェイ**: `App\Services\Ai\DefaultAiGateway`
+**キルスイッチ**: `config('ai.enabled')`（`AI_ENABLED` から。既定は `false`）
+
+### シグネチャ
+
+```php
+interface AiGatewayInterface
+{
+    public function isAvailable(): bool;
+
+    /** @throws AiUnavailableException */
+    public function invoke(AiRequest $request): AiResponse;
+}
+
+interface AiProviderInterface extends PluginCapabilityInterface
+{
+    public const REQUIRED_PERMISSION = 'ai.provide';
+
+    public function getProviderId(): string;
+
+    public function invoke(AiRequest $request): AiResponse;
+}
+```
+
+### 既定の動作
+
+コアはプロバイダーを同梱せず、キルスイッチもオフなので、`isAvailable()` は `false` を返し、`invoke()` は何も呼ばずに `AiUnavailableException` を投げる。何もしないサイトでは何も変わらない。
+
+スイッチがオンでプロバイダーが登録されていると、ゲートウェイは `PluginServiceResolver` で使えるプロバイダーを 1 つ選び（そのプラグインは `permissions.ai.provide` を宣言している必要がある）、それを呼び、成功・失敗にかかわらず呼び出しごとに監査ログへ `ai_invoked` の行を 1 つ書く。行に残すのは、目的・呼び出した拡張機能・プロバイダー・モデル・入力の数と出どころ・終わり方・使用量で、プロンプトや入力の本文は残さない。
+
+呼び出す側の権限の確認と費用の上限は、まだ強制していない。どちらもゲートウェイの中に足すので、呼び出す側は変わらない。
+
+### 存在意義
+
+AI に対するこれからの制御（キルスイッチ・監査・権限・費用の上限）は、すべての呼び出しが通る 1 か所に掛ける。その場所が無いまま最初の AI 機能が出ると、その機能はプロバイダーを直接呼び、コアを永久に迂回する。Plugin API が凍結される前に形を固めるため、いま予約する。
+
+信頼の境界は決めごとではなく型にしてある。`AiRequest` は指示を `TrustedPrompt`（サイト自身が書いた文）として、材料を `UntrustedInput`（サイトが受け取った文）として受け取る。この区別をあとからシグネチャに足すと、すべての実装が壊れる。
+
+### 呼び出す側の書き方
+
+```php
+use App\DTO\Ai\{AiRequest, TrustedPrompt, UntrustedInput};
+use App\Facades\Ai;
+
+if (Ai::isAvailable()) {
+    $response = Ai::invoke(new AiRequest(
+        instructions: new TrustedPrompt('Summarise the message in one sentence.', 'my-plugin'),
+        inputs: [new UntrustedInput($inquiry->body, UntrustedInput::ORIGIN_VISITOR, 'message')],
+        purpose: 'summarize_inquiry',
+        extension: 'my-plugin',
+    ));
+}
+```
+
+`AiResponse::$text` は信頼できない出力として扱う。表示するときはエスケープし、公開する前に人が確かめる。
+
+### 実装する側の要件（プロバイダー）
+
+- プロバイダーを `plugin.capabilities` タグで登録し、`plugin.json` に `"ai": { "provide": true }` を宣言する。
+- モデルに送るとき、`TrustedPrompt` と `UntrustedInput` を分けておく（たとえばシステムプロンプトと、区切りを付けた利用者の内容）。1 つの指示につなげない。
+- API キーは `env()` から直接読まず、`SecretProviderInterface` を通して読む。
+- 失敗したら例外を投げる。ゲートウェイが失敗を記録し、投げ直す。
+
+### 予約した名前
+
+- プラグインの permission: `ai.invoke`（プラグインがゲートウェイを呼ぶ。予約のみで、まだ強制しない）と `ai.provide`（プラグインがプロバイダーを提供する。強制する）。
+- API スコープ: `invoke:ai`（`ApiKey::SCOPE_INVOKE_AI`）。受け付けるエンドポイントがまだ無いので、キーの作成画面には出さない。
 
 ---
 

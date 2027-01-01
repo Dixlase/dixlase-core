@@ -23,6 +23,7 @@ Each reservation freezes the **shape** of the contract (method signatures, retur
 | C-3 | [`App\Contracts\Security\PolicyEvaluatorInterface`](#c-3-policyevaluatorinterface) | `NullPolicyEvaluator` (always Defer) | Service-container rebind |
 | C-4 | `auth.iap` middleware alias | `AuthenticateIap` (aborts 501) | Replace `App\Http\Middleware\AuthenticateIap` |
 | C-5 | `auth.mtls` middleware alias | `AuthenticateMtls` (aborts 501) | Replace `App\Http\Middleware\AuthenticateMtls` |
+| C-6 | [`App\Contracts\Ai\AiGatewayInterface`](#c-6-ai-gateway-and-providers) and `AiProviderInterface` | `DefaultAiGateway` (kill switch off, no provider) | Register a provider; rebinding the gateway is possible but not expected |
 
 ---
 
@@ -228,6 +229,82 @@ A typical implementation reads cert subject / issuer from headers populated by t
 ### Operator note
 
 Same as `auth.iap`: applying `auth.mtls` without a backing implementation is a configuration error and the 501 abort surfaces it.
+
+---
+
+## C-6. AI gateway and providers
+
+**Contracts**: `App\Contracts\Ai\AiGatewayInterface` (what callers use), `App\Contracts\Ai\AiProviderInterface` (what a provider plugin implements)
+**Facade**: `App\Facades\Ai`
+**DTOs**: `App\DTO\Ai\{AiRequest, AiResponse, AiUsage, TrustedPrompt, UntrustedInput}`
+**Exception**: `App\Exceptions\Ai\AiUnavailableException`
+**Default gateway**: `App\Services\Ai\DefaultAiGateway`
+**Kill switch**: `config('ai.enabled')`, from `AI_ENABLED`, default `false`
+
+### Signature
+
+```php
+interface AiGatewayInterface
+{
+    public function isAvailable(): bool;
+
+    /** @throws AiUnavailableException */
+    public function invoke(AiRequest $request): AiResponse;
+}
+
+interface AiProviderInterface extends PluginCapabilityInterface
+{
+    public const REQUIRED_PERMISSION = 'ai.provide';
+
+    public function getProviderId(): string;
+
+    public function invoke(AiRequest $request): AiResponse;
+}
+```
+
+### Default behaviour
+
+Core ships no provider and the kill switch is off, so `isAvailable()` returns `false` and `invoke()` throws `AiUnavailableException` without calling anything. A site that does nothing sees no change.
+
+When the switch is on and a provider is registered, the gateway resolves the first usable provider through `PluginServiceResolver` (the plugin must declare `permissions.ai.provide`), calls it, and writes one `ai_invoked` row to the audit log for every call, successful or not. The row records the purpose, the calling extension, the provider, the model, the number and origins of the inputs, the finish reason and the usage — never the prompt or the input text.
+
+Permission checks on callers and cost limits are not enforced yet. They will be added inside the gateway, so callers do not change.
+
+### Why it exists
+
+Every later control over AI (the kill switch, audit, permissions, cost limits) hangs off one place that every call passes through. If the first AI feature shipped before that place existed, it would call its provider directly and bypass core for good. The contract is reserved now so that the shape is fixed before the Plugin API freezes.
+
+The trust boundary is a type, not a convention: `AiRequest` takes the instructions as a `TrustedPrompt` (text the site wrote) and the material as `UntrustedInput` (text the site received). Adding that distinction to a signature later would break every implementation.
+
+### Caller pattern
+
+```php
+use App\DTO\Ai\{AiRequest, TrustedPrompt, UntrustedInput};
+use App\Facades\Ai;
+
+if (Ai::isAvailable()) {
+    $response = Ai::invoke(new AiRequest(
+        instructions: new TrustedPrompt('Summarise the message in one sentence.', 'my-plugin'),
+        inputs: [new UntrustedInput($inquiry->body, UntrustedInput::ORIGIN_VISITOR, 'message')],
+        purpose: 'summarize_inquiry',
+        extension: 'my-plugin',
+    ));
+}
+```
+
+Treat `AiResponse::$text` as untrusted output: escape it when rendering, and let a person review it before it is published.
+
+### Implementer requirements (providers)
+
+- Register the provider with the `plugin.capabilities` tag and declare `"ai": { "provide": true }` in `plugin.json`.
+- Keep the `TrustedPrompt` and the `UntrustedInput` items apart in what is sent to the model (for example the system prompt versus clearly delimited user content). Never concatenate them into one instruction.
+- Read API keys through `SecretProviderInterface`, not from `env()` directly.
+- Throw on failure; the gateway records the failure and rethrows it.
+
+### Reserved names
+
+- Plugin permissions: `ai.invoke` (a plugin calls the gateway; reserved, not enforced yet) and `ai.provide` (a plugin supplies a provider; enforced).
+- API scope: `invoke:ai` (`ApiKey::SCOPE_INVOKE_AI`). No endpoint accepts it yet, so it is not offered when creating a key.
 
 ---
 

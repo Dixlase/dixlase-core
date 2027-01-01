@@ -104,6 +104,12 @@ class ApiKey extends Model
     public const SCOPE_WRITE_CONTENT = 'write:content';
 
     /**
+     * Reserved for calling the AI gateway through the API. No endpoint
+     * accepts it yet, so it is deliberately not offered in availableScopes().
+     */
+    public const SCOPE_INVOKE_AI = 'invoke:ai';
+
+    /**
      * Available scope list
      */
     public static function availableScopes(): array

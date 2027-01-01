@@ -109,6 +109,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         @endif
     </form>
 
+    {{-- The default theme cannot be uninstalled (the server refuses it) --}}
+    @unless($card['isDefault'] ?? false)
     <form action="{{ route('admin.settings.themes.uninstall', $card['id']) }}" method="POST" class="inline-block" id="uninstallThemeForm-{{ $card['id'] }}">
         @csrf
         <x-form-button
@@ -129,11 +131,15 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             :message="str_replace('{name}', e($card['name']), __('admin/settings/themes/index.uninstall.confirm_message'))"
             :confirm_label="__('common.uninstall')"
             :cancel_label="__('common.cancel')"
+            :checkbox="true"
+            checkbox_name="remove_db_data"
+            checkbox_label="{!! __('admin/settings/themes/index.uninstall.remove_data_checkbox') !!}"
             form="uninstallThemeForm-{{ $card['id'] }}"
             icon_type="danger"
             confirm_color="red"
         />
     </form>
+    @endunless
 @endif
 
 @if($hasBackup ?? false)
