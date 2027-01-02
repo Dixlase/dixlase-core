@@ -3,7 +3,7 @@
 > **Notice — Interim Version.** This document is an interim version of the Dixlase Plugin API boundary definition, published so that the Plugin and Theme Exception (see `LICENSE-EXCEPTIONS`) has a referenceable API boundary from the initial release. The boundary definition may be refined in future releases; the version that applies to a given release is the one distributed with that release.
 
 **Version:** dev
-**Last Updated:** 2027-01-01
+**Last Updated:** 2027-01-02
 **Purpose:** Define the public Plugin API boundary for the AGPL license exception clause (see LICENSE-EXCEPTIONS)
 
 This document defines all components that form the "Plugin API" -- the public interfaces,
@@ -24,7 +24,8 @@ AGPL copyleft obligations under the Dixlase Plugin and Theme Exception.
 
 **When it freezes**
 
-- The freeze is announced in `CHANGELOG.md` and tagged `plugin-api-v1.0`. It is not tied to a core version number, including 1.0.
+- The freeze is not tied to a core version number, including GA and 1.0. When it happens, and what has to hold first, is set out in one place: [When the Plugin API freezes](docs/development/versioning.md#when-the-plugin-api-freezes). It is announced in `CHANGELOG.md` and tagged `plugin-api-v1.0`.
+- Elements marked `@experimental` stay outside the freeze and may still change in a MINOR release.
 - From then on the Deprecation Policy below applies: breaking changes ship only in MAJOR releases, with at least one full MINOR cycle to migrate.
 
 ### Deprecation Policy (after the freeze)

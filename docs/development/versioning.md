@@ -105,10 +105,45 @@ ways while the design settles.
 - A MINOR release is **not** required to contain a breaking change. Most of them
   will not.
 
-The Plugin API freeze is announced in `CHANGELOG.md` and marked with the
-`plugin-api-v1.0` tag. **It is not tied to any particular core version,
-including 1.0.** After the freeze, breaking changes ship only in a MAJOR
-release, with at least one full MINOR cycle of deprecation.
+### When the Plugin API freezes
+
+This section is the one place that says when the freeze happens. `PLUGIN-API.md`
+and the rest of the documentation point here rather than restating it.
+
+**The freeze is not tied to any core version, including GA and 1.0, but it has
+a condition:** it happens once the first extension built on the content-type
+and field contracts has been released, and its use of the Plugin API has been
+reviewed. Those contracts are the widest surface an extension builds on, so the
+freeze waits until one real extension has shown that their shape holds.
+
+- **Outside the freeze:** elements marked `@experimental` (the block and widget
+  contracts are to be marked so, see `dixlase-core#1104`). They may still
+  change after the freeze, in a MINOR release, and are listed as experimental
+  in `PLUGIN-API.md`.
+- **The deadline for anything that must be in the first frozen surface** is
+  this condition, not the GA tag. A contract added after the freeze is an
+  addition and stays compatible; one that should have been there and arrives
+  later in a different shape is a breaking change.
+
+**Preconditions for the `plugin-api-v1.0` tag.** Every one has to hold on the
+commit that is tagged:
+
+1. The first extension built on the content-type and field contracts is
+   released, and the review of its Plugin API use is recorded in the tracking
+   issue (`dixlase-core#612`), with every change it asked for either merged or
+   closed as declined.
+2. `php artisan dls:plugin-api:generate --lang=en` and `--lang=ja` produce no
+   diff — the generated-docs drift check is green on `next`.
+3. `dls:plugin:check-api` passes for every extension bundled with or published
+   alongside core.
+4. No open issue or pull request proposes a breaking change to an element
+   listed in `PLUGIN-API.md` that is not marked `@experimental`.
+
+**At the freeze:** the tag `plugin-api-v1.0` is cut on that commit, the freeze
+is announced in `CHANGELOG.md`, and the status line of `PLUGIN-API.md` changes
+from "not yet frozen" to "frozen". From then on, breaking changes to a frozen
+element ship only in a MAJOR release, with at least one full MINOR cycle of
+deprecation.
 
 ## `1.0.0` means production-ready
 
