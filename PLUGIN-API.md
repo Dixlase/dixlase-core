@@ -522,7 +522,7 @@ Reserved namespaces under `/api/v1/` — plugin routes **must not** collide with
 | Path | Owner |
 |---|---|
 | `/api/v1/health` | Core (public liveness probe) |
-| `/api/v1/resources/{type}/{slug}` | Future DixlaseApi plugin (auto-discovers `ApiResourceProviderInterface`) |
+| `/api/v1/resources[/{type}[/{slug}]]` | Core (aggregates every `ApiResourceProviderInterface`; `read:content` scope; see `docs/development/api-reference/resources.md` §6) |
 | `/api/v1/privacy/...` | Future Privacy API (built on `PrivacyDataProviderInterface`) |
 
 The legacy `routes/api.php` (no `v1.php` filename) still loads as-is for backwards compatibility but is **deprecated**; the loader emits a `Log::warning` on every boot until plugins migrate. New plugins should use `routes/api/v1.php` from day one. Full contract: [REST API Versioning](docs/development/api-reference/versioning.md).
