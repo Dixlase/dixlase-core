@@ -39,10 +39,13 @@ namespace App\Traits;
 use App\Contracts\Admin\AdminNavigationManagerInterface;
 use App\Contracts\Repositories\PluginRepositoryInterface;
 use App\Services\Plugin\GuardedPluginLoader;
+use App\Services\Plugin\PluginBootFailures;
 use App\Support\ExtensionManagementCommands;
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
+use RuntimeException;
+use Throwable;
 
 /**
  * Plugin resource loading mechanism
@@ -87,6 +90,19 @@ trait PluginLoaderTrait
             $pluginSlug = $plugin->slug;
             $pluginPath = base_path('plugins/'.$pluginDirectory);
             $customPluginPath = base_path('custom/plugins/'.$pluginDirectory);
+
+            // An enabled plugin whose directory has gone (moved aside, removed
+            // by a deploy, replaced by a fresh clone) is skipped and reported.
+            // Going on would reach the autoloader for a file that is no longer
+            // there, and that failure happens before the guard below (#1572).
+            if (! is_dir($pluginPath)) {
+                $this->recordPluginLoadFailure(
+                    $pluginDirectory,
+                    new RuntimeException('The plugin is enabled, but its directory plugins/'.$pluginDirectory.' does not exist.'),
+                );
+
+                continue;
+            }
 
             // Load plugin files
             $this->loadPluginFiles($pluginName, $pluginPath, $customPluginPath, $pluginSlug);
@@ -291,7 +307,36 @@ trait PluginLoaderTrait
     {
         $defaultProvider = "Plugins\\{$pluginDirectory}\\App\\Providers\\{$pluginDirectory}ServiceProvider";
 
-        return class_exists($defaultProvider) ? $defaultProvider : null;
+        // class_exists() runs the autoloader. When the autoload map still
+        // names a provider file that is gone, the failed include becomes an
+        // exception here, before GuardedPluginLoader can guard anything. It
+        // is caught, reported like any other plugin that cannot start, and
+        // the plugin is skipped (#1572).
+        try {
+            return class_exists($defaultProvider) ? $defaultProvider : null;
+        } catch (Throwable $e) {
+            $this->recordPluginLoadFailure($pluginDirectory, $e, $defaultProvider);
+
+            return null;
+        }
+    }
+
+    /**
+     * Report a plugin that could not be loaded, without stopping the request
+     *
+     * Goes through PluginBootFailures, as a plugin that throws from
+     * register() or boot() does, so the failure is logged and audited in the
+     * same place. Reporting must never become a second failure.
+     */
+    protected function recordPluginLoadFailure(string $pluginDirectory, Throwable $e, ?string $providerClass = null): void
+    {
+        $providerClass ??= "Plugins\\{$pluginDirectory}\\App\\Providers\\{$pluginDirectory}ServiceProvider";
+
+        try {
+            app(PluginBootFailures::class)->record($pluginDirectory, $providerClass, 'load', $e);
+        } catch (Throwable) {
+            // The plugin is skipped either way.
+        }
     }
 
     /**
