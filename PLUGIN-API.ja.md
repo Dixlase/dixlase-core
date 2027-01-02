@@ -522,7 +522,7 @@ plugins/{Name}/routes/api/v1.php
 | パス | オーナー |
 |---|---|
 | `/api/v1/health` | Core（公開の死活確認）|
-| `/api/v1/resources/{type}/{slug}` | 将来の DixlaseApi プラグイン（`ApiResourceProviderInterface` を自動発見）|
+| `/api/v1/resources[/{type}[/{slug}]]` | Core（すべての `ApiResourceProviderInterface` を集約。`read:content` のスコープ。`docs/development/api-reference/resources.md` の第 6 章を参照）|
 | `/api/v1/privacy/...` | 将来の Privacy API（`PrivacyDataProviderInterface` 上に構築）|
 
 旧来の `routes/api.php`（`v1.php` ファイル名なし）も後方互換のためそのままロードされますが **deprecated** 扱いです。ローダは起動毎に `Log::warning` を出すため、プラグインは順次 `routes/api/v1.php` に移行してください。新規プラグインは初日から `routes/api/v1.php` を使うべきです。完全な契約: [REST API バージョニング](docs/development/api-reference/versioning.md)。
