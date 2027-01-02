@@ -8,6 +8,8 @@
  *
  * @api Stable API available for plugins/themes
  *
+ * @experimental Outside the Plugin API freeze until a released editor has used it
+ *
  * Dixlase is dual-licensed. You may use this file under either:
  *
  *   (a) the GNU Affero General Public License version 3, as

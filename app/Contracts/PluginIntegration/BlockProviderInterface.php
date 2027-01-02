@@ -8,6 +8,8 @@
  *
  * @api Stable API available for plugins/themes
  *
+ * @experimental Outside the Plugin API freeze until a released editor has used it
+ *
  * Dixlase is dual-licensed. You may use this file under either:
  *
  *   (a) the GNU Affero General Public License version 3, as
@@ -59,8 +61,8 @@ use Illuminate\Contracts\Support\Renderable;
  *
  * Implementation status: this Contract is the foundation reserved at v0.1.0.
  * The block registry, `<x-block>` renderer, `<x-widget-area>` component,
- * and admin UI are deferred to a later release. The Contract is part of the
- * Plugin API stability pledge from v0.1.0 onwards.
+ * and admin UI are deferred to a later release. The Contract is experimental:
+ * it joins the Plugin API freeze once a released editor has used it.
  */
 interface BlockProviderInterface extends PluginCapabilityInterface
 {

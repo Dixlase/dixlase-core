@@ -1,0 +1,187 @@
+{
+  "version": 1,
+  "blocks": [
+    {
+      "id": "b_0001",
+      "type": "core.heading",
+      "version": 1,
+      "attrs": {
+        "level": 2,
+        "text": [
+          {
+            "text": "Our work"
+          }
+        ]
+      },
+      "style": {
+        "color": "primary",
+        "spacing": {
+          "top": "lg",
+          "bottom": "24px"
+        }
+      },
+      "children": []
+    },
+    {
+      "id": "b_0002",
+      "type": "core.paragraph",
+      "version": 1,
+      "attrs": {
+        "text": [
+          {
+            "text": "Read "
+          },
+          {
+            "text": "the guide",
+            "marks": [
+              {
+                "type": "bold"
+              },
+              {
+                "type": "link",
+                "href": "/guide"
+              }
+            ]
+          },
+          {
+            "text": ".\nThen start."
+          }
+        ]
+      },
+      "style": {},
+      "children": []
+    },
+    {
+      "id": "b_0003",
+      "type": "core.list",
+      "version": 1,
+      "attrs": {
+        "ordered": true,
+        "items": [
+          {
+            "text": [
+              {
+                "text": "Plan"
+              }
+            ],
+            "list": {
+              "ordered": false,
+              "items": [
+                {
+                  "text": [
+                    {
+                      "text": "Ask"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          {
+            "text": [
+              {
+                "text": "Build"
+              }
+            ]
+          }
+        ]
+      },
+      "style": {},
+      "children": []
+    },
+    {
+      "id": "b_0004",
+      "type": "core.image",
+      "version": 1,
+      "attrs": {
+        "src": "/images/desk.jpg",
+        "alt": "A desk with two screens",
+        "caption": ""
+      },
+      "style": {
+        "align": "center"
+      },
+      "children": []
+    },
+    {
+      "id": "b_0005",
+      "type": "core.quote",
+      "version": 1,
+      "attrs": {
+        "text": [
+          {
+            "text": "It works.",
+            "marks": [
+              {
+                "type": "italic"
+              }
+            ]
+          }
+        ],
+        "cite": "A reader"
+      },
+      "style": {},
+      "children": []
+    },
+    {
+      "id": "b_0006",
+      "type": "core.embed",
+      "version": 1,
+      "attrs": {
+        "url": "https://www.youtube.com/watch?v=abcdefghijk"
+      },
+      "style": {},
+      "children": []
+    },
+    {
+      "id": "b_0007",
+      "type": "core.html",
+      "version": 1,
+      "attrs": {
+        "html": "<hr>"
+      },
+      "style": {},
+      "children": []
+    },
+    {
+      "id": "b_0008",
+      "type": "core.columns",
+      "version": 1,
+      "attrs": {},
+      "style": {
+        "background": "subtle"
+      },
+      "children": [
+        {
+          "id": "b_0010",
+          "type": "core.column",
+          "version": 1,
+          "attrs": {},
+          "style": {},
+          "children": [
+            {
+              "id": "b_0009",
+              "type": "core.button",
+              "version": 1,
+              "attrs": {
+                "label": "Contact us",
+                "url": "/contact",
+                "variant": "primary"
+              },
+              "style": {},
+              "children": []
+            }
+          ]
+        },
+        {
+          "id": "b_0011",
+          "type": "core.column",
+          "version": 1,
+          "attrs": {},
+          "style": {},
+          "children": []
+        }
+      ]
+    }
+  ]
+}
