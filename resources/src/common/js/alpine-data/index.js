@@ -32,7 +32,7 @@
  * the theme's own entry. Only an entry that starts an Alpine of its own,
  * without the common entry, calls it itself:
  *
- *     import Alpine from 'alpinejs';
+ *     import Alpine from '@alpinejs/csp';
  *     import { registerSharedAlpineData } from '@/common/js/alpine-data/index.js';
  *
  *     registerSharedAlpineData(Alpine);

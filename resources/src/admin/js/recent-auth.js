@@ -41,7 +41,7 @@
  * is internal.
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 import { base64urlToBuffer, bufferToBase64url } from '../../components/two-fa/js/webauthn-utils';
 
 const HEADER = 'X-Dixlase-Recent-Auth';

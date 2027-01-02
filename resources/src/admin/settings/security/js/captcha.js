@@ -19,7 +19,7 @@
  * CAPTCHA設定ページ用JavaScript
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 /**
  * 設定値を読み取るヘルパー

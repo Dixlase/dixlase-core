@@ -25,7 +25,6 @@ CLAUDE.md
 CLAUDE.ja.md
 
 # ----- Internal working notes -----
-resources/src/_csp-build-dryrun/
 
 # ----- Tests + dev tooling -----
 tests/

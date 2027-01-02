@@ -19,7 +19,7 @@
  * API設定ページ用JavaScript（Alpine.jsコンポーネント）
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 Alpine.data('apiSettings', () => {
     const configEl = document.getElementById('api-settings-config');

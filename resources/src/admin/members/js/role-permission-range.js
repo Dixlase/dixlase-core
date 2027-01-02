@@ -17,7 +17,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 /**
  * One menu item on the role permissions screen: a view range and an edit

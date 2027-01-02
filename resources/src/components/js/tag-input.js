@@ -36,7 +36,7 @@
  * stays a bare name (strict-mode ready).
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 const MAX_OPTIONS = 20;
 

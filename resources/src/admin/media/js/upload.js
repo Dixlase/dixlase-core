@@ -21,7 +21,7 @@
  * Media Upload - Alpine.js component
  * Uploads files automatically as they are selected or dropped, one at a time
  */
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 Alpine.data('mediaUploader', (uploadUrl, csrfToken, redirectUrl) => ({
     isDragging: false,

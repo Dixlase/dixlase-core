@@ -17,7 +17,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 /**
  * Floating "scroll to editor / preview" buttons of the content editor.

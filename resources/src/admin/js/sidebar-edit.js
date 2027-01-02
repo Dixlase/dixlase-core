@@ -17,7 +17,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 import Sortable from 'sortablejs';
 
 const RAIL_TOOLTIP_ID = 'dls-sidebar-tooltip';

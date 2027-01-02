@@ -24,7 +24,7 @@
  * data-* attributes, and the view only calls methods and reads properties.
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 Alpine.data('adminUrlSettings', () => ({
     prefix: '',

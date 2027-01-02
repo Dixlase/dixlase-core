@@ -17,7 +17,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 import { previewMixin } from './mixins/preview-mixin';
 import { mergeMixins } from './mixins/merge-mixin';
 

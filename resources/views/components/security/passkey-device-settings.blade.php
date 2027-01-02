@@ -65,7 +65,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         :step="1"
                         class="input-common input-sm"
                         :disabled="$disabled"
-                        ::disabled="$disabled ? null : '!twoFaEnabled'"
+                        {{-- Evaluated in PHP: no Alpine binding when the setting is locked --}}
+                        :x-bind:disabled="$disabled ? null : '!twoFaEnabled'"
                     />
                     <span class="text-sm text-gray-600 dark:text-gray-400">{{ __($translationPrefix . '.devices_unit') }}</span>
                 </div>

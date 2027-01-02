@@ -13,7 +13,7 @@
  * the Free Software Foundation, version 3 of the License.
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 Alpine.data('installThemeDownload', ({ endpoint, csrf, modalId, invalidMessage }) => ({
     downloading: false,

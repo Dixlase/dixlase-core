@@ -19,7 +19,7 @@
  * 管理画面モード設定ページ用JavaScript（Alpine.jsコンポーネント）
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 Alpine.data('adminModeSettings', () => {
     const el = document.getElementById('mode-settings');
