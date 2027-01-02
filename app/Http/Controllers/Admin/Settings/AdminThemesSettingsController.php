@@ -51,6 +51,7 @@ use App\Services\Extension\ExtensionDownloadFreshness;
 use App\Services\Extension\ExtensionRefusalReport;
 use App\Services\Extension\ExtensionRescanService;
 use App\Services\Extension\ExtensionScanPolicy;
+use App\Services\Extension\ExtensionSlugConflicts;
 use App\Services\Extension\ExtensionSourceSidecar;
 use App\Services\Extension\ExtensionSourceSnapshot;
 use App\Services\Theme\EnabledThemeLookup;
@@ -88,6 +89,13 @@ class AdminThemesSettingsController extends AdminLoggedInController
 
         // Detect uninstalled themes first (to collect slugs for batch query)
         $uninstalledThemes = $this->getUninstalledThemes();
+
+        // A directory declaring a slug another directory already claims would
+        // be shown with that directory's audit, signature and health results,
+        // all of which are keyed by slug (dixlase-core#1576). It gets no card;
+        // the page names it in a warning instead.
+        $slugConflicts = app(ExtensionSlugConflicts::class)->forThemes();
+        $uninstalledThemes = $this->withoutSlugConflicts($uninstalledThemes, $slugConflicts);
 
         // A download older than its source's latest release is marked on its
         // card and in the install confirmation (dixlase-core#456).
@@ -168,6 +176,7 @@ class AdminThemesSettingsController extends AdminLoggedInController
 
         $this->viewParams['themes'] = $themes;
         $this->viewParams['uninstalledThemes'] = $uninstalledThemes;
+        $this->viewParams['slugConflicts'] = $slugConflicts;
         $this->viewParams['activeThemeId'] = $activeThemeId;
         $this->viewParams['themeCards'] = $themeCards;
         $this->viewParams['uninstalledThemeCards'] = $uninstalledThemeCards;
@@ -205,7 +214,10 @@ class AdminThemesSettingsController extends AdminLoggedInController
             // registered in the database — the list page surfaces them
             // under the "uninstalled" section and they need a detail
             // page too.
-            $uninstalledTheme = collect($this->getUninstalledThemes())->firstWhere('slug', $slug);
+            $uninstalledTheme = collect($this->withoutSlugConflicts(
+                $this->getUninstalledThemes(),
+                app(ExtensionSlugConflicts::class)->forThemes(),
+            ))->firstWhere('slug', $slug);
 
             if (! $uninstalledTheme) {
                 abort(404);
@@ -939,6 +951,21 @@ class AdminThemesSettingsController extends AdminLoggedInController
     /**
      * Detect uninstalled themes
      */
+    /**
+     * Drop the directories that declare a slug another directory claims.
+     *
+     * @param  array<int, array<string, mixed>>  $entries
+     * @param  array<string, array{slug: string, owner: string|null}>  $conflicts  directory => slug and owner
+     * @return array<int, array<string, mixed>>
+     */
+    private function withoutSlugConflicts(array $entries, array $conflicts): array
+    {
+        return array_values(array_filter(
+            $entries,
+            static fn (array $entry): bool => ! isset($conflicts[(string) ($entry['directory'] ?? '')]),
+        ));
+    }
+
     private function getUninstalledThemes()
     {
         $uninstalledThemes = [];

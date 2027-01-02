@@ -571,4 +571,10 @@ return [
         'processing_install_description' => 'プラグインをインストールしています。<br>しばらくお待ちください。',
         'processing_enable_description' => 'プラグインを有効化しています。<br>しばらくお待ちください。',
     ],
+
+    // Directories declaring a slug another directory claims (#1576)
+    'slug_conflict' => [
+        'owned' => 'ディレクトリ :directory は、:owner にインストール済みのプラグインが使っているスラッグ「:slug」を名乗っています。どちらかを削除するか名前を変えるまで、一覧に出さず、確認の結果も表示しません。',
+        'unowned' => 'ディレクトリ :directory は、ほかのディレクトリも名乗っているスラッグ「:slug」を名乗っています。名乗るディレクトリが 1 つになるまで、一覧に出さず、確認の結果も表示しません。',
+    ],
 ];

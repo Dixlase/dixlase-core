@@ -58,6 +58,7 @@ use App\Services\Extension\ExtensionEnableActionResolver;
 use App\Services\Extension\ExtensionRefusalReport;
 use App\Services\Extension\ExtensionRescanService;
 use App\Services\Extension\ExtensionScanPolicy;
+use App\Services\Extension\ExtensionSlugConflicts;
 use App\Services\Extension\ExtensionSourceManager;
 use App\Services\Extension\ExtensionSourceSidecar;
 use App\Services\Extension\ExtensionSourceSnapshot;
@@ -98,6 +99,13 @@ class AdminPluginsSettingsController extends AdminLoggedInController
 
         // Detect uninstalled plugins first (to gather slugs for batch query)
         $uninstalledPlugins = $this->getUninstalledPlugins();
+
+        // A directory declaring a slug another directory already claims would
+        // be shown with that directory's audit, signature and health results,
+        // all of which are keyed by slug (dixlase-core#1576). It gets no card;
+        // the page names it in a warning instead.
+        $slugConflicts = app(ExtensionSlugConflicts::class)->forPlugins();
+        $uninstalledPlugins = $this->withoutSlugConflicts($uninstalledPlugins, $slugConflicts);
 
         // A download older than its source's latest release is marked on its
         // card and in the install confirmation (dixlase-core#456).
@@ -218,6 +226,7 @@ class AdminPluginsSettingsController extends AdminLoggedInController
 
         $this->viewParams['plugins'] = $plugins;
         $this->viewParams['uninstalledPlugins'] = $uninstalledPlugins;
+        $this->viewParams['slugConflicts'] = $slugConflicts;
         $this->viewParams['pluginCards'] = $pluginCards;
         $this->viewParams['uninstalledPluginCards'] = $uninstalledPluginCards;
         $this->viewParams['installedPluginCard'] = $installedPluginCard;
@@ -528,7 +537,10 @@ class AdminPluginsSettingsController extends AdminLoggedInController
 
         // If installed plugin is not found, search from uninstalled directories
         if (! $plugin) {
-            $uninstalledPlugin = collect($this->getUninstalledPlugins())->firstWhere('slug', $slug);
+            $uninstalledPlugin = collect($this->withoutSlugConflicts(
+                $this->getUninstalledPlugins(),
+                app(ExtensionSlugConflicts::class)->forPlugins(),
+            ))->firstWhere('slug', $slug);
 
             if (! $uninstalledPlugin) {
                 abort(404);
@@ -1268,6 +1280,21 @@ class AdminPluginsSettingsController extends AdminLoggedInController
     /**
      * Detect uninstalled plugins
      */
+    /**
+     * Drop the directories that declare a slug another directory claims.
+     *
+     * @param  array<int, array<string, mixed>>  $entries
+     * @param  array<string, array{slug: string, owner: string|null}>  $conflicts  directory => slug and owner
+     * @return array<int, array<string, mixed>>
+     */
+    private function withoutSlugConflicts(array $entries, array $conflicts): array
+    {
+        return array_values(array_filter(
+            $entries,
+            static fn (array $entry): bool => ! isset($conflicts[(string) ($entry['directory'] ?? '')]),
+        ));
+    }
+
     private function getUninstalledPlugins()
     {
         $uninstalledPlugins = [];

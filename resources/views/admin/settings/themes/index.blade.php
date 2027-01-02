@@ -122,6 +122,20 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     </section>
 
     {{-- Uninstalled theme list section --}}
+    {{-- Directories declaring a slug another directory claims get no card (#1576) --}}
+    @if(! empty($slugConflicts ?? []))
+        <div class="mt-12 space-y-2">
+            @foreach ($slugConflicts as $directory => $conflict)
+                <x-ui-message
+                    type="warning"
+                    :message="$conflict['owner'] !== null
+                        ? __('admin/settings/themes/index.slug_conflict.owned', ['directory' => $directory, 'slug' => $conflict['slug'], 'owner' => $conflict['owner']])
+                        : __('admin/settings/themes/index.slug_conflict.unowned', ['directory' => $directory, 'slug' => $conflict['slug']])"
+                />
+            @endforeach
+        </div>
+    @endif
+
     @if(count($uninstalledThemes ?? []) > 0)
     <section class="mt-12">
         <h2>{{ __('admin/settings/themes/index.uninstalled_heading') }}</h2>

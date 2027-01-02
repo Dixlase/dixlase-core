@@ -40,6 +40,7 @@ use App\Models\Theme;
 use App\Models\ThemeAudit;
 use App\Services\Extension\ExtensionDisplayName;
 use App\Services\Extension\ExtensionRescanService;
+use App\Services\Extension\ExtensionSlugConflicts;
 use App\Services\Security\ScheduledSecurityCheckMonitor;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -77,6 +78,24 @@ class ExtensionsRescan extends Command
         }
 
         $monitor->pruneExtensions($scannedKeys);
+
+        // Results are keyed by slug, so a directory declaring a slug another
+        // directory claims would be read with the other one's results
+        // (dixlase-core#1576). Report it; it is not audited as the other.
+        $conflicts = app(ExtensionSlugConflicts::class);
+        foreach (['plugin' => $conflicts->forPlugins(), 'theme' => $conflicts->forThemes()] as $type => $found) {
+            foreach ($found as $directory => $conflict) {
+                Log::warning('Extension slug claimed by more than one directory', [
+                    'type' => $type,
+                    'directory' => $directory,
+                    'slug' => $conflict['slug'],
+                    'owner' => $conflict['owner'],
+                ]);
+                $this->warn($conflict['owner'] !== null
+                    ? "{$type} directory {$directory} declares the slug {$conflict['slug']}, which {$conflict['owner']} already uses."
+                    : "{$type} directory {$directory} declares the slug {$conflict['slug']}, which another directory also declares.");
+            }
+        }
 
         $this->info(sprintf(
             '[%s] Rescanned %d extension(s), %d failed, %d alert(s) open.',
