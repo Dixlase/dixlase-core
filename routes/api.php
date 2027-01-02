@@ -33,6 +33,8 @@
  */
 
 use App\Http\Controllers\Api\V1\HealthController;
+use App\Http\Controllers\Api\V1\ResourceController;
+use App\Models\ApiKey;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -47,7 +49,8 @@ use Illuminate\Support\Facades\Route;
 |
 | URL namespace reservations under /api/v1/ are enforced by convention:
 |   /health                   — implemented here
-|   /resources/{type}/{slug}  — reserved for the future DixlaseApi plugin
+|   /resources[/{type}[/{slug}]] — implemented here; aggregates every
+|                               ApiResourceProviderInterface (read:content)
 |   /privacy/...              — reserved for the future Privacy API
 |   /{plugin-slug}/...        — open to plugins via routes/api/v1.php
 |
@@ -55,4 +58,14 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.v1.')->group(function () {
     Route::get('/health', HealthController::class)->name('health');
+
+    Route::prefix('resources')
+        ->middleware(['plugin.api', 'api.scope:'.ApiKey::SCOPE_READ_CONTENT])
+        ->name('resources.')
+        ->controller(ResourceController::class)
+        ->group(function () {
+            Route::get('/', 'types')->name('types');
+            Route::get('/{type}', 'index')->name('index');
+            Route::get('/{type}/{slug}', 'show')->name('show');
+        });
 });

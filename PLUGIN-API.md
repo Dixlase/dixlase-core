@@ -3,7 +3,7 @@
 > **Notice — Interim Version.** This document is an interim version of the Dixlase Plugin API boundary definition, published so that the Plugin and Theme Exception (see `LICENSE-EXCEPTIONS`) has a referenceable API boundary from the initial release. The boundary definition may be refined in future releases; the version that applies to a given release is the one distributed with that release.
 
 **Version:** dev
-**Last Updated:** 2027-01-01
+**Last Updated:** 2027-01-02
 **Purpose:** Define the public Plugin API boundary for the AGPL license exception clause (see LICENSE-EXCEPTIONS)
 
 This document defines all components that form the "Plugin API" -- the public interfaces,
@@ -179,7 +179,7 @@ If any condition is not met, your plugin/theme is subject to the full AGPL-3.0 t
 | Contract | Description |
 |---|---|
 | `App\Contracts\Plugin\ApiResourceProviderInterface` | API resource provider interface |
-| `App\Contracts\Plugin\ContentProviderCapableInterface` | Interface declaring content provider capability |
+| `App\Contracts\Plugin\ContentProviderCapableInterface` | Deprecated: use ApiResourceProviderInterface to declare content types |
 | `App\Contracts\Plugin\EditorCapableInterface` | Interface declaring editor provision functionality |
 | `App\Contracts\Plugin\MailCapableInterface` | Interface declaring mail sending functionality |
 | `App\Contracts\Plugin\PluginCapabilityInterface` | Base interface for plugin capability declaration |

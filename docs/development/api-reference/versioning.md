@@ -10,7 +10,7 @@ The API is an architectural layer, not a feature: AI-operable flows, integration
 
 - **Specification Version**: 1.0
 - **Status**: Stable contract, partial implementation in v0.1.0
-- **Implemented endpoints**: `GET /api/v1/health`
+- **Implemented endpoints**: `GET /api/v1/health`, `GET /api/v1/resources[/{type}[/{slug}]]`
 - **Reserved namespaces**: see Section 2
 
 ## 1. URL Versioning
@@ -44,7 +44,7 @@ The following namespaces under `/api/v1/` are reserved. Plugins **must not** reg
 | Path | Status | Owner | Notes |
 |---|---|---|---|
 | `/api/v1/health` | Implemented | Core | No auth, returns site/version metadata |
-| `/api/v1/resources/{type}/{slug}` | Reserved | Future DixlaseApi plugin | Auto-discovered via `ApiResourceProviderInterface` |
+| `/api/v1/resources[/{type}[/{slug}]]` | Implemented | Core | Aggregates every `ApiResourceProviderInterface`; `read:content` scope; see [resources.md §6](resources.md#6-serving-at-apiv1resources) |
 | `/api/v1/privacy/...` | Reserved | Future Privacy API | Built on `PrivacyDataProviderInterface` aggregator |
 | `/api/v1/{plugin-slug}/...` | Open to plugins | Plugin authors | Registered via `routes/api/v1.php` |
 
@@ -131,6 +131,7 @@ All API responses use a uniform JSON envelope built on top of Laravel API Resour
 | 401 | Unauthorized | Missing or invalid credentials |
 | 403 | Forbidden | Authenticated but not allowed (scope, IP, site mismatch) |
 | 404 | Not Found | Resource or route does not exist |
+| 409 | Conflict | The request cannot be served in the current state (`resource_type_conflict`: two extensions provide one resource type) |
 | 405 | Method Not Allowed | Wrong HTTP verb |
 | 422 | Unprocessable Entity | Validation failure |
 | 429 | Too Many Requests | Rate limit exceeded |

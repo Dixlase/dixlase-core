@@ -37,11 +37,14 @@
 namespace App\Contracts\Plugin;
 
 /**
- * Interface declaring content provider capability
+ * Deprecated: use ApiResourceProviderInterface to declare content types
  *
- * Implemented by plugins that provide content to other plugins
- * Extends the existing LinkableProviderInterface and
- * enables resolution with permission checks in PluginServiceResolver
+ * Nothing in core reads this interface. The content types on a site are
+ * listed by GET /api/v1/resources, built from ApiResourceProviderInterface,
+ * which carries a label, a source and filters as well as the type. Kept so
+ * existing implementations still load; it will be removed in a later minor.
+ *
+ * @deprecated Implement ApiResourceProviderInterface instead.
  */
 interface ContentProviderCapableInterface extends PluginCapabilityInterface
 {

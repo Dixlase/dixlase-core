@@ -3,7 +3,7 @@
 > **注記 — 暫定版。** 本書は Dixlase プラグイン API 境界定義の暫定版であり、プラグイン・テーマ例外条項（`LICENSE-EXCEPTIONS` を参照）が初期リリース時点で参照可能な API 境界を持てるよう公開するものです。境界定義は今後のリリースで精緻化される可能性があり、特定のリリースに適用されるのは、そのリリースと共に配布された版です。
 
 **バージョン:** dev
-**最終更新日:** 2027-01-01
+**最終更新日:** 2027-01-02
 **目的:** AGPL ライセンス例外条項のための公開プラグイン API 境界の定義（`LICENSE-EXCEPTIONS` を参照）
 
 このドキュメントは「プラグイン API」を構成するすべてのコンポーネントを定義します。
@@ -179,7 +179,7 @@ Dixlase と**このドキュメントに記載されたインターフェース�
 | コントラクト | 説明 |
 |---|---|
 | `App\Contracts\Plugin\ApiResourceProviderInterface` | API resource provider interface |
-| `App\Contracts\Plugin\ContentProviderCapableInterface` | Interface declaring content provider capability |
+| `App\Contracts\Plugin\ContentProviderCapableInterface` | Deprecated: use ApiResourceProviderInterface to declare content types |
 | `App\Contracts\Plugin\EditorCapableInterface` | Interface declaring editor provision functionality |
 | `App\Contracts\Plugin\MailCapableInterface` | Interface declaring mail sending functionality |
 | `App\Contracts\Plugin\PluginCapabilityInterface` | Base interface for plugin capability declaration |

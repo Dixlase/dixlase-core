@@ -10,7 +10,7 @@ API は機能ではなくアーキテクチャ層です。AI-operable ワーク�
 
 - **仕様バージョン**: 1.0
 - **ステータス**: 契約は確定、v0.1.0 で部分実装
-- **実装済みエンドポイント**: `GET /api/v1/health`
+- **実装済みエンドポイント**: `GET /api/v1/health`、`GET /api/v1/resources[/{type}[/{slug}]]`
 - **予約名前空間**: 第 2 章を参照
 
 ## 1. URL バージョニング
@@ -44,7 +44,7 @@ API は機能ではなくアーキテクチャ層です。AI-operable ワーク�
 | Path | 状態 | オーナー | 備考 |
 |---|---|---|---|
 | `/api/v1/health` | 実装済 | Core | 認証不要、サイト・バージョン情報を返す |
-| `/api/v1/resources/{type}/{slug}` | 予約 | 将来の DixlaseApi プラグイン | `ApiResourceProviderInterface` を自動発見 |
+| `/api/v1/resources[/{type}[/{slug}]]` | 実装済み | コア | すべての `ApiResourceProviderInterface` を集約。`read:content` のスコープが必要。[resources.md 第 6 章](resources.md#6-apiv1resources-で出す)を参照 |
 | `/api/v1/privacy/...` | 予約 | 将来の Privacy API | `PrivacyDataProviderInterface` 集約に基づく |
 | `/api/v1/{plugin-slug}/...` | プラグイン公開枠 | プラグイン作者 | `routes/api/v1.php` で登録 |
 
@@ -131,6 +131,7 @@ API は機能ではなくアーキテクチャ層です。AI-operable ワーク�
 | 401 | Unauthorized | 認証情報なし、または無効 |
 | 403 | Forbidden | 認証は通ったが許可されていない（scope、IP、サイト不一致） |
 | 404 | Not Found | リソースまたはルートが存在しない |
+| 409 | Conflict | 今の状態では応えられない（`resource_type_conflict`：2 つの拡張機能が同じリソースの種類を出している） |
 | 405 | Method Not Allowed | HTTP メソッドが不正 |
 | 422 | Unprocessable Entity | バリデーションエラー |
 | 429 | Too Many Requests | レートリミット超過 |

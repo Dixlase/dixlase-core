@@ -104,3 +104,37 @@ foreach ($types as $type) {
 `PluginServiceResolver` keeps each of them, because their resource types differ. Two
 instances with the same plugin, class and resource type are one provider, and only the
 first is kept.
+
+## 6. Serving at `/api/v1/resources`
+
+Core serves every provider at three routes. They need an API key with the `read:content`
+scope, and they belong to the `plugin.api` group, so they answer `503 api_disabled` while
+**Enable API** is off.
+
+| Route | Returns |
+| --- | --- |
+| `GET /api/v1/resources` | Each resource type: `type`, `label`, `source` (the plugin slug), `filters` (key → description) and `conflict` |
+| `GET /api/v1/resources/{type}` | `listResources()`, as a collection with `meta.pagination` and `links.next` / `links.prev` |
+| `GET /api/v1/resources/{type}/{slug}` | `findBySlug()`, as a single resource |
+
+- **Only plugins active on the current site are served.** A provider of a plugin that is
+  installed but not active there is left out of all three routes.
+- **Only published content is served.** A resource whose `status` is not `published` answers
+  404 on the single route and is dropped from a list. Core drops it after the provider has
+  paginated, so a provider that returns drafts reports a wrong page size: return published
+  content only.
+- **The list takes `page` (from 1) and `per_page` (1 to 100, default 20)**, and each key of
+  `getAvailableFilters()` as a query parameter, passed to `listResources()` as a string.
+  Other query parameters are ignored. An out-of-range value answers `422 validation_failed`.
+- **An unknown type answers `404 not_found`**, with the type in `error.details.type`.
+- **A type two providers claim is served by neither.** Its routes answer
+  `409 resource_type_conflict` with the plugin slugs in `error.details.sources`, the index
+  lists it with those slugs in `conflict` (and `label`, `source` as null), and a warning is
+  logged. Nothing decides silently which one wins; disable one of the extensions, or have one
+  of them use another type.
+
+An extension can still add richer behaviour, such as preview tokens or its own caching
+policy, under its own `/api/v1/{plugin-slug}/` prefix.
+
+`ContentProviderCapableInterface` is deprecated: the index above lists a site's content
+types with more than it could carry. Implement `ApiResourceProviderInterface` instead.
