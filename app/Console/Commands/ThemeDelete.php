@@ -112,6 +112,16 @@ class ThemeDelete extends Command
             return Command::FAILURE;
         }
 
+        // The default theme's files are never deleted, with or without
+        // --force, the same rule the admin screen applies (#1588). Its slug
+        // comes from the row or from theme.json, so an uninstalled copy is
+        // recognised too.
+        if (Theme::isDefaultThemeDirectory($themeDirectory)) {
+            $this->error(__('http/controllers/admin/settings/admin_themes_settings_controller.default_theme_cannot_uninstall'));
+
+            return Command::FAILURE;
+        }
+
         // Check if registered in database (whether uninstalled or not)
         $theme = Theme::where('directory', $themeDirectory)->first();
 

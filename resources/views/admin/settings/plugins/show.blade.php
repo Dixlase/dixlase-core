@@ -176,6 +176,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         icon="fas fa-sync-alt"
                         class="audit-btn"
                         :data-slug="$card['slug']"
+                        :disabled="! ($menuEditable ?? true)"
+                        :title="($menuEditable ?? true) ? '' : __('common.view_only_action_disabled')"
                     />
                 </div>
                 @if($card['auditedAtFormatted'])

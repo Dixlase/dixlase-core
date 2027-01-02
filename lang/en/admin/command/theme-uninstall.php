@@ -44,4 +44,10 @@ return [
     'uninstalled' => 'Uninstalled theme: :themeName',
     'files_preserved' => 'Theme files and directory have been preserved.',
     'delete_hint' => 'To delete the files, run `php artisan dls:theme:delete <directory>` command.',
+    'rollback_confirm' => 'Do you want to delete database tables related to theme \':themeName\'?',
+    'rollback_running' => 'Rolling back theme migrations...',
+    'rollback_done' => 'Theme migrations rolled back.',
+    'rollback_nothing' => 'The theme has no migrations to roll back.',
+    'rollback_skipped' => 'Database rollback was skipped.',
+    'rollback_failed' => 'Could not delete the database tables of theme \':themeName\': :error. The theme was not uninstalled, and its tables (or some of them) remain.',
 ];

@@ -195,6 +195,47 @@ class Theme extends Model
     }
 
     /**
+     * Whether the slug names the default theme, the one that can never be
+     * uninstalled or deleted (`themes.default_theme_slug`).
+     *
+     * The admin screen and the dls:theme:uninstall / dls:theme:delete
+     * commands all ask here, so the two paths cannot disagree (#1588).
+     */
+    public static function isDefaultThemeSlug(?string $slug): bool
+    {
+        return is_string($slug)
+            && $slug !== ''
+            && $slug === config('themes.default_theme_slug', 'dixlase-onepage');
+    }
+
+    /**
+     * Whether this theme is the default theme.
+     */
+    public function isDefaultTheme(): bool
+    {
+        return static::isDefaultThemeSlug($this->slug);
+    }
+
+    /**
+     * Whether a theme directory holds the default theme, whether or not it
+     * is installed. The slug is resolved as resolveSlug() does, from the row
+     * or from theme.json.
+     *
+     * A name that is not a single directory segment is never the default
+     * theme, so a path given here is not read.
+     */
+    public static function isDefaultThemeDirectory(mixed $directory): bool
+    {
+        if (! is_string($directory)
+            || preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]*$/', $directory) !== 1
+            || str_contains($directory, '..')) {
+            return false;
+        }
+
+        return static::isDefaultThemeSlug(static::resolveSlug($directory));
+    }
+
+    /**
      * {@inheritDoc}
      */
     protected static function extensionRootPath(): string

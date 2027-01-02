@@ -85,6 +85,14 @@ class ThemeUninstall extends Command
             return Command::FAILURE;
         }
 
+        // The default theme is never uninstalled, with or without --force,
+        // the same rule the admin screen applies (#1588).
+        if ($theme->isDefaultTheme()) {
+            $this->error(__('http/controllers/admin/settings/admin_themes_settings_controller.default_theme_cannot_uninstall'));
+
+            return Command::FAILURE;
+        }
+
         // Check if theme is enabled (unless --force is specified)
         if ($theme->isEnabledOnAnySite() && ! $this->option('force')) {
             $this->error(__('admin/command/theme-uninstall.cannot_uninstall_enabled', ['themeName' => $theme->name]));
@@ -102,39 +110,42 @@ class ThemeUninstall extends Command
             }
         }
 
-        // Roll back migrations
-        if ($this->option('rollback')) {
-            $this->info('Rolling back theme migrations...');
+        // Roll back migrations. A rollback that was asked for and failed
+        // stops the uninstall: the theme stays installed with its tables, and
+        // the command reports a failure, as dls:plugin:uninstall does when its
+        // rollback throws. Going on would remove the row and report success
+        // while the tables are still there (#1587).
+        $rollback = $this->option('rollback')
+            || (! $this->option('no-interaction') && $this->confirm(__('admin/command/theme-uninstall.rollback_confirm', ['themeName' => $theme->name]), false));
+
+        if ($rollback) {
+            $this->info(__('admin/command/theme-uninstall.rollback_running'));
             try {
-                $migrator = new ThemeMigrator(
-                    app(Filesystem::class),
-                    app(ConnectionResolverInterface::class),
-                    'theme_migrations',
-                    $theme->slug
-                );
-                // Set step to a large value to roll back all migrations
-                $migrator->rollback($theme->directory, ['step' => 999]);
-                $this->info('Theme migrations rolled back successfully');
-            } catch (\Exception $e) {
-                $this->warn('Failed to rollback migrations: '.$e->getMessage());
-            }
-        } elseif (! $this->option('no-interaction') && $this->confirm('Do you want to rollback database migrations?', false)) {
-            $this->info('Rolling back theme migrations...');
-            try {
-                $migrator = new ThemeMigrator(
-                    app(Filesystem::class),
-                    app(ConnectionResolverInterface::class),
-                    'theme_migrations',
-                    $theme->slug
-                );
-                // Set step to a large value to roll back all migrations
-                $migrator->rollback($theme->directory, ['step' => 999]);
-                $this->info('Theme migrations rolled back successfully');
-            } catch (\Exception $e) {
-                $this->warn('Failed to rollback migrations: '.$e->getMessage());
+                $migrator = app()->make(ThemeMigrator::class, [
+                    'files' => app(Filesystem::class),
+                    'resolver' => app(ConnectionResolverInterface::class),
+                    'migrationTable' => 'theme_migrations',
+                    'themeSlug' => $theme->slug,
+                ]);
+
+                if ($migrator->hasMigrations($theme->directory)) {
+                    // Set step to a large value to roll back all migrations
+                    $migrator->rollback($theme->directory, ['step' => 999]);
+                    $this->info(__('admin/command/theme-uninstall.rollback_done'));
+                } else {
+                    // A theme without migrations created no tables.
+                    $this->info(__('admin/command/theme-uninstall.rollback_nothing'));
+                }
+            } catch (\Throwable $e) {
+                $this->error(__('admin/command/theme-uninstall.rollback_failed', [
+                    'themeName' => $theme->name,
+                    'error' => $e->getMessage(),
+                ]));
+
+                return Command::FAILURE;
             }
         } else {
-            $this->info('Skipping migration rollback');
+            $this->info(__('admin/command/theme-uninstall.rollback_skipped'));
         }
 
         // Note: .git/info/exclude and composer.local.json are updated in ThemeDelete,

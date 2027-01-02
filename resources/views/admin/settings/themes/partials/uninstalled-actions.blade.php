@@ -110,7 +110,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
     </x-ui-modal>
 </form>
 
-{{-- Delete button --}}
+{{-- Delete button. Not offered for the default theme, whose files the
+     controller and dls:theme:delete refuse to delete even when it is not
+     installed, as the installed card does not offer its uninstall. --}}
+@unless($card['isDefault'] ?? false)
 <form action="{{ route('admin.settings.themes.delete') }}" method="POST" class="inline-block" id="deleteThemeForm-{{ $card['directory'] }}">
     @csrf
     <input type="hidden" name="directory" value="{{ $card['directory'] }}">
@@ -137,3 +140,4 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         confirm_color="red"
     />
 </form>
+@endunless
