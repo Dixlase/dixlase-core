@@ -92,6 +92,14 @@ class CoreSignatureVerifier implements SignatureVerifierInterface
      */
     private const BOUNDARY_PROBE = '__dixlase_boundary_probe__';
 
+    /**
+     * The value recorded for a symlinked directory found by the walk.
+     *
+     * Not a hash, so it can never equal an entry of a signed files[]; the
+     * directory is reported as extra.
+     */
+    private const SYMLINKED_DIRECTORY = 'symlink:directory';
+
     private const DEFAULT_EXCLUDE_PATTERNS = [
         // VCS / CI
         '.git',
@@ -413,6 +421,7 @@ class CoreSignatureVerifier implements SignatureVerifierInterface
             $gitignore['exclude'],
         ));
         $includePatterns = $gitignore['include'];
+        $autoloaded = $this->autoloadedFiles($pluginPath);
 
         $iterator = new \RecursiveIteratorIterator(
             new \RecursiveDirectoryIterator($pluginPath, \FilesystemIterator::SKIP_DOTS),
@@ -420,11 +429,20 @@ class CoreSignatureVerifier implements SignatureVerifierInterface
         );
 
         foreach ($iterator as $file) {
+            $relPath = str_replace('\\', '/', str_replace($pluginPath.DIRECTORY_SEPARATOR, '', $file->getPathname()));
+
             if ($file->isDir()) {
+                // The walk does not follow links, so a symlinked directory
+                // arrives here as one leaf and nothing below it is hashed.
+                // Record the link itself instead: the signed files[] never
+                // names a directory, so it is reported as extra. See
+                // {@see isSymlinkedDirectoryToReport()}.
+                if ($this->isSymlinkedDirectoryToReport($file, $relPath)) {
+                    $files[$relPath] = self::SYMLINKED_DIRECTORY;
+                }
+
                 continue;
             }
-
-            $relPath = str_replace('\\', '/', str_replace($pluginPath.DIRECTORY_SEPARATOR, '', $file->getPathname()));
 
             // Same exclusion rules as PluginSigner side:
             //  - Exclude the manifest itself from files[] (to avoid circular self-hashing)
@@ -435,6 +453,7 @@ class CoreSignatureVerifier implements SignatureVerifierInterface
             }
             if ($this->shouldExclude($relPath, $excludePatterns, $includePatterns)
                 && ! $this->isExecutableCode($relPath)
+                && ! in_array($relPath, $autoloaded, true)
                 && ! $this->isUnderSignedDirectory($relPath, $signedDirs)) {
                 continue;
             }
@@ -585,6 +604,74 @@ class CoreSignatureVerifier implements SignatureVerifierInterface
         }
 
         return preg_match('/\.(php|phtml|phar)$/i', $relPath) === 1;
+    }
+
+    /**
+     * Paths the extension's composer.json lists under `autoload.files`.
+     *
+     * Composer requires every one of them at boot, whatever its extension, so
+     * {@see isExecutableCode()} deciding by `.php` / `.phtml` / `.phar` alone
+     * let a `.inc` helper fall out of the comparison whenever the unsigned
+     * .gitignore excluded it. composer.json is itself in the signed set, so
+     * the list read here cannot be changed without the signature failing.
+     *
+     * Entries are normalised the way the autoload generator reads them
+     * (`ComposerLocalManifest`): a leading `/` or `./` is dropped. An entry
+     * that is not a string is ignored.
+     *
+     * @return list<string>
+     */
+    protected function autoloadedFiles(string $pluginPath): array
+    {
+        $composerJson = $pluginPath.DIRECTORY_SEPARATOR.'composer.json';
+        if (! is_file($composerJson) || ! is_readable($composerJson)) {
+            return [];
+        }
+
+        $decoded = json_decode((string) file_get_contents($composerJson), true);
+        $entries = is_array($decoded) ? ($decoded['autoload']['files'] ?? []) : [];
+        if (! is_array($entries)) {
+            return [];
+        }
+
+        $paths = [];
+        foreach ($entries as $entry) {
+            if (! is_string($entry) || $entry === '') {
+                continue;
+            }
+
+            $relative = str_replace('\\', '/', $entry);
+            while (str_starts_with($relative, './')) {
+                $relative = substr($relative, 2);
+            }
+            $paths[] = ltrim($relative, '/');
+        }
+
+        return $paths;
+    }
+
+    /**
+     * Whether this walk entry is a symlinked directory that must be reported.
+     *
+     * A signed extension ships no symlinked directory, and everything below
+     * one is otherwise invisible to the comparison -- code the application
+     * loads from there would verify as untouched. It is reported whether or
+     * not the exclusion rules match it, because those rules come partly from
+     * the unsigned .gitignore (the same reason {@see isExecutableCode()}
+     * exists). `node_modules/` is the one exception, as there: package
+     * managers link directories there and nothing in it is executed.
+     * A symlinked *file* needs nothing extra: hash_file() reads its target.
+     */
+    protected function isSymlinkedDirectoryToReport(\SplFileInfo $file, string $relPath): bool
+    {
+        if (! $file->isLink()) {
+            return false;
+        }
+
+        return ! ($relPath === 'node_modules'
+            || str_starts_with($relPath, 'node_modules/')
+            || str_contains($relPath, '/node_modules/')
+            || str_ends_with($relPath, '/node_modules'));
     }
 
     /**
