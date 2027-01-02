@@ -70,7 +70,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                  @click="$refs.fileInput.click()">
 
                 <input type="file" name="files[]" x-ref="fileInput"
-                       accept="{{ collect($allowedFileTypes)->map(fn($ext) => '.' . $ext)->implode(',') }}"
+                       accept="{{ \App\Services\Media\MediaUploadLimits::acceptAttribute($allowedFileTypes) }}"
                        class="hidden"
                        multiple
                        @change="handleFileSelect($event)">

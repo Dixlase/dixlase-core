@@ -66,9 +66,7 @@ return [
         'mp4',
         'pdf',
     ],
-    'maxFileSize' => 2048,
     'storageDisk' => 'public',
-    'generateThumbnails' => true,
     'perPage' => 10,
     'mediaPath' => 'media',
 ];

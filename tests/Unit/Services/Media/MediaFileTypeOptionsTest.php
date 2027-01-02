@@ -35,7 +35,9 @@
 namespace Tests\Unit\Services\Media;
 
 use App\Services\Media\MediaSecurityService;
+use App\Services\Media\MediaUploadLimits;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Validator;
 use ReflectionProperty;
 use Tests\TestCase;
@@ -67,6 +69,40 @@ class MediaFileTypeOptionsTest extends TestCase
 
         $this->assertTrue(Validator::make(['file' => $file], ['file' => 'mimes:jpg'])->passes());
         $this->assertSame('image', app(MediaSecurityService::class)->getFileCategory('jpeg'));
+    }
+
+    /**
+     * The file pickers offer .jpeg whenever jpg is allowed (#1579).
+     */
+    public function test_the_accept_attribute_adds_jpeg_to_an_allowed_jpg(): void
+    {
+        $this->assertSame('.jpg,.png,.jpeg', MediaUploadLimits::acceptAttribute(['jpg', 'png']));
+        $this->assertSame('.jpg,.jpeg', MediaUploadLimits::acceptAttribute(['JPG']));
+        $this->assertSame('.jpg,.jpeg', MediaUploadLimits::acceptAttribute(['jpg', 'jpeg']));
+        $this->assertSame('.png,.pdf', MediaUploadLimits::acceptAttribute(['png', 'pdf']));
+        $this->assertSame('', MediaUploadLimits::acceptAttribute([]));
+    }
+
+    /**
+     * No audio type can be allowed (#1507), so dls:media:list no longer
+     * names one (#1580).
+     */
+    public function test_the_list_command_names_no_audio_type(): void
+    {
+        $option = Artisan::all()['dls:media:list']->getDefinition()->getOption('type');
+
+        $this->assertStringNotContainsString('audio', $option->getDescription());
+        $this->assertStringContainsString('document', $option->getDescription());
+    }
+
+    /**
+     * The settings these keys mirrored were removed (#1508), and nothing
+     * read the keys (#1580).
+     */
+    public function test_the_files_config_has_no_unused_keys(): void
+    {
+        $this->assertArrayNotHasKey('maxFileSize', config('admin.files'));
+        $this->assertArrayNotHasKey('generateThumbnails', config('admin.files'));
     }
 
     public function test_the_media_list_offers_no_audio_filter(): void
