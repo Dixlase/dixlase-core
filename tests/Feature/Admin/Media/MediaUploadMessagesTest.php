@@ -117,6 +117,17 @@ class MediaUploadMessagesTest extends TestCase
     }
 
     /**
+     * The file dialog offers .jpeg files when jpg is allowed (#1579).
+     */
+    public function test_upload_page_file_picker_accepts_jpeg_with_jpg(): void
+    {
+        $this->actingAs($this->admin, 'member')
+            ->get(route('admin.media.upload'))
+            ->assertOk()
+            ->assertSee('accept=".jpg,.png,.jpeg"', false);
+    }
+
+    /**
      * Every text the script needs exists in English and Japanese.
      */
     public function test_upload_texts_exist_in_english_and_japanese(): void

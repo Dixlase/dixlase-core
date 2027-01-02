@@ -52,7 +52,7 @@ class MediaListCommand extends Command
 
     protected $signature = 'dls:media:list
                             {--search= : Only files whose name, caption, alt text, description or tag contains this}
-                            {--type= : Only this kind of file: image, video, audio, document, or the start of a MIME type}
+                            {--type= : Only this kind of file: image, video, document, or the start of a MIME type}
                             {--tag= : Only files with this tag}
                             {--untagged : Only files without a tag}
                             {--limit=50 : The most files to show, newest first}

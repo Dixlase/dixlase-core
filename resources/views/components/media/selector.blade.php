@@ -127,7 +127,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                             </p>
                         @endif
                         <input type="file" x-ref="uploadInput" multiple class="hidden"
-                               accept="{{ collect($uploadExtensions)->map(fn ($ext) => '.'.$ext)->implode(',') }}"
+                               accept="{{ \App\Services\Media\MediaUploadLimits::acceptAttribute($uploadExtensions) }}"
                                @change="picked($event)">
                     </div>
 
@@ -140,6 +140,13 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                 </span>
                                 <i x-show="isSuccess(item)" class="fas fa-check shrink-0 text-green-600 dark:text-green-400" aria-hidden="true"></i>
                                 <span x-show="isError(item)" class="basis-full text-xs text-red-600 dark:text-red-400" x-text="item.error"></span>
+                                <template x-if="hasWarnings(item)">
+                                    <ul class="basis-full space-y-0.5 text-xs text-amber-600 dark:text-amber-400">
+                                        <template x-for="(warning, warningIndex) in item.warnings" :key="warningIndex">
+                                            <li><i class="fas fa-exclamation-triangle mr-1" aria-hidden="true"></i><span x-text="warning"></span></li>
+                                        </template>
+                                    </ul>
+                                </template>
                             </li>
                         </template>
                     </ul>

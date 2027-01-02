@@ -102,7 +102,26 @@ class MediaSelectorUploadTest extends TestCase
 
         $view = $this->blade('<x-media.selector id="testSelector" />');
 
-        $view->assertSee('accept=".jpg,.png"', false);
+        // An allowed jpg also takes .jpeg files, so the dialog offers them (#1579)
+        $view->assertSee('accept=".jpg,.png,.jpeg"', false);
+    }
+
+    /**
+     * An uploaded file's warnings are listed under it, as on the upload
+     * screen (#1581).
+     */
+    public function test_the_upload_list_shows_each_files_warnings(): void
+    {
+        $this->actingAs($this->member(MemberRole::SUPER_ADMIN), 'member');
+
+        $view = $this->blade('<x-media.selector id="testSelector" />');
+
+        $view->assertSee('x-if="hasWarnings(item)"', false);
+        $view->assertSee('in item.warnings', false);
+
+        $script = (string) file_get_contents(resource_path('src/components/media/js/selector-upload.js'));
+        $this->assertStringContainsString('item.warnings = this.warningsFrom(data, result, item.name);', $script);
+        $this->assertStringContainsString('warningsFrom(data, result, name) {', $script);
     }
 
     /**

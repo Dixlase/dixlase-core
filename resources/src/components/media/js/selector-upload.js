@@ -109,6 +109,7 @@ Alpine.data('mediaSelectorUpload', () => ({
                 status: 'pending',
                 progress: 0,
                 error: '',
+                warnings: [],
             });
         });
         this.processQueue();
@@ -170,6 +171,7 @@ Alpine.data('mediaSelectorUpload', () => ({
                 if (xhr.status >= 200 && xhr.status < 300 && result?.success) {
                     item.status = 'success';
                     item.progress = 100;
+                    item.warnings = this.warningsFrom(data, result, item.name);
                     resolve(result.id);
                     return;
                 }
@@ -205,6 +207,28 @@ Alpine.data('mediaSelectorUpload', () => ({
         } catch (error) {
             return null;
         }
+    },
+
+    /**
+     * The warnings the server gave for the uploaded file (#1581), such as an
+     * SVG that was sanitised or a ZIP with hidden files — the same list the
+     * upload screen shows (#1504). The texts are already translated; the
+     * leading "name: " is dropped because they are shown under the name.
+     */
+    warningsFrom(data, result, name) {
+        const list = Array.isArray(result?.warnings)
+            ? result.warnings
+            : (Array.isArray(data?.warnings) ? data.warnings : []);
+        const prefix = name + ': ';
+
+        return list.map(warning => {
+            const text = String(warning);
+            return text.startsWith(prefix) ? text.slice(prefix.length) : text;
+        });
+    },
+
+    hasWarnings(item) {
+        return Array.isArray(item.warnings) && item.warnings.length > 0;
     },
 
     /**

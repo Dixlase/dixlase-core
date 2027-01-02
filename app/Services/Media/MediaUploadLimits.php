@@ -83,6 +83,26 @@ class MediaUploadLimits
     }
 
     /**
+     * The `accept` attribute for a file input offering these extensions (#1579)
+     *
+     * An allowed jpg also accepts .jpeg files, so the list carries .jpeg as
+     * well; otherwise a browser that filters its file dialog by `accept`
+     * hides *.jpeg files that the upload would take.
+     *
+     * @param  list<string>  $extensions  Allowed extensions, as {@see allowedFileTypes()} gives them
+     */
+    public static function acceptAttribute(array $extensions): string
+    {
+        $extensions = array_map(fn ($extension): string => strtolower((string) $extension), $extensions);
+
+        if (in_array('jpg', $extensions, true)) {
+            $extensions[] = 'jpeg';
+        }
+
+        return implode(',', array_map(fn (string $extension): string => '.'.$extension, array_values(array_unique($extensions))));
+    }
+
+    /**
      * Largest accepted file of this extension, in kilobytes (#1179)
      *
      * The per-type limit from the media settings — the same value
