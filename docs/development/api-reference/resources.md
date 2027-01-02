@@ -45,7 +45,7 @@ written before they existed keeps working. A format outside the three is refused
 | --- | --- | --- |
 | `html` | Rendered HTML | Print it |
 | `markdown` | Markdown source | Render it |
-| `blocks` | A block document, as JSON (#1104) | Render each block |
+| `blocks` | A [block document](block-document.md), as JSON | Render each block |
 | null | Unspecified, as every resource was before | Read the provider's documentation; do not guess |
 
 ## 3. `fields`

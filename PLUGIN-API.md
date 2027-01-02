@@ -268,61 +268,67 @@ If any condition is not met, your plugin/theme is subject to the full AGPL-3.0 t
 - `App\DTO\Backup\BackupResultDTO`
 - `App\DTO\Backup\RestoreResultDTO`
 
-### 4.6 Content DTOs
+### 4.6 Blocks DTOs
+
+- `App\DTO\Blocks\Block`
+- `App\DTO\Blocks\BlockDocument`
+- `App\DTO\Blocks\BlockIssue`
+
+### 4.7 Content DTOs
 
 - `App\DTO\Content\ContentEventPayload`
 
-### 4.7 Core DTOs
+### 4.8 Core DTOs
 
 - `App\DTO\Core\CoreIntegrityResult`
 
-### 4.8 Editor DTOs
+### 4.9 Editor DTOs
 
 - `App\DTO\Editor\EditorInfo`
 
-### 4.9 Encryption DTOs
+### 4.10 Encryption DTOs
 
 - `App\DTO\Encryption\EncryptionResultDTO`
 
-### 4.10 Extension DTOs
+### 4.11 Extension DTOs
 
 - `App\DTO\Extension\CompatibilityResult`
 - `App\DTO\Extension\ReleaseInfo`
 
-### 4.11 File Integrity DTOs
+### 4.12 File Integrity DTOs
 
 - `App\DTO\FileIntegrity\BaselineDTO`
 - `App\DTO\FileIntegrity\FileChangeDTO`
 - `App\DTO\FileIntegrity\ScanResultDTO`
 - `App\DTO\FileIntegrity\ScanTargetDTO`
 
-### 4.12 Front DTOs
+### 4.13 Front DTOs
 
 - `App\DTO\Front\FrontPageBodyContext`
 - `App\DTO\Front\FrontPageBodyDTO`
 - `App\DTO\Front\FrontPageBodyResult`
 
-### 4.13 Licensing DTOs
+### 4.14 Licensing DTOs
 
 - `App\DTO\Licensing\LicenseVerificationResult`
 
-### 4.14 Logging DTOs
+### 4.15 Logging DTOs
 
 - `App\DTO\Logging\LogContextDTO`
 - `App\DTO\Logging\LogEntryDTO`
 
-### 4.15 Mail DTOs
+### 4.16 Mail DTOs
 
 - `App\DTO\Mail\MailAttachmentDTO`
 - `App\DTO\Mail\MailConfigDTO`
 - `App\DTO\Mail\MailMessageDTO`
 - `App\DTO\Mail\MailResultDTO`
 
-### 4.16 Media DTOs
+### 4.17 Media DTOs
 
 - `App\DTO\Media\MediaDTO`
 
-### 4.17 Plugin Integration DTOs
+### 4.18 Plugin Integration DTOs
 
 - `App\DTO\PluginIntegration\BlockContext`
 - `App\DTO\PluginIntegration\BlockDescriptor`
@@ -339,23 +345,23 @@ If any condition is not met, your plugin/theme is subject to the full AGPL-3.0 t
 - `App\DTO\PluginIntegration\SearchQueryDTO`
 - `App\DTO\PluginIntegration\SeoMetaDTO`
 
-### 4.18 Plugin Privacy DTOs
+### 4.19 Plugin Privacy DTOs
 
 - `App\DTO\PluginPrivacy\UserDataDeletionDTO`
 - `App\DTO\PluginPrivacy\UserDataExportDTO`
 
-### 4.19 Plugin DTOs
+### 4.20 Plugin DTOs
 
 - `App\DTO\Plugin\CapabilityResolutionResult`
 - `App\DTO\Plugin\DeclaresVerificationResult`
 - `App\DTO\Plugin\EnabledPluginRecord`
 - `App\DTO\Plugin\SignatureVerificationResult`
 
-### 4.20 RouteSlug DTOs
+### 4.21 RouteSlug DTOs
 
 - `App\DTO\RouteSlug\RegisteredSlug`
 
-### 4.21 Security DTOs
+### 4.22 Security DTOs
 
 - `App\DTO\Security\LoginContext`
 - `App\DTO\Security\RiskScore`
