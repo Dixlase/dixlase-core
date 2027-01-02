@@ -61,6 +61,7 @@ use App\Http\Middleware\FrontIpFilter;
 use App\Http\Middleware\LogAdminActivity;
 use App\Http\Middleware\LogApiRequest;
 use App\Http\Middleware\PreventAdminResponseCaching;
+use App\Http\Middleware\RequireApiScope;
 use App\Http\Middleware\ResolveSiteContext;
 use App\Http\Middleware\SafeMode;
 use App\Http\Middleware\SetAdminLocale;
@@ -260,6 +261,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'auth.api' => AuthenticateApiKey::class, // API key authentication
             'throttle.api' => ThrottleApiRequest::class, // API rate limit
             'log.api' => LogApiRequest::class, // API request log
+            'api.scope' => RequireApiScope::class, // API key scope, after the plugin.api group
             'role' => CheckRole::class, // Role check
             'permission' => CheckPermission::class, // Permission check
             // Reserved Zero Trust extension-point aliases. Default

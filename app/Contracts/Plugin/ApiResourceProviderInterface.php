@@ -45,10 +45,20 @@ use App\DTO\Api\ApiResourceDTO;
  * API resource provider interface
  *
  * Implemented when a plugin exposes content resources via REST API.
- * An API gateway plugin (any plugin that aggregates third-party
- * resources into unified API endpoints) auto-discovers implementations
- * of this interface and serves them at the unified `/api/v1/resources/*`
- * paths.
+ * Register the implementation under the `plugin.capabilities` tag; core
+ * discovers it and serves it at the unified paths:
+ *
+ *   GET /api/v1/resources                 — every type, with label, source and filters
+ *   GET /api/v1/resources/{type}          — listResources(), paginated
+ *   GET /api/v1/resources/{type}/{slug}   — findBySlug()
+ *
+ * Only providers of plugins active on the current site are served, and
+ * only resources whose status is `published`. A resource type claimed by
+ * two providers is served by neither and answers 409. Return published
+ * content only: core drops anything else, after the provider paginated,
+ * so a provider that returns drafts reports a wrong page size.
+ *
+ * @see docs/development/api-reference/resources.md
  */
 interface ApiResourceProviderInterface extends PluginCapabilityInterface
 {
@@ -91,6 +101,9 @@ interface ApiResourceProviderInterface extends PluginCapabilityInterface
 
     /**
      * Return available filter keys
+     *
+     * Each key is accepted as a query parameter on the list route and
+     * passed to listResources() as a string.
      *
      * @return array<string, string> Associative array of key => description
      */

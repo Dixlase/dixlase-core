@@ -103,3 +103,39 @@ foreach ($types as $type) {
 リソースの種類が違うので、`PluginServiceResolver` はどれも残します。プラグイン、クラス、
 リソースの種類がすべて同じインスタンスは 1 つのプロバイダーとみなし、最初の 1 つだけを
 残します。
+
+## 6. `/api/v1/resources` で出す
+
+コアは、すべてのプロバイダーを 3 つのルートで出します。どれも `read:content` のスコープを持つ
+API キーが必要です。`plugin.api` のグループに入るので、「APIを有効にする」がオフのあいだは
+`503 api_disabled` を返します。
+
+| ルート | 返すもの |
+| --- | --- |
+| `GET /api/v1/resources` | リソースの種類ごとに `type`、`label`、`source`（プラグインのスラッグ）、`filters`（キー → 説明）、`conflict` |
+| `GET /api/v1/resources/{type}` | `listResources()`。`meta.pagination` と `links.next` / `links.prev` のある一覧 |
+| `GET /api/v1/resources/{type}/{slug}` | `findBySlug()`。1 件のリソース |
+
+- **出すのは、今のサイトで有効なプラグインだけです。** インストールされていても、そのサイトで
+  有効でないプラグインのプロバイダーは、3 つのルートのどれにも出ません。
+- **出すのは、公開済みのコンテンツだけです。** `status` が `published` でないリソースは、1 件の
+  ルートでは 404 になり、一覧からは落とされます。落とすのはプロバイダーがページに分けたあと
+  なので、下書きを返すプロバイダーはページの件数を間違えて伝えることになります。公開済みの
+  コンテンツだけを返してください。
+- **一覧は `page`（1 から）と `per_page`（1〜100、既定は 20）を受け付けます。** ほかに
+  `getAvailableFilters()` の各キーをクエリパラメーターとして受け付け、文字列として
+  `listResources()` に渡します。それ以外のクエリパラメーターは無視します。範囲外の値には
+  `422 validation_failed` を返します。
+- **知らない種類には `404 not_found` を返します。** 種類は `error.details.type` に入ります。
+- **2 つのプロバイダーが名乗る種類は、どちらも出しません。** そのルートは
+  `409 resource_type_conflict` を返し、`error.details.sources` にプラグインのスラッグが入ります。
+  一覧ではその種類の `conflict` にスラッグが入り（`label` と `source` は null）、ログに警告が
+  残ります。どちらを出すかを黙って決めることはしません。拡張機能の片方を無効にするか、片方に
+  別の種類を使わせてください。
+
+拡張機能は、自分の `/api/v1/{plugin-slug}/` の下で、さらに機能（プレビューのトークン、独自の
+キャッシュの方針など）を足せます。
+
+`ContentProviderCapableInterface` は非推奨です。上の一覧は、サイトのコンテンツの種類を、
+あのインターフェースより多くの情報とともに出します。代わりに `ApiResourceProviderInterface` を
+実装してください。
