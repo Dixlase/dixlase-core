@@ -362,4 +362,10 @@ return [
         'title' => 'Provided Capabilities',
         'description' => 'Features this theme declares it provides. Core and plugins use this declaration to detect capabilities.',
     ],
+
+    // Directories declaring a slug another directory claims (#1576)
+    'slug_conflict' => [
+        'owned' => 'The directory :directory declares the slug ":slug", which the installed theme in :owner already uses. It is not listed, and its checks are not shown, until one of the two is removed or renamed.',
+        'unowned' => 'The directory :directory declares the slug ":slug", which another directory also declares. It is not listed, and its checks are not shown, until only one directory declares it.',
+    ],
 ];

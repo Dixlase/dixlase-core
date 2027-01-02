@@ -362,4 +362,10 @@ return [
         'title' => '提供機能',
         'description' => 'このテーマが提供する機能の宣言です。コアやプラグインがこの宣言を参照して機能を検出します。',
     ],
+
+    // Directories declaring a slug another directory claims (#1576)
+    'slug_conflict' => [
+        'owned' => 'ディレクトリ :directory は、:owner にインストール済みのテーマが使っているスラッグ「:slug」を名乗っています。どちらかを削除するか名前を変えるまで、一覧に出さず、確認の結果も表示しません。',
+        'unowned' => 'ディレクトリ :directory は、ほかのディレクトリも名乗っているスラッグ「:slug」を名乗っています。名乗るディレクトリが 1 つになるまで、一覧に出さず、確認の結果も表示しません。',
+    ],
 ];
