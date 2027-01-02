@@ -22,7 +22,7 @@
  * warning list can follow the checkboxes, and whether the ZIP settings are open.
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 const RISKY_TYPES = ['svg', 'zip', 'pdf', 'docx'];
 

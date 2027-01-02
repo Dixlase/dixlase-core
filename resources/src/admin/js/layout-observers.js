@@ -25,7 +25,7 @@
  * measured, so the banners could cover the header, and the main area got
  * no transition.
  */
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 /**
  * Keeps --admin-banner-offset equal to the height of the banner stack,

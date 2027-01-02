@@ -19,7 +19,7 @@
  * オンラインテーマ一覧 Alpine.js コンポーネント
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 Alpine.data('onlineThemes', (config) => ({
     themes: [],

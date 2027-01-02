@@ -31,7 +31,6 @@
 /CLAUDE.ja.md export-ignore
 
 # Internal working notes
-/resources/src/_csp-build-dryrun export-ignore
 
 # Tests and development tooling
 /tests export-ignore

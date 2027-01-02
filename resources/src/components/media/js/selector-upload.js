@@ -30,7 +30,7 @@
  * x-data argument, so the directive stays a bare name (strict-mode ready).
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 Alpine.data('mediaSelectorUpload', () => ({
     panelOpen: false,

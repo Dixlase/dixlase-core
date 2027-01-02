@@ -22,7 +22,7 @@
  * strict (CSP) Alpine build can run them (#1352).
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 const COPIED_RESET_MS = 2000;
 

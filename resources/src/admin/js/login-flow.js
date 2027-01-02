@@ -9,7 +9,7 @@
  * the Free Software Foundation, version 3 of the License.
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 /**
  * ログインフローの管理

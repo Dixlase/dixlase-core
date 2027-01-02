@@ -23,7 +23,7 @@
  * パスキー登録促進モーダルのAlpine.jsコンポーネント
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 Alpine.data('passkeyPromptModal', (dismissUrl, modalId) => ({
     dontShowAgain: false,

@@ -24,7 +24,7 @@
  * in init() instead of being spliced into directive expressions.
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 
 const IN_PROGRESS_MODAL = 'updatesInProgressModal';
 

@@ -47,7 +47,7 @@
  *   - editor-content-updated          a GUI editor reports its content
  */
 
-import Alpine from 'alpinejs';
+import Alpine from '@alpinejs/csp';
 import { previewMixin } from './mixins/preview-mixin';
 import { splitPaneMixin } from './mixins/split-pane-mixin';
 import { mergeMixins } from './mixins/merge-mixin';
