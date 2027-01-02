@@ -35,6 +35,6 @@
 return [
     'api_key_deleted' => 'APIキーを削除しました',
     'api_key_generated' => 'APIキーを生成しました',
-    'api_key_regenerated' => 'Regenerate API keyしました',
-    'api_settings_updated' => 'Update API settingsしました',
+    'api_key_regenerated' => 'APIキーを再生成しました',
+    'api_settings_updated' => 'API設定を更新しました',
 ];

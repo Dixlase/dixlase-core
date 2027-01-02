@@ -55,10 +55,12 @@ Alpine.data('apiSettings', () => {
             return this.keyField('key_prefix') + '********...';
         },
 
+        // A key without its own limit uses the default rate limit; no key
+        // is unlimited.
         keyRateLimitLabel() {
             const t = config.translations || {};
             const limit = this.selectedKey ? this.selectedKey.rate_limit : null;
-            return limit ? limit + ' ' + (t.requests_per_minute || '') : (t.unlimited || '');
+            return limit ? limit + ' ' + (t.requests_per_minute || '') : (t.rate_limit_default || '');
         },
 
         keyExpiresLabel() {

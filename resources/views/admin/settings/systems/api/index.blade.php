@@ -96,8 +96,10 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
         </section>
     </form>
 
-    {{-- API key management --}}
-    <section class="mt-8 transition-opacity" :class="{ 'opacity-50 pointer-events-none': apiEnabled !== '1' }">
+    {{-- API key management. It stays usable while the API is off, so a key
+         that may have leaked can be deleted without turning the API back on.
+         Only creating and regenerating wait for the API to be on. --}}
+    <section class="mt-8">
         <div class="flex items-center justify-between mb-4">
             <h2 class="mb-0">{{ __('admin/settings/systems/api.api_keys') }}</h2>
             <div class="flex items-center gap-2">
@@ -120,10 +122,12 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     :disabled="$viewOnly"
                     :title="$tooltipText"
                     @click="$openModal('createKeyModal')"
-                    xDisabled="apiEnabled !== '1'"
+                    :xDisabled="$viewOnly ? null : 'apiEnabled !== \'1\''"
                 />
             </div>
         </div>
+
+        <p x-show="apiEnabled !== '1'" class="mb-4 text-sm text-gray-600 dark:text-gray-400">{{ __('admin/settings/systems/api.keys_while_disabled') }}</p>
 
         @if($apiKeys->isEmpty())
         <div class="p-8 text-center bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
@@ -200,7 +204,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                                 <form id="regenerate-form-{{ $key->id }}" action="{{ route('admin.settings.systems.api.regenerate-key', $key->id) }}" method="POST" class="inline">
                                     @csrf
                                     <button type="button"
-                                            @if($viewOnly) disabled @endif
+                                            @if($viewOnly) disabled @else :disabled="apiEnabled !== '1'" @endif
                                             @click="$openModal('regenerateModal{{ $key->id }}')"
                                             class="btn btn-sm btn-warning disabled:opacity-50 disabled:cursor-not-allowed"
                                             title="{{ $viewOnly ? $tooltipText : __('admin/settings/systems/api.regenerate') }}">
@@ -413,8 +417,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                         <x-form-text
                             name="rate_limit"
                             type="number"
-                            :placeholder="__('admin/settings/systems/api.unlimited')"
-                            min="0"
+                            :placeholder="$defaultRateLimitLabel"
+                            min="1"
                             max="10000"
                             class="input-sm"
                         />
