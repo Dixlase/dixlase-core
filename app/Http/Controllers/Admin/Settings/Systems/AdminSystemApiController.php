@@ -46,6 +46,7 @@ use App\Http\Controllers\Admin\AdminLoggedInController;
 use App\Http\Requests\Admin\Settings\Systems\AdminSystemApiGenerateKeyRequest;
 use App\Http\Requests\Admin\Settings\Systems\AdminSystemApiUpdateRequest;
 use App\Models\ApiKey;
+use App\Services\ApiRateLimitService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
 
@@ -87,6 +88,12 @@ class AdminSystemApiController extends AdminLoggedInController
         // Available scopes
         $availableScopes = ApiKey::availableScopes();
 
+        // A key without its own rate limit uses the default one; no key is
+        // unlimited. The label names the limit the service actually applies.
+        $defaultRateLimitLabel = __('admin/settings/systems/api.rate_limit_default_value', [
+            'count' => app(ApiRateLimitService::class)->defaultRateLimit(),
+        ]);
+
         // JSON settings data for Alpine.js
         $apiConfig = [
             'apiEnabled' => old('api_enabled', $settings['api_enabled']) ? '1' : '0',
@@ -94,7 +101,7 @@ class AdminSystemApiController extends AdminLoggedInController
             // Labels the details modal builds in JS; the rest are in the view.
             'translations' => [
                 'requests_per_minute' => __('admin/settings/systems/api.requests_per_minute'),
-                'unlimited' => __('admin/settings/systems/api.unlimited'),
+                'rate_limit_default' => $defaultRateLimitLabel,
                 'no_expiry' => __('admin/settings/systems/api.no_expiry'),
                 'copied_to_clipboard' => __('admin/settings/systems/api.copied_to_clipboard'),
             ],
@@ -103,6 +110,7 @@ class AdminSystemApiController extends AdminLoggedInController
         $this->viewParams['apiKeys'] = $apiKeys;
         $this->viewParams['settings'] = $settings;
         $this->viewParams['availableScopes'] = $availableScopes;
+        $this->viewParams['defaultRateLimitLabel'] = $defaultRateLimitLabel;
         $this->viewParams['apiConfig'] = $apiConfig;
         $this->viewParams['modeData'] = AdminModeHelper::getViewModeData('settings.systems.api');
 

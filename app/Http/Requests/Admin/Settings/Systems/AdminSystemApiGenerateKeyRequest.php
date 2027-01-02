@@ -34,7 +34,12 @@
 
 namespace App\Http\Requests\Admin\Settings\Systems;
 
+use App\Actions\Api\GenerateApiKeyAction;
+use App\Helpers\IpAccessControlHelper;
+use App\Models\ApiKey;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
 
 class AdminSystemApiGenerateKeyRequest extends FormRequest
 {
@@ -82,11 +87,54 @@ class AdminSystemApiGenerateKeyRequest extends FormRequest
             'name' => 'required|string|max:100',
             'environment' => 'required|in:live,test',
             'scopes' => 'nullable|array',
-            'scopes.*' => 'string',
-            'rate_limit' => 'nullable|integer|min:0|max:10000',
+            // A scope the API does not know would be saved silently and only
+            // show up later as refused requests.
+            'scopes.*' => ['string', Rule::in(array_keys(ApiKey::availableScopes()))],
+            // Empty means the default rate limit applies. 0 would refuse every
+            // request, so the smallest limit a key can have is 1.
+            'rate_limit' => 'nullable|integer|min:1|max:10000',
             'allowed_ips' => 'nullable|string',
             'expires_at' => 'nullable|date|after:today',
             'description' => 'nullable|string|max:500',
         ];
+    }
+
+    /**
+     * Get custom messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'scopes.*.in' => __('admin/settings/systems/api.invalid_scope'),
+        ];
+    }
+
+    /**
+     * Check every allowed IP entry, split the way GenerateApiKeyAction stores
+     * them, and name the entries that are not an IP address or CIDR range.
+     */
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator): void {
+            $raw = $this->input('allowed_ips');
+
+            if (! is_string($raw)) {
+                return;
+            }
+
+            $invalid = array_values(array_filter(
+                GenerateApiKeyAction::parseAllowedIps($raw) ?? [],
+                static fn (string $entry): bool => ! IpAccessControlHelper::isValidIpOrCidr($entry),
+            ));
+
+            if ($invalid !== []) {
+                $validator->errors()->add(
+                    'allowed_ips',
+                    __('admin/settings/systems/api.invalid_allowed_ips', ['entries' => implode(', ', $invalid)]),
+                );
+            }
+        });
     }
 }
