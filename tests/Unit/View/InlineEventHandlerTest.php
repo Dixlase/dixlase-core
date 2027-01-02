@@ -104,7 +104,8 @@ class InlineEventHandlerTest extends TestCase
      * the project held extensions to a rule its own views broke, with nothing
      * to notice (#952). scanCore() runs the same checks over resources/views,
      * and this test is the CI gate: a view that carries an inline event
-     * handler or a javascript: URL fails it.
+     * handler, a javascript: URL or a <script> without @cspNonce fails it
+     * (the last since #1549).
      */
     public function test_core_views_carry_no_inline_handler_or_javascript_url(): void
     {
@@ -114,16 +115,16 @@ class InlineEventHandlerTest extends TestCase
             fn (array $v): string => "{$v['file']}:{$v['line']}: {$v['match']}",
             array_values(array_filter(
                 $result['violations'],
-                fn (array $v): bool => in_array($v['type'], ['event_handler', 'javascript_url'], true)
+                fn (array $v): bool => in_array($v['type'], ['event_handler', 'javascript_url', 'inline_script'], true)
             ))
         );
 
         $this->assertSame(
             [],
             $found,
-            'A view carries an inline event handler or a javascript: URL. '.
-            "script-src-attr is 'none' in every CSP preset but development, so the browser ".
-            "refuses it. Use an Alpine binding, or render the behaviour server-side:\n".
+            'A view carries an inline event handler, a javascript: URL or a <script> without @cspNonce. '.
+            'Every CSP preset but development refuses them. Move the code into a bundled module, '.
+            "add @cspNonce to the tag, or use an Alpine binding:\n".
             implode("\n", $found)
         );
     }

@@ -30,6 +30,7 @@ import '../../components/js/form-email';
 import '../../components/js/form-password-tools';
 import '../../components/js/ui-notification';
 import '../../components/js/ui-modal';
+import '../../components/js/ui-modal-vanilla';
 import '../../components/js/csrf-error-handler';
 import '../../components/js/ui-tooltip';
 import '../../components/js/ui-pagination-controls';
