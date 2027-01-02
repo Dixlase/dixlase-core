@@ -154,18 +154,7 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 
             @if($isSimpleMode ?? false)
             {{-- === Simple mode: only 2 rows (health + operation), as on plugin cards === --}}
-            <div class="flex items-center gap-2">
-                <span class="text-xs text-gray-500 dark:text-gray-400 w-12 flex-shrink-0"><i class="{{ $card['simpleHealthIcon'] }} mr-1 {{ $card['simpleHealthIconColor'] }}"></i>{{ __('admin/settings/themes/index.badge_labels.health') }}</span>
-                <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium {{ $card['simpleHealthBadgeColor'] }}">
-                    {{ $card['simpleHealthLabel'] }}
-                </span>
-            </div>
-            <div class="flex items-center gap-2">
-                <span class="text-xs text-gray-500 dark:text-gray-400 w-12 flex-shrink-0"><i class="{{ $card['simpleOperationIcon'] }} mr-1 {{ $card['simpleOperationIconColor'] }}"></i>{{ __('admin/settings/themes/index.badge_labels.operation') }}</span>
-                <span class="inline-flex items-center px-2 py-1 rounded text-xs font-medium {{ $card['simpleOperationBadgeColor'] }}">
-                    {{ $card['simpleOperationLabel'] }}
-                </span>
-            </div>
+            @include('admin.settings.themes.partials.simple-badges', ['card' => $card])
             @else
             {{-- === Normal mode: every row === --}}
 

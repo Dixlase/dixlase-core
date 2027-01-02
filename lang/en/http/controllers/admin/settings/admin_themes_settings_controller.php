@@ -49,6 +49,7 @@ return [
     'theme_switched' => 'Theme switched.',
     'theme_uninstallation_failed' => 'Theme uninstallation failed: ',
     'theme_uninstallation_failed_general' => 'Theme uninstallation failed.',
+    'theme_uninstall_rollback_failed' => 'The theme\'s database tables could not be deleted, so the theme was not uninstalled. Its tables (or some of them) remain. See the log for details.',
     'theme_uninstalled' => 'Theme uninstalled.',
     'theme_upload_completed_install_from_list' => 'Theme upload completed. Please install from the list.',
     'theme_upload_failed' => 'Theme upload failed: ',

@@ -265,6 +265,17 @@ class ThemeMigrator
     }
 
     /**
+     * Whether the theme has a migrations directory to roll back.
+     *
+     * rollback() throws when it has none, which is not a failure for a
+     * theme that never created a table.
+     */
+    public function hasMigrations(string $theme): bool
+    {
+        return $this->files->isDirectory(base_path("themes/{$theme}/database/migrations"));
+    }
+
+    /**
      * Refresh migrations for the specified theme
      *
      * @param  string  $theme  Theme name

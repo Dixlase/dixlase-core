@@ -33,6 +33,11 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
 @extends('layouts.admin')
 
 @section('content')
+@php
+    // View-only members see the scan button disabled, as on the list
+    // cards; the audit route refuses them anyway (check.menu.edit).
+    $viewOnly = ! ($menuEditable ?? true);
+@endphp
 <div class="mx-auto max-w-5xl">
 
     {{-- Back link (top) --}}
@@ -180,6 +185,8 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
                     icon="fas fa-sync-alt"
                     class="theme-audit-btn"
                     :data-slug="$card['slug']"
+                    :disabled="$viewOnly"
+                    :title="$viewOnly ? __('common.view_only_action_disabled') : ''"
                 />
             </div>
             @if($card['auditedAtFormatted'] ?? null)
@@ -195,9 +202,17 @@ along with this program. If not, see <https://www.gnu.org/licenses/>.
             </div>
         @endif
 
-        {{-- Full scan breakdown (same component family as the plugin
-             detail page; sections self-hide when their data is empty). --}}
-        @if($card['permissionSummary'] || $card['healthScore'] !== null)
+        {{-- Simple mode shows the two rows the list card shows (health +
+             operation); otherwise the full scan breakdown (same component
+             family as the plugin detail page; sections self-hide when their
+             data is empty). --}}
+        @if($isSimpleMode ?? false)
+            @if($card['permissionSummary'])
+                <div class="space-y-2">
+                    @include('admin.settings.themes.partials.simple-badges', ['card' => $card])
+                </div>
+            @endif
+        @elseif($card['permissionSummary'] || $card['healthScore'] !== null)
             @include('admin.settings.themes.partials.scan-details', ['card' => $card])
         @endif
     </section>

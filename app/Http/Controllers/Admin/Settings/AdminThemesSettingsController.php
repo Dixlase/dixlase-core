@@ -259,6 +259,9 @@ class AdminThemesSettingsController extends AdminLoggedInController
         $this->viewParams['rawData'] = $rawData;
         $this->viewParams['isInstalled'] = $isInstalled;
         $this->viewParams['hasBackup'] = $hasBackup ?? false;
+        // The list passes it to the cards; the detail page follows the same
+        // mode (#1586).
+        $this->viewParams['isSimpleMode'] = \App\Helpers\AdminModeHelper::isSimpleMode();
         $this->viewParams['heading'] = $card['name'] ?? $slug;
 
         return view('admin::settings.themes.show', $this->viewParams);
@@ -721,9 +724,8 @@ class AdminThemesSettingsController extends AdminLoggedInController
     {
         $theme = Theme::findOrFail($id);
 
-        // Default theme cannot be uninstalled
-        $defaultThemeSlug = config('themes.default_theme_slug', 'dixlase-onepage');
-        if ($theme->slug === $defaultThemeSlug) {
+        // Default theme cannot be uninstalled (dls:theme:uninstall refuses it too)
+        if ($theme->isDefaultTheme()) {
             return back()->with('error', __('http/controllers/admin/settings/admin_themes_settings_controller.default_theme_cannot_uninstall'));
         }
 
@@ -743,11 +745,28 @@ class AdminThemesSettingsController extends AdminLoggedInController
             ];
 
             // If DB data should also be deleted
-            if ($request->has('remove_db_data')) {
+            $removeData = $request->has('remove_db_data');
+            if ($removeData) {
                 $options['--rollback'] = true;
             }
 
-            Artisan::call('dls:theme:uninstall', $options);
+            $exitCode = Artisan::call('dls:theme:uninstall', $options);
+
+            // The command used to go on, and this screen to report success,
+            // when the table rollback failed (#1587). It now stops and fails
+            // with the theme still installed; say so, and say that the tables
+            // are still there.
+            if ($exitCode !== 0) {
+                Log::error('Theme uninstall command failed', [
+                    'slug' => $theme->slug,
+                    'exit_code' => $exitCode,
+                    'output' => Artisan::output(),
+                ]);
+
+                return back()->with('error', $removeData
+                    ? __('http/controllers/admin/settings/admin_themes_settings_controller.theme_uninstall_rollback_failed')
+                    : __('http/controllers/admin/settings/admin_themes_settings_controller.theme_uninstallation_failed_general'));
+            }
 
             return redirect()->route('admin.settings.themes.index')
                 ->with('success', __('http/controllers/admin/settings/admin_themes_settings_controller.theme_uninstalled'));
@@ -822,15 +841,15 @@ class AdminThemesSettingsController extends AdminLoggedInController
         $theme = Theme::where('directory', $themeDir)->first();
 
         // The same checks as uninstall(): the commands below run with
-        // --force, which skips their own.
-        if ($theme) {
-            if ($theme->slug === config('themes.default_theme_slug', 'dixlase-onepage')) {
-                return back()->with('error', __('http/controllers/admin/settings/admin_themes_settings_controller.default_theme_cannot_uninstall'));
-            }
+        // --force, which skips their own. The default theme is checked by
+        // directory as well, so its files are refused when no row is left
+        // for them (dls:theme:delete refuses both).
+        if (($theme && $theme->isDefaultTheme()) || Theme::isDefaultThemeDirectory($themeDir)) {
+            return back()->with('error', __('http/controllers/admin/settings/admin_themes_settings_controller.default_theme_cannot_uninstall'));
+        }
 
-            if ($theme->isEnabledOnAnySite()) {
-                return back()->with('error', __('http/controllers/admin/settings/admin_themes_settings_controller.active_theme_cannot_uninstall'));
-            }
+        if ($theme && $theme->isEnabledOnAnySite()) {
+            return back()->with('error', __('http/controllers/admin/settings/admin_themes_settings_controller.active_theme_cannot_uninstall'));
         }
 
         try {

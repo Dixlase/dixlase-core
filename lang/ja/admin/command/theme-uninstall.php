@@ -44,4 +44,10 @@ return [
     'uninstalled' => 'テーマをアンインストールしました: :themeName',
     'files_preserved' => 'テーマのファイルとディレクトリは保持されました。',
     'delete_hint' => 'ファイルを削除するには `php artisan dls:theme:delete <directory>` コマンドを実行してください。',
+    'rollback_confirm' => 'テーマ \':themeName\' に関連するデータベースのテーブルを削除しますか？',
+    'rollback_running' => 'テーマのマイグレーションをロールバックしています...',
+    'rollback_done' => 'テーマのマイグレーションをロールバックしました。',
+    'rollback_nothing' => 'このテーマには、ロールバックするマイグレーションがありません。',
+    'rollback_skipped' => 'データベースのロールバックはスキップされました。',
+    'rollback_failed' => 'テーマ \':themeName\' のデータベースのテーブルを削除できませんでした: :error。テーマはアンインストールしていません。テーブル（またはその一部）は残っています。',
 ];

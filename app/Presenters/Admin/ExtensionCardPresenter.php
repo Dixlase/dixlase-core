@@ -174,7 +174,7 @@ class ExtensionCardPresenter
             'isEnabled' => $isEnabled,
             // The default theme can never be uninstalled; the controller
             // refuses it, so the card does not offer it.
-            'isDefault' => $slug !== '' && $slug === config('themes.default_theme_slug', 'dixlase-onepage'),
+            'isDefault' => \App\Models\Theme::isDefaultThemeSlug($slug),
             'thumbnailUrl' => $thumbnailUrl,
             'permissionSummary' => $permissionSummary,
             'hasPermissions' => $badge['hasPermissions'],

@@ -49,6 +49,7 @@ return [
     'theme_switched' => 'テーマが切り替えられました。',
     'theme_uninstallation_failed' => 'テーマのアンインストールに失敗しました: ',
     'theme_uninstallation_failed_general' => 'テーマのアンインストールに失敗しました。',
+    'theme_uninstall_rollback_failed' => 'テーマのデータベースのテーブルを削除できなかったため、テーマをアンインストールしませんでした。テーブル（またはその一部）は残っています。詳しくはログをご覧ください。',
     'theme_uninstalled' => 'テーマをアンインストールしました。',
     'theme_upload_completed_install_from_list' => 'テーマのアップロードが完了しました。一覧からインストールしてください。',
     'theme_upload_failed' => 'テーマのアップロードに失敗しました: ',
